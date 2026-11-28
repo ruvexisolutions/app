@@ -29,8 +29,8 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
     if (widget.appState.catalog.isNotEmpty) {
       _selectedService = widget.appState.catalog.first;
     }
-    if (widget.appState.staff.isNotEmpty) {
-      _selectedStaff = widget.appState.staff.first;
+    if (widget.appState.branchStylists.isNotEmpty) {
+      _selectedStaff = widget.appState.branchStylists.first;
     }
   }
 
@@ -112,7 +112,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
               style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 14),
-            ...widget.appState.staff.map(
+            ...widget.appState.branchStylists.map(
               (st) => ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(

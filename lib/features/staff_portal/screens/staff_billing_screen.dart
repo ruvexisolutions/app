@@ -52,7 +52,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
           children: [
             const Text("Select Stylist in Charge", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            ...widget.appState.staff.map((st) {
+            ...widget.appState.branchStylists.map((st) {
               final isSel = _selectedStylist == st.name;
               return ListTile(
                 contentPadding: EdgeInsets.zero,

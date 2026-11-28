@@ -71,8 +71,8 @@ class CheckoutCompleteScreen extends StatelessWidget {
 
   void _showScheduleFollowUpSheet(BuildContext context) {
     int selectedWeeks = 3;
-    final staffNames = appState.staff.isNotEmpty
-        ? appState.staff.map((s) => s.name).toList()
+    final staffNames = appState.branchStylists.isNotEmpty
+        ? appState.branchStylists.map((s) => s.name).toList()
         : ["Front Desk"];
     String selectedStaff = staffNames.first;
     String selectedService = billedItems.isNotEmpty

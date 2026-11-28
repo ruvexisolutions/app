@@ -135,7 +135,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     final serviceNames = catalog.isNotEmpty ? catalog.map((s) => s.name).toList() : ["Hair Cut & Styling"];
     String selectedService = serviceNames.first;
 
-    final staffList = widget.appState.staff;
+    final staffList = widget.appState.branchStylists;
     final staffNames = staffList.isNotEmpty ? staffList.map((s) => s.name).toList() : ["Front Desk"];
     String selectedStaff = staffNames.first;
 

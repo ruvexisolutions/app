@@ -66,7 +66,7 @@ class _InSalonCustomerDetailsScreenState extends State<InSalonCustomerDetailsScr
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: widget.appState.staff.map((st) {
+                children: widget.appState.branchStylists.map((st) {
                   final isSel = selectedStaff == st.name;
                   return ChoiceChip(
                     label: Text(st.name, style: TextStyle(color: isSel ? Colors.black : Colors.white, fontWeight: FontWeight.bold)),

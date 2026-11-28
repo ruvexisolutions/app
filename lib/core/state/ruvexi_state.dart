@@ -1351,6 +1351,14 @@ class RuvexiAppState extends ChangeNotifier {
     return staff.where((s) => s.branchId.isEmpty || s.branchId == curBranchId).toList();
   }
 
+  /// Branch-filtered stylists / service providers (excludes Receptionist & Front Desk)
+  List<StaffMember> get branchStylists {
+    return branchStaff.where((s) {
+      final r = s.role.trim().toLowerCase();
+      return !r.contains('receptionist') && !r.contains('front desk');
+    }).toList();
+  }
+
   double get branchTotalExpenses => branchExpenses.fold(0.0, (sum, e) => sum + e.amount);
 
   void recalculateBranchMetrics() {
@@ -1527,8 +1535,13 @@ class RuvexiAppState extends ChangeNotifier {
     double? amount,
     String? invoiceNumber,
     String? staffName,
+    Map<String, double>? splitBreakdown,
   }) async {
     final total = amount ?? cartTotalPayable;
+    final effectiveCustomerName = posSelectedCustomer?.name ??
+        (activeBillingClient?.customerName.isNotEmpty == true ? activeBillingClient!.customerName : 'Walk-in Guest');
+    final effectiveCustomerPhone = posSelectedCustomer?.phone ??
+        (activeBillingClient?.phone ?? '');
     final itemsPayload = posCart.isNotEmpty
         ? posCart
             .map((c) => {
@@ -1558,8 +1571,8 @@ class RuvexiAppState extends ChangeNotifier {
         if (salonUpiId.isNotEmpty) 'upiId': salonUpiId,
         if (posSelectedCustomer != null && !posSelectedCustomer!.id.startsWith('tmp_'))
           'customerId': posSelectedCustomer!.id,
-        'customerName': posSelectedCustomer?.name ?? 'Walk-in Guest',
-        'customerPhone': posSelectedCustomer?.phone ?? '',
+        'customerName': effectiveCustomerName,
+        'customerPhone': effectiveCustomerPhone,
         if (posSelectedCustomer != null && posSelectedCustomer!.gender.isNotEmpty)
           'gender': posSelectedCustomer!.gender,
         if (posSelectedCustomer != null && posSelectedCustomer!.dateOfBirth.isNotEmpty)
@@ -1570,6 +1583,7 @@ class RuvexiAppState extends ChangeNotifier {
         'discountAmount': discountAmount,
         'taxPercent': 0.0,
         'paymentMethod': method,
+        if (splitBreakdown != null && splitBreakdown.isNotEmpty) 'splitBreakdown': splitBreakdown,
         'status': 'paid',
         'branchId': activeBranch?.id ?? '',
       });
@@ -1580,14 +1594,16 @@ class RuvexiAppState extends ChangeNotifier {
     final invRecord = <String, dynamic>{
       'invoiceNumber': invNum,
       'branchId': activeBranch?.id ?? '',
-      'customerName': posSelectedCustomer?.name ?? 'Walk-in Guest',
-      'customerPhone': posSelectedCustomer?.phone ?? '',
+      'customerName': effectiveCustomerName,
+      'customerPhone': effectiveCustomerPhone,
+      if (staffName != null && staffName.isNotEmpty) 'staffName': staffName,
       'items': itemsPayload,
       'subtotal': posCart.isNotEmpty ? cartSubtotal : total,
       'discountAmount': discountAmount,
       'taxAmount': 0.0,
       'grandTotal': total,
       'paymentMethod': method,
+      if (splitBreakdown != null && splitBreakdown.isNotEmpty) 'splitBreakdown': splitBreakdown,
       'status': 'paid',
       'date': 'Today, ${DateFormat('hh:mm a').format(DateTime.now())}',
       'paidAt': DateTime.now().toIso8601String(),
@@ -1598,6 +1614,34 @@ class RuvexiAppState extends ChangeNotifier {
     }
     invoices.removeWhere((i) => i['invoiceNumber'] == invNum);
     invoices.insert(0, invRecord);
+
+    // Credit individual staff daily work done immediately in local state
+    final Map<String, double> localRevCredits = {};
+    final Map<String, int> localSvcCredits = {};
+    for (final itm in itemsPayload) {
+      final sName = (itm['staffName'] ?? '').toString().trim().toLowerCase();
+      if (sName.isEmpty) continue;
+      final qty = (itm['quantity'] is num) ? (itm['quantity'] as num).toInt() : 1;
+      final price = (itm['price'] is num) ? (itm['price'] as num).toDouble() : 0.0;
+      localRevCredits[sName] = (localRevCredits[sName] ?? 0.0) + (price * qty);
+      if (itm['type'] != 'product') {
+        localSvcCredits[sName] = (localSvcCredits[sName] ?? 0) + qty;
+      }
+    }
+    if (localRevCredits.isEmpty && staffName != null && staffName.trim().isNotEmpty) {
+      final key = staffName.trim().toLowerCase();
+      localRevCredits[key] = total;
+      localSvcCredits[key] = 1;
+    }
+    for (final st in staff) {
+      final key = st.name.trim().toLowerCase();
+      if (localRevCredits.containsKey(key)) {
+        st.serviceRevenue += localRevCredits[key]!;
+        final addSvc = localSvcCredits[key] ?? 0;
+        st.servicesCount += addSvc;
+        st.assignedServicesCount += addSvc;
+      }
+    }
 
     recalculateBranchMetrics();
 
@@ -1697,12 +1741,15 @@ class RuvexiAppState extends ChangeNotifier {
         'formulaNotes': customerToSave.formulaNotes ?? '',
         'vipTier': customerToSave.membership,
         'branchId': effectiveBranchId,
+        'merge': true,
       });
-      customers[0] = Customer.fromJson(created);
+      final idx = customers.indexWhere((c) => c.id == customerToSave.id);
+      if (idx >= 0) {
+        customers[idx] = Customer.fromJson(created);
+      }
       recalculateBranchMetrics();
       notifyListeners();
     } catch (e) {
-      customers.remove(customerToSave);
       lastSyncError = e.toString();
       notifyListeners();
     }
@@ -1793,6 +1840,66 @@ class RuvexiAppState extends ChangeNotifier {
       staff.remove(staffMember);
       lastSyncError = e.toString();
       notifyListeners();
+    }
+  }
+
+  Future<void> updateStaff(
+    String staffId, {
+    String? name,
+    String? role,
+    String? phone,
+    String? branchId,
+  }) async {
+    final idx = staff.indexWhere((s) => s.id == staffId);
+    if (idx < 0) return;
+    final old = staff[idx];
+    staff[idx] = StaffMember(
+      id: old.id,
+      name: name ?? old.name,
+      role: role ?? old.role,
+      phone: phone ?? old.phone,
+      branchId: branchId ?? old.branchId,
+      isActive: old.isActive,
+      isClockedIn: old.isClockedIn,
+      checkInTime: old.checkInTime,
+      servicesCount: old.servicesCount,
+      serviceRevenue: old.serviceRevenue,
+      commissionRate: old.commissionRate,
+      rating: old.rating,
+      assignedServicesCount: old.assignedServicesCount,
+    );
+    notifyListeners();
+    try {
+      final updated = await api.updateStaff(staffId, {
+        if (name != null) 'name': name,
+        if (role != null) 'role': role,
+        if (phone != null) 'phone': phone,
+        if (branchId != null) 'branchId': branchId,
+      });
+      final curIdx = staff.indexWhere((s) => s.id == staffId);
+      if (curIdx >= 0) staff[curIdx] = StaffMember.fromJson(updated);
+      notifyListeners();
+    } catch (e) {
+      final revertIdx = staff.indexWhere((s) => s.id == staffId);
+      if (revertIdx >= 0) staff[revertIdx] = old;
+      lastSyncError = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> deleteStaff(String staffId) async {
+    final idx = staff.indexWhere((s) => s.id == staffId);
+    if (idx < 0) return;
+    final removed = staff.removeAt(idx);
+    notifyListeners();
+    try {
+      await api.deleteStaff(staffId);
+    } catch (e) {
+      staff.insert(idx.clamp(0, staff.length), removed);
+      lastSyncError = e.toString();
+      notifyListeners();
+      rethrow;
     }
   }
 
@@ -1962,7 +2069,7 @@ class RuvexiAppState extends ChangeNotifier {
     if (customerName.isNotEmpty && customerName.toLowerCase() != "walk-in guest") {
       final exists = customers.any((c) => (phone.isNotEmpty && c.phone == phone) || c.name.toLowerCase() == customerName.toLowerCase());
       if (!exists) {
-        addCustomer(Customer(
+        await addCustomer(Customer(
           id: "cst_${DateTime.now().millisecondsSinceEpoch}",
           name: customerName,
           phone: phone,
@@ -1971,7 +2078,8 @@ class RuvexiAppState extends ChangeNotifier {
           dateOfBirth: dateOfBirth,
           visitsCount: 1,
           totalSpent: 0.0,
-        )).catchError((_) {});
+          branchId: activeBranch?.id ?? '',
+        ));
       }
     }
     final tempId = "ins_${DateTime.now().millisecondsSinceEpoch}";
@@ -2093,8 +2201,15 @@ class RuvexiAppState extends ChangeNotifier {
     required double amount,
     String? invoiceNumber,
     String? staffName,
+    Map<String, double>? splitBreakdown,
   }) async {
-    await completePayment(method: method, amount: amount, invoiceNumber: invoiceNumber, staffName: staffName);
+    await completePayment(
+      method: method,
+      amount: amount,
+      invoiceNumber: invoiceNumber,
+      staffName: staffName,
+      splitBreakdown: splitBreakdown,
+    );
   }
 
   Future<void> logout() async {

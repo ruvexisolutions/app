@@ -111,6 +111,14 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
   void initState() {
     super.initState();
     _selectedSeatId = widget.preselectedSeatId;
+    final stylists = widget.appState.branchStylists;
+    if (stylists.isNotEmpty) {
+      _assignedStaff = stylists.first.name;
+    } else if (widget.appState.branchStaff.isNotEmpty) {
+      _assignedStaff = widget.appState.branchStaff.first.name;
+    } else {
+      _assignedStaff = "";
+    }
     _nameCtrl.addListener(_onCustomerDetailsChanged);
     _phoneCtrl.addListener(_onCustomerDetailsChanged);
   }
@@ -153,22 +161,31 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Assign Staff", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Assign Stylist", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            ...widget.appState.staff.map((st) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: const Color(0xFF18221B),
-                    child: Text(st.name[0], style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
-                  ),
-                  title: Text(st.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                  subtitle: Text(st.role, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
-                  trailing: _assignedStaff == st.name ? const Icon(Icons.check_circle, color: Color(0xFF22C55E)) : null,
-                  onTap: () {
-                    setState(() => _assignedStaff = st.name);
-                    Navigator.pop(ctx);
-                  },
-                )),
+            if (widget.appState.branchStylists.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  "No stylists found for this branch. Add a stylist in Staff Management.",
+                  style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+                ),
+              )
+            else
+              ...widget.appState.branchStylists.map((st) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: const Color(0xFF18221B),
+                      child: Text(st.name.isNotEmpty ? st.name[0] : "S", style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
+                    ),
+                    title: Text(st.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                    subtitle: Text(st.role, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
+                    trailing: _assignedStaff == st.name ? const Icon(Icons.check_circle, color: Color(0xFF22C55E)) : null,
+                    onTap: () {
+                      setState(() => _assignedStaff = st.name);
+                      Navigator.pop(ctx);
+                    },
+                  )),
           ],
         ),
       ),

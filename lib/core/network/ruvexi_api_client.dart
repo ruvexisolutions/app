@@ -372,6 +372,15 @@ class RuvexiApiClient {
     return Map<String, dynamic>.from(res as Map);
   }
 
+  Future<Map<String, dynamic>> updateStaff(String id, Map<String, dynamic> data) async {
+    final res = await _request('PUT', '/staff/$id', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<void> deleteStaff(String id) async {
+    await _request('DELETE', '/staff/$id');
+  }
+
   Future<Map<String, dynamic>> toggleStaffClock(String id) async {
     final res = await _request('POST', '/staff/$id/toggle-clock');
     return Map<String, dynamic>.from(res as Map);

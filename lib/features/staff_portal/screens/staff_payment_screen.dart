@@ -30,6 +30,45 @@ class StaffPaymentScreen extends StatefulWidget {
 class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
   int _selectedMethod = 0; // 0: UPI, 1: Card, 2: Cash, 3: Split Payment
   bool _isProcessing = false;
+  late final TextEditingController _splitCashCtrl;
+  late final TextEditingController _splitUpiCtrl;
+  bool _updatingSplit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final halfCash = (widget.totalAmount / 2).floorToDouble();
+    final remUpi = (widget.totalAmount - halfCash).clamp(0.0, double.infinity);
+    _splitCashCtrl = TextEditingController(text: halfCash.toInt().toString());
+    _splitUpiCtrl = TextEditingController(text: remUpi.toInt().toString());
+  }
+
+  @override
+  void dispose() {
+    _splitCashCtrl.dispose();
+    _splitUpiCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onSplitCashChanged(String val) {
+    if (_updatingSplit) return;
+    _updatingSplit = true;
+    final cash = (double.tryParse(val.trim()) ?? 0.0).clamp(0.0, widget.totalAmount);
+    final upi = (widget.totalAmount - cash).clamp(0.0, widget.totalAmount);
+    _splitUpiCtrl.text = upi % 1 == 0 ? upi.toInt().toString() : upi.toStringAsFixed(2);
+    _updatingSplit = false;
+    setState(() {});
+  }
+
+  void _onSplitUpiChanged(String val) {
+    if (_updatingSplit) return;
+    _updatingSplit = true;
+    final upi = (double.tryParse(val.trim()) ?? 0.0).clamp(0.0, widget.totalAmount);
+    final cash = (widget.totalAmount - upi).clamp(0.0, widget.totalAmount);
+    _splitCashCtrl.text = cash % 1 == 0 ? cash.toInt().toString() : cash.toStringAsFixed(2);
+    _updatingSplit = false;
+    setState(() {});
+  }
 
   final List<Map<String, dynamic>> _methods = [
     {
@@ -66,7 +105,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
       "title": "Split Payment",
       "subtitle": "Split Cash & UPI",
       "icon": Icons.call_split_rounded,
-      "tag": "Split Payment",
+      "tag": "SPLIT",
     },
   ];
 
@@ -87,10 +126,25 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
       );
       return;
     }
+    if (tag == "SPLIT") {
+      final cashAmt = double.tryParse(_splitCashCtrl.text.trim()) ?? -1;
+      final upiAmt = double.tryParse(_splitUpiCtrl.text.trim()) ?? -1;
+      if (cashAmt < 0 || upiAmt < 0 || (cashAmt + upiAmt - widget.totalAmount).abs() > 0.5) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Cash + UPI must equal ₹${widget.totalAmount.toStringAsFixed(0)}"),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+      await _executeStaffCheckoutBackend("SPLIT", null, {'cash': cashAmt, 'upi': upiAmt});
+      return;
+    }
     await _executeStaffCheckoutBackend(tag);
   }
 
-  Future<void> _executeStaffCheckoutBackend(String tag, [String? explicitInvoiceNum]) async {
+  Future<void> _executeStaffCheckoutBackend(String tag, [String? explicitInvoiceNum, Map<String, double>? splitBreakdown]) async {
     if (_isProcessing) return;
     setState(() => _isProcessing = true);
 
@@ -101,6 +155,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
         amount: widget.totalAmount,
         invoiceNumber: invNum,
         staffName: widget.staffName,
+        splitBreakdown: splitBreakdown,
       );
     } catch (e) {
       debugPrint("Staff payment notice: $e");
@@ -288,6 +343,62 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                         ),
                       );
                     }),
+
+                    if (_methods[_selectedMethod]["tag"] == "SPLIT")
+                      Container(
+                        margin: const EdgeInsets.only(top: 4, bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF101B13),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.4)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Split Cash & UPI Breakdown",
+                              style: TextStyle(color: Color(0xFF22C55E), fontSize: 12.5, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _splitCashCtrl,
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    onChanged: _onSplitCashChanged,
+                                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                    decoration: InputDecoration(
+                                      labelText: "Cash (₹)",
+                                      labelStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                                      filled: true,
+                                      fillColor: const Color(0xFF141815),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _splitUpiCtrl,
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    onChanged: _onSplitUpiChanged,
+                                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                    decoration: InputDecoration(
+                                      labelText: "UPI (₹)",
+                                      labelStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                                      filled: true,
+                                      fillColor: const Color(0xFF141815),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
 
                     const SizedBox(height: 28),
 
