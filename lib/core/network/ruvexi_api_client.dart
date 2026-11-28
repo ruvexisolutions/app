@@ -423,6 +423,30 @@ class RuvexiApiClient {
     return Map<String, dynamic>.from(res as Map);
   }
 
+  // ── Dual WhatsApp Business API (Owner RUVEXI + Salon Tenant) ─────────────
+  Future<Map<String, dynamic>> getOwnerWhatsAppPreferences() async {
+    final res = await _request('GET', '/whatsapp/owner/preferences');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> updateOwnerWhatsAppPreferences(List<Map<String, dynamic>> preferences) async {
+    final res = await _request('PUT', '/whatsapp/owner/preferences', body: {'preferences': preferences});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> sendOwnerWhatsAppReport({String period = 'daily', String? recipientNumber}) async {
+    final res = await _request('POST', '/whatsapp/owner/send-report', body: {
+      'period': period,
+      if (recipientNumber != null && recipientNumber.isNotEmpty) 'recipientNumber': recipientNumber,
+    });
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> getSalonWhatsAppStatus() async {
+    final res = await _request('GET', '/whatsapp/salon/status');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
   Future<Map<String, dynamic>> deleteBranch(String branchId) async {
     final res = await _request('DELETE', '/branches/$branchId');
     return Map<String, dynamic>.from(res as Map);
