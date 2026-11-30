@@ -699,6 +699,32 @@ class RuvexiApiClient {
     final res = await _request('POST', '/ai/inventory/generate', body: body);
     return Map<String, dynamic>.from(res as Map);
   }
+
+  // ── S2-06 RUVEXI AI Assistant ────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> fetchAssistantCapabilities({String? branchId}) async {
+    final q = (branchId != null && branchId.isNotEmpty) ? '?branchId=$branchId' : '';
+    final res = await _request('GET', '/ai/assistant/capabilities$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> sendAssistantChatMessage({
+    required String message,
+    String? conversationId,
+    String? branchId,
+  }) async {
+    final body = <String, dynamic>{
+      'message': message,
+      if (conversationId != null && conversationId.isNotEmpty) 'conversationId': conversationId,
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+    };
+    final res = await _request('POST', '/ai/assistant/chat', body: body);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<void> deleteAssistantConversation(String conversationId) async {
+    await _request('DELETE', '/ai/assistant/conversations/$conversationId');
+  }
 }
 
 typedef VoidCallbackLike = void Function();
