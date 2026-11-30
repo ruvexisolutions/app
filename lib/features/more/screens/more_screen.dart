@@ -10,6 +10,7 @@ import 'package:ruvexi_mobile/features/appointment_intelligence/screens/appointm
 import 'package:ruvexi_mobile/features/inventory_intelligence/screens/inventory_intelligence_screen.dart';
 import 'package:ruvexi_mobile/features/ai_assistant/screens/ruvexi_ai_assistant_screen.dart';
 import 'package:ruvexi_mobile/features/ai_receptionist/screens/ai_receptionist_inbox_screen.dart';
+import 'package:ruvexi_mobile/features/ai_marketing/screens/marketing_campaign_dashboard_screen.dart';
 import 'package:ruvexi_mobile/features/offers/screens/offers_packages_screen.dart';
 import 'package:ruvexi_mobile/features/expenses/screens/expenses_screen.dart';
 import 'package:ruvexi_mobile/features/business/screens/business_settings_screen.dart';
@@ -69,6 +70,11 @@ class MoreScreen extends StatelessWidget {
         "title": "AI Receptionist",
         "icon": Icons.support_agent_rounded,
         "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => AIReceptionistInboxScreen(appState: appState))),
+      },
+      {
+        "title": "AI Marketing",
+        "icon": Icons.campaign_rounded,
+        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => MarketingCampaignDashboardScreen(appState: appState))),
       },
       {
         "title": "Reports",

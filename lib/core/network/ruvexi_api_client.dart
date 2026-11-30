@@ -756,6 +756,63 @@ class RuvexiApiClient {
     final res = await _request('POST', '/ai-receptionist/conversations/$conversationId/reply', body: {'message': message});
     return Map<String, dynamic>.from(res as Map);
   }
+
+  // ── S2-08 AI Automated Marketing Campaigns ───────────────────────────────
+
+  Future<Map<String, dynamic>> fetchMarketingOverview({String? branchId}) async {
+    final q = (branchId != null && branchId.isNotEmpty) ? '?branchId=$branchId' : '';
+    final res = await _request('GET', '/ai/marketing/analytics/overview$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchMarketingCampaigns({String? branchId}) async {
+    final q = (branchId != null && branchId.isNotEmpty) ? '?branchId=$branchId' : '';
+    final res = await _request('GET', '/ai/marketing/campaigns$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> createMarketingCampaign(Map<String, dynamic> body) async {
+    final res = await _request('POST', '/ai/marketing/campaigns', body: body);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> previewCampaignAudience(String campaignId) async {
+    final res = await _request('POST', '/ai/marketing/campaigns/$campaignId/preview-audience', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> generateCampaignContent(String campaignId, {String prompt = '', String language = 'en_US'}) async {
+    final res = await _request('POST', '/ai/marketing/campaigns/$campaignId/generate-content', body: {'prompt': prompt, 'language': language});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> approveMarketingCampaign(String campaignId) async {
+    final res = await _request('POST', '/ai/marketing/campaigns/$campaignId/approve', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> scheduleOrRunMarketingCampaign(String campaignId, {bool executeNow = false, String? scheduledAt}) async {
+    final res = await _request('POST', '/ai/marketing/campaigns/$campaignId/schedule', body: {
+      'executeNow': executeNow,
+      if (scheduledAt != null) 'scheduledAt': scheduledAt,
+    });
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> pauseMarketingCampaign(String campaignId) async {
+    final res = await _request('POST', '/ai/marketing/campaigns/$campaignId/pause', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> cancelMarketingCampaign(String campaignId) async {
+    final res = await _request('POST', '/ai/marketing/campaigns/$campaignId/cancel', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchMarketingCampaignAnalytics(String campaignId) async {
+    final res = await _request('GET', '/ai/marketing/campaigns/$campaignId/analytics');
+    return Map<String, dynamic>.from(res as Map);
+  }
 }
 
 typedef VoidCallbackLike = void Function();
