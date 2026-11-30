@@ -725,6 +725,37 @@ class RuvexiApiClient {
   Future<void> deleteAssistantConversation(String conversationId) async {
     await _request('DELETE', '/ai/assistant/conversations/$conversationId');
   }
+
+  // ── S2-07 AI Receptionist Staff Inbox ───────────────────────────────────
+
+  Future<Map<String, dynamic>> fetchReceptionistConversations({String? branchId, String? controlMode}) async {
+    final params = <String>[];
+    if (branchId != null && branchId.isNotEmpty) params.add('branchId=$branchId');
+    if (controlMode != null && controlMode.isNotEmpty) params.add('controlMode=$controlMode');
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final res = await _request('GET', '/ai-receptionist/conversations$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchReceptionistConversationDetail(String conversationId) async {
+    final res = await _request('GET', '/ai-receptionist/conversations/$conversationId');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> takeoverReceptionistConversation(String conversationId) async {
+    final res = await _request('POST', '/ai-receptionist/conversations/$conversationId/takeover', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> resumeAiReceptionistConversation(String conversationId) async {
+    final res = await _request('POST', '/ai-receptionist/conversations/$conversationId/resume-ai', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> sendReceptionistStaffReply(String conversationId, String message) async {
+    final res = await _request('POST', '/ai-receptionist/conversations/$conversationId/reply', body: {'message': message});
+    return Map<String, dynamic>.from(res as Map);
+  }
 }
 
 typedef VoidCallbackLike = void Function();

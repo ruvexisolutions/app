@@ -3,6 +3,7 @@ import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
 import 'package:ruvexi_mobile/shared/widgets/ruvexi_logo.dart';
 import 'package:ruvexi_mobile/features/legal/screens/legal_and_support_screens.dart';
 import 'package:ruvexi_mobile/features/auth/screens/login_screen.dart';
+import 'package:ruvexi_mobile/features/ai_receptionist/screens/ai_receptionist_inbox_screen.dart';
 
 class StaffMoreScreen extends StatelessWidget {
   final RuvexiAppState appState;
@@ -234,6 +235,13 @@ class StaffMoreScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 children: [
+                  _buildMenuItem(
+                    icon: Icons.support_agent_rounded,
+                    title: "AI Receptionist Inbox",
+                    onTap: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => AIReceptionistInboxScreen(appState: appState)));
+                    },
+                  ),
                   _buildMenuItem(
                     icon: Icons.person_outline,
                     title: "My Profile",
