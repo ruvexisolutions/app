@@ -615,6 +615,48 @@ class RuvexiApiClient {
     final res = await _request('POST', url);
     return Map<String, dynamic>.from(res as Map);
   }
+
+  // ── S2-04 Appointment Intelligence ───────────────────────────────────────
+
+  Future<Map<String, dynamic>> fetchAppointmentOverview({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) async {
+    final q = _insightsQuery(period: period, startDate: startDate, endDate: endDate, branchId: branchId);
+    final res = await _request('GET', '/ai/appointments/overview?$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchAppointmentForecast({
+    int horizonDays = 7,
+    String? branchId,
+  }) async {
+    final branchPart = (branchId != null && branchId.isNotEmpty) ? '&branchId=$branchId' : '';
+    final res = await _request('GET', '/ai/appointments/forecast?horizonDays=$horizonDays$branchPart');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> generateAppointmentIntelligence({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+    int horizonDays = 7,
+    bool forceRefresh = false,
+  }) async {
+    final body = <String, dynamic>{
+      'period': period,
+      'horizonDays': horizonDays,
+      'forceRefresh': forceRefresh,
+      if (startDate != null && startDate.isNotEmpty) 'startDate': startDate,
+      if (endDate != null && endDate.isNotEmpty) 'endDate': endDate,
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+    };
+    final res = await _request('POST', '/ai/appointments/generate', body: body);
+    return Map<String, dynamic>.from(res as Map);
+  }
 }
 
 typedef VoidCallbackLike = void Function();
