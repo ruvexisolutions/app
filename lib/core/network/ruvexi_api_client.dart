@@ -475,6 +475,88 @@ class RuvexiApiClient {
     final res = await _request('POST', '/invitations', body: payload);
     return Map<String, dynamic>.from(res as Map);
   }
+
+  // ── S2-02 AI Business Insights ───────────────────────────────────────────
+  String _insightsQuery({
+    required String period,
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) {
+    final params = <String>['period=${Uri.encodeQueryComponent(period)}'];
+    if (startDate != null && startDate.isNotEmpty) {
+      params.add('startDate=${Uri.encodeQueryComponent(startDate)}');
+    }
+    if (endDate != null && endDate.isNotEmpty) {
+      params.add('endDate=${Uri.encodeQueryComponent(endDate)}');
+    }
+    if (branchId != null && branchId.isNotEmpty) {
+      params.add('branchId=${Uri.encodeQueryComponent(branchId)}');
+    }
+    return params.join('&');
+  }
+
+  Future<Map<String, dynamic>> fetchBusinessInsightsOverview({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) async {
+    final q = _insightsQuery(period: period, startDate: startDate, endDate: endDate, branchId: branchId);
+    final res = await _request('GET', '/ai/insights/overview?$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchBusinessInsightsTrends({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) async {
+    final q = _insightsQuery(period: period, startDate: startDate, endDate: endDate, branchId: branchId);
+    final res = await _request('GET', '/ai/insights/trends?$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchBusinessInsightsServices({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) async {
+    final q = _insightsQuery(period: period, startDate: startDate, endDate: endDate, branchId: branchId);
+    final res = await _request('GET', '/ai/insights/services?$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchBusinessInsightsBranches({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) async {
+    final q = _insightsQuery(period: period, startDate: startDate, endDate: endDate, branchId: branchId);
+    final res = await _request('GET', '/ai/insights/branches?$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> generateBusinessInsights({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+    bool forceRefresh = false,
+  }) async {
+    final body = <String, dynamic>{
+      'period': period,
+      'forceRefresh': forceRefresh,
+      if (startDate != null && startDate.isNotEmpty) 'startDate': startDate,
+      if (endDate != null && endDate.isNotEmpty) 'endDate': endDate,
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+    };
+    final res = await _request('POST', '/ai/insights/generate', body: body);
+    return Map<String, dynamic>.from(res as Map);
+  }
 }
 
 typedef VoidCallbackLike = void Function();
