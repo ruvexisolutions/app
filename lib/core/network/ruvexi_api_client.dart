@@ -557,6 +557,64 @@ class RuvexiApiClient {
     final res = await _request('POST', '/ai/insights/generate', body: body);
     return Map<String, dynamic>.from(res as Map);
   }
+
+  // ── S2-03 Customer Intelligence ──────────────────────────────────────────
+
+  String _customerQuery({
+    String? periodStart,
+    String? periodEnd,
+    String? branchId,
+  }) {
+    final parts = <String>[];
+    if (periodStart != null && periodStart.isNotEmpty) parts.add('periodStart=$periodStart');
+    if (periodEnd != null && periodEnd.isNotEmpty) parts.add('periodEnd=$periodEnd');
+    if (branchId != null && branchId.isNotEmpty) parts.add('branchId=$branchId');
+    return parts.join('&');
+  }
+
+  Future<Map<String, dynamic>> fetchCustomerOverview({
+    String? periodStart,
+    String? periodEnd,
+    String? branchId,
+  }) async {
+    final q = _customerQuery(periodStart: periodStart, periodEnd: periodEnd, branchId: branchId);
+    final res = await _request('GET', '/ai/customers/overview${q.isNotEmpty ? '?$q' : ''}');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchCustomerSegments({
+    String? periodStart,
+    String? periodEnd,
+    String? branchId,
+  }) async {
+    final q = _customerQuery(periodStart: periodStart, periodEnd: periodEnd, branchId: branchId);
+    final res = await _request('GET', '/ai/customers/segments${q.isNotEmpty ? '?$q' : ''}');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchCustomerRetention({
+    String? periodStart,
+    String? periodEnd,
+    String? branchId,
+  }) async {
+    final q = _customerQuery(periodStart: periodStart, periodEnd: periodEnd, branchId: branchId);
+    final res = await _request('GET', '/ai/customers/retention${q.isNotEmpty ? '?$q' : ''}');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> generateCustomerIntelligence({
+    String? periodStart,
+    String? periodEnd,
+    String? branchId,
+    bool forceRefresh = false,
+  }) async {
+    final q = _customerQuery(periodStart: periodStart, periodEnd: periodEnd, branchId: branchId);
+    final base = '/ai/customers/generate${q.isNotEmpty ? '?$q' : ''}';
+    final sep = q.isNotEmpty ? '&' : '?';
+    final url = '$base${forceRefresh ? '${sep}forceRefresh=true' : ''}';
+    final res = await _request('POST', url);
+    return Map<String, dynamic>.from(res as Map);
+  }
 }
 
 typedef VoidCallbackLike = void Function();

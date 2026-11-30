@@ -6,6 +6,7 @@ import 'package:ruvexi_mobile/features/services/screens/services_screen.dart';
 import 'package:ruvexi_mobile/features/inventory/screens/inventory_screen.dart';
 import 'package:ruvexi_mobile/features/reports/screens/reports_analytics_screen.dart';
 import 'package:ruvexi_mobile/features/insights/screens/business_insights_screen.dart';
+import 'package:ruvexi_mobile/features/customer_intelligence/screens/customer_intelligence_screen.dart';
 import 'package:ruvexi_mobile/features/offers/screens/offers_packages_screen.dart';
 import 'package:ruvexi_mobile/features/expenses/screens/expenses_screen.dart';
 import 'package:ruvexi_mobile/features/business/screens/business_settings_screen.dart';
@@ -40,6 +41,11 @@ class MoreScreen extends StatelessWidget {
         "title": "AI Insights",
         "icon": Icons.auto_awesome_rounded,
         "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessInsightsScreen(appState: appState))),
+      },
+      {
+        "title": "Customer\nIntelligence",
+        "icon": Icons.people_alt_outlined,
+        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerIntelligenceScreen(appState: appState))),
       },
       {
         "title": "Reports",
