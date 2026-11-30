@@ -657,6 +657,48 @@ class RuvexiApiClient {
     final res = await _request('POST', '/ai/appointments/generate', body: body);
     return Map<String, dynamic>.from(res as Map);
   }
+
+  // ── S2-05 Inventory Intelligence ─────────────────────────────────────────
+
+  Future<Map<String, dynamic>> fetchInventoryOverview({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+  }) async {
+    final q = _insightsQuery(period: period, startDate: startDate, endDate: endDate, branchId: branchId);
+    final res = await _request('GET', '/ai/inventory/overview?$q');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchInventoryForecast({
+    int horizonDays = 14,
+    String? branchId,
+  }) async {
+    final branchPart = (branchId != null && branchId.isNotEmpty) ? '&branchId=$branchId' : '';
+    final res = await _request('GET', '/ai/inventory/forecast?horizonDays=$horizonDays$branchPart');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> generateInventoryIntelligence({
+    String period = 'this_month',
+    String? startDate,
+    String? endDate,
+    String? branchId,
+    int horizonDays = 14,
+    bool forceRefresh = false,
+  }) async {
+    final body = <String, dynamic>{
+      'period': period,
+      'horizonDays': horizonDays,
+      'forceRefresh': forceRefresh,
+      if (startDate != null && startDate.isNotEmpty) 'startDate': startDate,
+      if (endDate != null && endDate.isNotEmpty) 'endDate': endDate,
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+    };
+    final res = await _request('POST', '/ai/inventory/generate', body: body);
+    return Map<String, dynamic>.from(res as Map);
+  }
 }
 
 typedef VoidCallbackLike = void Function();
