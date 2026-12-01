@@ -253,7 +253,7 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                                 id: "cst_${DateTime.now().millisecondsSinceEpoch}",
                                 name: name,
                                 phone: phone.isNotEmpty && phone != "+91" ? phone : "",
-                                email: "${name.toLowerCase().replaceAll(' ', '.')}@example.com",
+                                email: "",
                                 gender: selectedGender,
                                 dateOfBirth: dobStr,
                                 visitsCount: 1,

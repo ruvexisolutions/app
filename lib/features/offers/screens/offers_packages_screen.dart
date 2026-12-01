@@ -17,7 +17,7 @@ class _OffersPackagesScreenState extends State<OffersPackagesScreen> {
   void _showCreateOfferDialog() {
     final titleCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    final validityCtrl = TextEditingController(text: "01 Nov - 30 Nov 2026");
+    final validityCtrl = TextEditingController();
 
     showDialog(
       context: context,

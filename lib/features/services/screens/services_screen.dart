@@ -29,8 +29,8 @@ class _ServicesPricingScreenState extends State<ServicesPricingScreen> {
   void _showAddProductDialog() {
     final nameCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
-    final stockCtrl = TextEditingController(text: "10");
-    final brandCtrl = TextEditingController(text: "Salon Professional");
+    final stockCtrl = TextEditingController();
+    final brandCtrl = TextEditingController();
     String category = "Hair Care";
     final categoriesList = ["Hair Care", "Skin Care", "Styling & Beard", "Hair Color", "Tools & Essentials"];
 

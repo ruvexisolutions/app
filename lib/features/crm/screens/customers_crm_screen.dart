@@ -156,7 +156,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     id: "c_${DateTime.now().millisecondsSinceEpoch}",
                     name: nameCtrl.text.trim(),
                     phone: phoneCtrl.text.trim(),
-                    email: "${nameCtrl.text.toLowerCase().replaceAll(' ', '.')}@example.com",
+                    email: "",
                     gender: selectedGender,
                     dateOfBirth: dobStr,
                     visitsCount: 1,

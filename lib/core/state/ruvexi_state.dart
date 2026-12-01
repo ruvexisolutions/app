@@ -2073,7 +2073,7 @@ class RuvexiAppState extends ChangeNotifier {
           id: "cst_${DateTime.now().millisecondsSinceEpoch}",
           name: customerName,
           phone: phone,
-          email: "${customerName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}@example.com",
+          email: "",
           gender: gender,
           dateOfBirth: dateOfBirth,
           visitsCount: 1,

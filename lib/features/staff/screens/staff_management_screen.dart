@@ -20,7 +20,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   void _showAddStaffDialog() {
     final nameCtrl = TextEditingController();
     final roleCtrl = TextEditingController(text: "Stylist");
-    final phoneCtrl = TextEditingController(text: "+91 98451 ");
+    final phoneCtrl = TextEditingController();
 
     showDialog(
       context: context,

@@ -52,9 +52,9 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
   late final TextEditingController _payeeNameCtrl;
 
   // Step 3: First Service
-  final _serviceNameCtrl = TextEditingController(text: "Signature Haircut & Styling");
-  final _servicePriceCtrl = TextEditingController(text: "450");
-  final _serviceDurationCtrl = TextEditingController(text: "30");
+  final _serviceNameCtrl = TextEditingController();
+  final _servicePriceCtrl = TextEditingController();
+  final _serviceDurationCtrl = TextEditingController();
   String _serviceCategory = "Hair";
 
   bool _isSaving = false;

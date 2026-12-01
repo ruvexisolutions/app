@@ -27,8 +27,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   void _showAddItemDialog() {
     final nameCtrl = TextEditingController();
-    final volumeCtrl = TextEditingController(text: "250 ml");
-    final stockCtrl = TextEditingController(text: "20");
+    final volumeCtrl = TextEditingController();
+    final stockCtrl = TextEditingController();
     String category = "Hair Care";
 
     showDialog(
