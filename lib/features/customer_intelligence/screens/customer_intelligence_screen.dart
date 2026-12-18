@@ -74,16 +74,16 @@ class _CustomerIntelligenceScreenState
       final Map<String, dynamic> result;
       if (widget.testLoader != null) {
         result = await widget.testLoader!(
-          branchId: widget.appState.userBranchId.isNotEmpty
-              ? widget.appState.userBranchId
-              : null,
+          branchId: (widget.appState.activeBranch?.id.isNotEmpty == true)
+              ? widget.appState.activeBranch!.id
+              : (widget.appState.userBranchId.isNotEmpty ? widget.appState.userBranchId : null),
           forceRefresh: forceRefresh,
         );
       } else {
         result = await widget.appState.api.generateCustomerIntelligence(
-          branchId: widget.appState.userBranchId.isNotEmpty
-              ? widget.appState.userBranchId
-              : null,
+          branchId: (widget.appState.activeBranch?.id.isNotEmpty == true)
+              ? widget.appState.activeBranch!.id
+              : (widget.appState.userBranchId.isNotEmpty ? widget.appState.userBranchId : null),
           forceRefresh: forceRefresh,
         );
       }

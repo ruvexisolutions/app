@@ -10,10 +10,10 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFF101311),
+    backgroundColor: const Color(0xFFE8D8C4),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      side: BorderSide(color: Color(0xFF22C55E), width: 1.2),
+      side: BorderSide(color: Color(0xFF36251D), width: 1.2),
     ),
     builder: (ctx) => StatefulBuilder(
       builder: (context, setSheetState) {
@@ -45,16 +45,16 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.file_upload_outlined, color: Color(0xFF22C55E), size: 22),
+                        Icon(Icons.file_upload_outlined, color: Color(0xFF36251D), size: 22),
                         SizedBox(width: 8),
                         Text(
                           "Import Clients List",
-                          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                      icon: const Icon(Icons.close_rounded, color: Color(0xFF9A8678), size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -62,7 +62,7 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                 const SizedBox(height: 6),
                 Text(
                   "Paste from Excel, Google Sheets, or WhatsApp (Format: Name, Phone)",
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12),
+                  style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.55), fontSize: 12),
                 ),
                 const SizedBox(height: 14),
 
@@ -70,20 +70,20 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                 TextField(
                   controller: textCtrl,
                   maxLines: 5,
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontFamily: 'monospace'),
                   onChanged: (_) => updateCount(),
                   decoration: InputDecoration(
                     hintText: "Full Name, Phone Number\nClient Two, 98XXXXXXXX",
-                    hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.25), fontSize: 12),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.25), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                      borderSide: BorderSide(color: Color(0xFF36251D).withValues(alpha: 0.1)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF22C55E), width: 1.5),
+                      borderSide: const BorderSide(color: Color(0xFF36251D), width: 1.5),
                     ),
                   ),
                 ),
@@ -93,22 +93,22 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141815),
+                    color: const Color(0xFFE8D8C4),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                    border: Border.all(color: Color(0xFF36251D).withValues(alpha: 0.06)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         "If phone already exists:",
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12),
+                        style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.6), fontSize: 12),
                       ),
                       DropdownButton<String>(
                         value: duplicateStrategy,
-                        dropdownColor: const Color(0xFF181C19),
+                        dropdownColor: const Color(0xFFE8D8C4),
                         underline: const SizedBox(),
-                        style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
                         items: const [
                           DropdownMenuItem(value: "merge", child: Text("Merge & Update")),
                           DropdownMenuItem(value: "skip", child: Text("Skip Duplicate")),
@@ -128,8 +128,8 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
-                      foregroundColor: Colors.black,
+                      backgroundColor: const Color(0xFF36251D),
+                      foregroundColor: const Color(0xFFF5ECE0),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 0,
                     ),
@@ -155,7 +155,7 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                                   customersToImport.add({
                                     'name': name,
                                     'phone': digits.length > 10 ? digits.substring(digits.length - 10) : digits,
-                                    'vipTier': 'Silver Regular',
+                                    'vipTier': 'Standard',
                                     'totalVisits': 1,
                                   });
                                 }
@@ -181,7 +181,7 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                                   content: Text(
                                     "Successfully imported ${res['imported']} clients (${res['updated'] ?? 0} updated)!",
                                   ),
-                                  backgroundColor: const Color(0xFF122C1A),
+                                  backgroundColor: const Color(0xFFEFE2D1),
                                 ),
                               );
                             } catch (e) {
@@ -196,7 +196,7 @@ void showImportClientsModal(BuildContext context, RuvexiAppState appState) {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                           )
                         : Text(
                             "Import $detectedCount Clients",

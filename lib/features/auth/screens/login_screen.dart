@@ -122,10 +122,10 @@ class _LoginScreenState extends State<LoginScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101211),
+      backgroundColor: const Color(0xFFEFE2D1),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: Color(0xFFFACC15), width: 1.2),
+        side: BorderSide(color: Color(0xFF36251D), width: 1.2),
       ),
       builder: (ctx) {
         return StatefulBuilder(
@@ -147,13 +147,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Text(
                         "Sign In with Email OTP",
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF36251D),
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                        icon: const Icon(Icons.close_rounded, color: Color(0xFF9A8678), size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -164,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? "Enter the 6-digit verification code dispatched to ${emailCtrl.text.trim()}."
                         : "Enter your registered salon email address to receive a secure login code.",
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.55),
+                      color: Color(0xFF36251D).withOpacity(0.55),
                       fontSize: 12.5,
                     ),
                   ),
@@ -187,23 +187,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (!otpSent) ...[
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141715),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFF272B28), width: 1.2),
                       ),
                       child: TextField(
                         controller: emailCtrl,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
                         decoration: InputDecoration(
                           hintText: "Email address (e.g. name@salon.com)",
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.42),
+                            color: Color(0xFF36251D).withOpacity(0.42),
                             fontSize: 13,
                           ),
                           prefixIcon: Icon(
                             Icons.alternate_email_rounded,
-                            color: Colors.white.withOpacity(0.65),
+                            color: Color(0xFF36251D).withOpacity(0.65),
                             size: 20,
                           ),
                           border: InputBorder.none,
@@ -217,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFACC15),
+                          backgroundColor: const Color(0xFF36251D),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
@@ -251,12 +251,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                               )
                             : const Text(
                                 "Send Login Code",
                                 style: TextStyle(
-                                  color: Colors.black,
+                                  color: Color(0xFFF5ECE0),
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -266,7 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ] else ...[
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141715),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFF272B28), width: 1.2),
                       ),
@@ -274,18 +274,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: otpCtrl,
                         keyboardType: TextInputType.number,
                         maxLength: 6,
-                        style: const TextStyle(color: Colors.white, fontSize: 18, letterSpacing: 6, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, letterSpacing: 6, fontWeight: FontWeight.bold),
                         decoration: InputDecoration(
                           counterText: "",
                           hintText: "• • • • • •",
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.3),
+                            color: Color(0xFF36251D).withOpacity(0.3),
                             fontSize: 18,
                             letterSpacing: 6,
                           ),
                           prefixIcon: Icon(
                             Icons.lock_clock_rounded,
-                            color: Colors.white.withOpacity(0.65),
+                            color: Color(0xFF36251D).withOpacity(0.65),
                             size: 20,
                           ),
                           border: InputBorder.none,
@@ -299,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFACC15),
+                          backgroundColor: const Color(0xFF36251D),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
                           ),
@@ -308,7 +308,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () async {
                                 final code = otpCtrl.text.trim();
-                                if (code.length < 6) return;
+                                if (code.length < 6) {
+                                  setSheetState(() => otpError = "Please enter the complete 6-digit verification code");
+                                  return;
+                                }
                                 setSheetState(() {
                                   isSubmitting = true;
                                   otpError = null;
@@ -338,12 +341,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                               )
                             : const Text(
                                 "Verify & Sign In",
                                 style: TextStyle(
-                                  color: Colors.black,
+                                  color: Color(0xFFF5ECE0),
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -351,14 +354,40 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Center(
-                      child: TextButton(
-                        onPressed: () => setSheetState(() => otpSent = false),
-                        child: const Text(
-                          "Change Email Address",
-                          style: TextStyle(color: Color(0xFFFACC15), fontSize: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: () => setSheetState(() => otpSent = false),
+                          child: const Text(
+                            "Change Email",
+                            style: TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                          ),
                         ),
-                      ),
+                        TextButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  setSheetState(() {
+                                    isSubmitting = true;
+                                    otpError = null;
+                                  });
+                                  try {
+                                    await widget.appState.requestOtp(emailCtrl.text.trim());
+                                    setSheetState(() => isSubmitting = false);
+                                  } catch (e) {
+                                    setSheetState(() {
+                                      isSubmitting = false;
+                                      otpError = e.toString().replaceAll('RuvexiApiException:', '').trim();
+                                    });
+                                  }
+                                },
+                          child: const Text(
+                            "Resend Code",
+                            style: TextStyle(color: Color(0xFF756257), fontSize: 12),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],
@@ -377,7 +406,7 @@ class _LoginScreenState extends State<LoginScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101211),
+      backgroundColor: const Color(0xFFEFE2D1),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -399,13 +428,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text(
                     "Reset Password",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF36251D),
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white60, size: 20),
+                    icon: const Icon(Icons.close, color: Color(0xFF756257), size: 20),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -414,7 +443,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 "Enter your registered email address or mobile number. We'll send instructions to reset your password.",
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
+                  color: Color(0xFF36251D).withValues(alpha: 0.6),
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -422,17 +451,17 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 20),
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141715),
+                  color: const Color(0xFFEFE2D1),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFF272B28), width: 1.2),
                 ),
                 child: TextField(
                   controller: emailCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
                   decoration: InputDecoration(
                     hintText: "Email or Mobile Number",
-                    hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13.5),
-                    prefixIcon: const Icon(Icons.mail_outline_rounded, color: Colors.white60, size: 20),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.4), fontSize: 13.5),
+                    prefixIcon: const Icon(Icons.mail_outline_rounded, color: Color(0xFF756257), size: 20),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   ),
@@ -444,7 +473,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF22C55E),
+                    backgroundColor: const Color(0xFF36251D),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
@@ -460,7 +489,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text("Password reset instructions sent to $targetEmail"),
-                          backgroundColor: const Color(0xFF22C55E),
+                          backgroundColor: const Color(0xFF36251D),
                           behavior: SnackBarBehavior.floating,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
@@ -479,7 +508,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: const Text(
                     "Send Reset Instructions",
                     style: TextStyle(
-                      color: Colors.black,
+                      color: Color(0xFFF5ECE0),
                       fontSize: 14.5,
                       fontWeight: FontWeight.bold,
                     ),
@@ -499,14 +528,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final salonCtrl = TextEditingController();
     final emailCtrl = TextEditingController(text: _identifierCtrl.text.trim());
     final passCtrl = TextEditingController();
-    final cityCtrl = TextEditingController(text: "Bengaluru");
+    final cityCtrl = TextEditingController();
     bool creating = false;
     String? modalError;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101211),
+      backgroundColor: const Color(0xFFEFE2D1),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -526,12 +555,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const Text(
                     "Create Salon Workspace",
-                    style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     "Launch your sovereign salon workspace.",
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13),
+                    style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.65), fontSize: 13),
                   ),
                   if (modalError != null) ...[
                     const SizedBox(height: 12),
@@ -553,7 +582,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 50,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF22C55E),
+                        backgroundColor: const Color(0xFF36251D),
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                       ),
@@ -570,7 +599,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   salonNameInput: salonCtrl.text.trim(),
                                   email: emailCtrl.text.trim(),
                                   password: passCtrl.text,
-                                  city: cityCtrl.text.trim().isNotEmpty ? cityCtrl.text.trim() : "Bengaluru",
+                                  city: cityCtrl.text.trim(),
                                 );
                                 if (!mounted) return;
                                 Navigator.pop(ctx);
@@ -588,11 +617,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                             )
                           : const Text(
                               "Create Salon Workspace",
-                              style: TextStyle(color: Colors.black, fontSize: 14.5, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14.5, fontWeight: FontWeight.bold),
                             ),
                     ),
                   ),
@@ -613,7 +642,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141715),
+        color: const Color(0xFFEFE2D1),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF272B28), width: 1.2),
       ),
@@ -621,10 +650,10 @@ class _LoginScreenState extends State<LoginScreen> {
         controller: ctrl,
         obscureText: obscureText,
         keyboardType: keyboardType,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13.5),
+          hintStyle: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.4), fontSize: 13.5),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         ),
@@ -635,11 +664,11 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF08090A),
+      backgroundColor: const Color(0xFFEFE2D1),
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        color: const Color(0xFF08090A),
+        color: const Color(0xFFEFE2D1),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -653,12 +682,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: 76,
                     height: 76,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF121513),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: const Color(0xFF272B28), width: 1.4),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF22C55E).withOpacity(0.14),
+                          color: const Color(0xFF36251D).withOpacity(0.14),
                           blurRadius: 24,
                           spreadRadius: 1,
                           offset: const Offset(0, 4),
@@ -668,16 +697,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(18),
                       child: Image.asset(
-                        'assets/images/logo.png',
+                        'assets/icons/logo_cream_espresso.png',
                         width: 76,
                         height: 76,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Image.asset(
-                          'assets/icons/app_icon_512.png',
-                          width: 76,
-                          height: 76,
-                          fit: BoxFit.cover,
-                        ),
                       ),
                     ),
                   ),
@@ -690,7 +713,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     "Salon Management Platform",
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.5),
+                      color: Color(0xFF36251D).withOpacity(0.5),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w400,
                       letterSpacing: 0.5,
@@ -703,7 +726,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Text(
                       "Welcome Back",
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF36251D),
                         fontSize: 23,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.3,
@@ -713,7 +736,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       "Sign in to manage your salon",
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.65),
+                        color: Color(0xFF36251D).withValues(alpha: 0.65),
                         fontSize: 13.5,
                       ),
                     ),
@@ -757,7 +780,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       height: 52,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141715),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: const Color(0xFF272B28),
@@ -767,16 +790,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: TextField(
                         controller: _identifierCtrl,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
                         decoration: InputDecoration(
                           hintText: "Email or Mobile Number",
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.42),
+                            color: Color(0xFF36251D).withOpacity(0.42),
                             fontSize: 13.5,
                           ),
                           prefixIcon: Icon(
                             Icons.mail_outline_rounded,
-                            color: Colors.white.withOpacity(0.65),
+                            color: Color(0xFF36251D).withOpacity(0.65),
                             size: 20,
                           ),
                           border: InputBorder.none,
@@ -791,7 +814,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       height: 52,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141715),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: const Color(0xFF272B28),
@@ -801,22 +824,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: TextField(
                         controller: _passwordCtrl,
                         obscureText: _obscurePassword,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
                         decoration: InputDecoration(
                           hintText: "Password",
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.42),
+                            color: Color(0xFF36251D).withOpacity(0.42),
                             fontSize: 13.5,
                           ),
                           prefixIcon: Icon(
                             Icons.lock_outline_rounded,
-                            color: Colors.white.withOpacity(0.65),
+                            color: Color(0xFF36251D).withOpacity(0.65),
                             size: 20,
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                              color: Colors.white.withOpacity(0.6),
+                              color: Color(0xFF36251D).withOpacity(0.6),
                               size: 20,
                             ),
                             onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -837,7 +860,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: const Text(
                           "Forgot Password?",
                           style: TextStyle(
-                            color: Color(0xFF22C55E),
+                            color: Color(0xFF36251D),
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -853,7 +876,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 52,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF22C55E),
+                          backgroundColor: const Color(0xFF36251D),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(28),
@@ -866,7 +889,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF5ECE0)),
                                 ),
                               )
                             : Row(
@@ -875,7 +898,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   Text(
                                     "Sign In",
                                     style: TextStyle(
-                                      color: Colors.black,
+                                      color: Color(0xFFF5ECE0),
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 0.2,
@@ -884,7 +907,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   SizedBox(width: 6),
                                   Icon(
                                     Icons.arrow_forward_rounded,
-                                    color: Colors.black,
+                                    color: Color(0xFFF5ECE0),
                                     size: 18,
                                   ),
                                 ],
@@ -908,7 +931,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Text(
                             "or",
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.45),
+                              color: Color(0xFF36251D).withOpacity(0.45),
                               fontSize: 12.5,
                             ),
                           ),
@@ -930,7 +953,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 50,
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF141715),
+                          backgroundColor: const Color(0xFFEFE2D1),
                           side: const BorderSide(
                             color: Color(0xFF272B28),
                             width: 1.2,
@@ -949,7 +972,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               height: 18,
                               errorBuilder: (_, __, ___) => const Icon(
                                 Icons.g_mobiledata_rounded,
-                                color: Colors.white,
+                                color: Color(0xFF36251D),
                                 size: 22,
                               ),
                             ),
@@ -957,7 +980,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const Text(
                               "Continue with Google",
                               style: TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF36251D),
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -975,9 +998,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 48,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF141715),
+                          backgroundColor: const Color(0xFFEFE2D1),
                           side: const BorderSide(
-                            color: Color(0xFFFACC15),
+                            color: Color(0xFF36251D),
                             width: 1.0,
                           ),
                           shape: RoundedRectangleBorder(
@@ -985,11 +1008,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         onPressed: _isLoading ? null : _showOtpSignInSheet,
-                        icon: const Icon(Icons.mark_email_read_rounded, color: Color(0xFFFACC15), size: 18),
+                        icon: const Icon(Icons.mark_email_read_rounded, color: Color(0xFF36251D), size: 18),
                         label: const Text(
                           "Sign In with Email OTP",
                           style: TextStyle(
-                            color: Color(0xFFFACC15),
+                            color: Color(0xFF36251D),
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1006,7 +1029,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Text(
                           "Don't have an account? ",
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: Color(0xFF36251D).withOpacity(0.6),
                             fontSize: 13,
                           ),
                         ),
@@ -1015,7 +1038,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: const Text(
                             "Create Account",
                             style: TextStyle(
-                              color: Color(0xFF22C55E),
+                              color: Color(0xFF36251D),
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                             ),

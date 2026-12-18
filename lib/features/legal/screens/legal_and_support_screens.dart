@@ -8,17 +8,17 @@ class HelpSupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Help & Support",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -31,9 +31,9 @@ class HelpSupportScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF101311),
+                color: const Color(0xFFE8D8C4),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,20 +41,20 @@ class HelpSupportScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF122C1A),
+                      color: const Color(0xFFEFE2D1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.headset_mic_rounded, color: Color(0xFF22C55E), size: 24),
+                    child: const Icon(Icons.headset_mic_rounded, color: Color(0xFF36251D), size: 24),
                   ),
                   const SizedBox(height: 14),
                   const Text(
                     "We're here to help your salon run 24/7",
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     "Dedicated support team for POS hardware, UPI auto-settlement, and multi-staff accounts.",
-                    style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12, height: 1.4),
+                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12, height: 1.4),
                   ),
                 ],
               ),
@@ -64,7 +64,7 @@ class HelpSupportScreen extends StatelessWidget {
             // Contact Channels
             const Text(
               "Contact Channels",
-              style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
 
@@ -105,32 +105,32 @@ class HelpSupportScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF101311),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF22C55E), size: 22),
+          Icon(icon, color: const Color(0xFF36251D), size: 22),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                Text(title, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12)),
+                Text(subtitle, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12)),
               ],
             ),
           ),
           OutlinedButton(
             onPressed: onTap,
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFF22C55E), width: 1),
+              side: const BorderSide(color: Color(0xFF36251D), width: 1),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: Text(actionLabel, style: const TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold)),
+            child: Text(actionLabel, style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -141,19 +141,19 @@ class HelpSupportScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF101311),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
       ),
       child: Theme(
         data: ThemeData.dark().copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          title: Text(question, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-          iconColor: const Color(0xFF22C55E),
-          collapsedIconColor: Colors.white54,
+          title: Text(question, style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600)),
+          iconColor: const Color(0xFF36251D),
+          collapsedIconColor: Color(0xFF9A8678),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            Text(answer, style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12, height: 1.4)),
+            Text(answer, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.7), fontSize: 12, height: 1.4)),
           ],
         ),
       ),
@@ -167,17 +167,17 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Privacy Policy",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -187,12 +187,12 @@ class PrivacyPolicyScreen extends StatelessWidget {
           children: [
             const Text(
               "RUVEXI Privacy Policy",
-              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
               "Last updated: November 2026 • Official RUVEXI Salon Management Platform",
-              style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 18),
 
@@ -228,16 +228,16 @@ class PrivacyPolicyScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF101311),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(heading, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          Text(heading, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(content, style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12, height: 1.5)),
+          Text(content, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.7), fontSize: 12, height: 1.5)),
         ],
       ),
     );
@@ -250,17 +250,17 @@ class TermsConditionsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Terms & Conditions",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -270,12 +270,12 @@ class TermsConditionsScreen extends StatelessWidget {
           children: [
             const Text(
               "Terms of Service",
-              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
               "Effective: November 2026 • RUVEXI Solutions OS",
-              style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 18),
 
@@ -311,16 +311,16 @@ class TermsConditionsScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF101311),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(heading, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          Text(heading, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(content, style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12, height: 1.5)),
+          Text(content, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.7), fontSize: 12, height: 1.5)),
         ],
       ),
     );

@@ -127,7 +127,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Inventory Overview'), findsOneWidget);
+    expect(find.text('Salon Products Overview'), findsOneWidget);
     expect(find.text('Low-Stock Alerts'), findsOneWidget);
     expect(find.text('Keratin Serum'), findsWidgets);
 
@@ -138,11 +138,11 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(
-      find.text('AI Inventory Summary'),
+      find.text('AI Salon Products Summary'),
       300,
       scrollable: listScrollable,
     );
-    expect(find.text('AI Inventory Summary'), findsOneWidget);
+    expect(find.text('AI Salon Products Summary'), findsOneWidget);
     expect(
       find.text(
           'Keratin Serum is below minimum threshold and projected to deplete in 4 days.'),

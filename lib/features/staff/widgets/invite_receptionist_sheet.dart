@@ -26,6 +26,7 @@ class InviteReceptionistSheet extends StatefulWidget {
 class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
   final _emailController = TextEditingController();
   String? _selectedBranchId;
+  String _selectedRole = 'SALON_RECEPTIONIST';
   bool _isLoading = false;
   String? _errorMessage;
   String? _generatedLink;
@@ -36,6 +37,9 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
   @override
   void initState() {
     super.initState();
+    _selectedRole = widget.appState.isStaffSelfBillingMode
+        ? 'SALON_STAFF'
+        : 'SALON_RECEPTIONIST';
     if (widget.appState.activeBranch != null) {
       _selectedBranchId = widget.appState.activeBranch!.id;
     } else if (widget.appState.branches.isNotEmpty) {
@@ -50,10 +54,13 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
   }
 
   Future<void> _handleGenerateInvite() async {
-    final email = _emailController.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
+    final contact = _emailController.text.trim();
+    final digits = contact.replaceAll(RegExp(r'\D'), '');
+    final isEmail = contact.contains('@') && contact.contains('.');
+    final isPhone = !contact.contains('@') && digits.length >= 10 && digits.length <= 15;
+    if (!isEmail && !isPhone) {
       setState(() {
-        _errorMessage = 'Please enter a valid work email address';
+        _errorMessage = 'Please enter a valid 10-digit phone number or email address';
       });
       return;
     }
@@ -65,8 +72,9 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
 
     try {
       final res = await widget.appState.inviteReceptionist(
-        email: email,
+        email: contact,
         branchId: _selectedBranchId,
+        role: _selectedRole,
       );
 
       final rawInviteUrl = res['inviteUrl'] as String?;
@@ -80,7 +88,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
 
       setState(() {
         _generatedLink = fullUrl;
-        _invitedEmail = email;
+        _invitedEmail = contact;
         _emailSent = res['emailSent'] == true;
         _isLoading = false;
       });
@@ -100,7 +108,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Invite link copied to clipboard!'),
-          backgroundColor: Color(0xFF22C55E),
+          backgroundColor: Color(0xFF36251D),
           duration: Duration(seconds: 2),
         ),
       );
@@ -121,8 +129,10 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
       }
     }
 
-    final message =
-        'Hi! You have been invited to join ${widget.appState.salonName} ($branchLabel) as Front Desk Receptionist on Ruvexi.\n\nPlease tap this link to set your password and access your front desk terminal:\n$_generatedLink';
+    final isStaffRole = _selectedRole == 'SALON_STAFF';
+    final message = isStaffRole
+        ? 'Hi! You have been invited to join ${widget.appState.salonName} ($branchLabel) as a Stylist / Staff member on Ruvexi.\n\nPlease tap this link to set your password and access your personal branch portal:\n$_generatedLink'
+        : 'Hi! You have been invited to join ${widget.appState.salonName} ($branchLabel) as Front Desk Receptionist on Ruvexi.\n\nPlease tap this link to set your password and access your front desk terminal:\n$_generatedLink';
 
     final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
     try {
@@ -156,10 +166,10 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
 
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF101311),
+        color: Color(0xFFE8D8C4),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
-          top: BorderSide(color: Color(0xFF27272A), width: 1.5),
+          top: BorderSide(color: Color(0xFFD9C8B3), width: 1.5),
         ),
       ),
       padding: EdgeInsets.only(
@@ -180,7 +190,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Color(0xFF36251D).withOpacity(0.2),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -193,21 +203,23 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFACC15).withOpacity(0.12),
+                    color: const Color(0xFF36251D).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFACC15).withOpacity(0.35)),
+                    border: Border.all(color: const Color(0xFF36251D).withOpacity(0.35)),
                   ),
-                  child: const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFFFACC15), size: 22),
+                  child: const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFF36251D), size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        "Invite Front Desk Receptionist",
-                        style: TextStyle(
-                          color: Colors.white,
+                      Text(
+                        _selectedRole == 'SALON_STAFF'
+                            ? "Invite Stylist / Staff Member"
+                            : "Invite Front Desk Receptionist",
+                        style: const TextStyle(
+                          color: Color(0xFF36251D),
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -216,7 +228,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                       Text(
                         "Binds staff strictly to ${widget.appState.salonName}",
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.55),
+                          color: Color(0xFF36251D).withOpacity(0.55),
                           fontSize: 11,
                           fontFamily: 'monospace',
                         ),
@@ -274,14 +286,16 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF141815),
+            color: const Color(0xFFE8D8C4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF27272A)),
+            border: Border.all(color: const Color(0xFFD9C8B3)),
           ),
           child: Text(
-            "Generate a single-use registration link. Upon opening, the receptionist sets their password and immediately gains front desk POS access locked exclusively to ${widget.appState.salonName}.",
+            _selectedRole == 'SALON_STAFF'
+                ? "Generate a single-use link for a stylist. They will only see ${widget.appState.salonName} at their assigned branch, their own clients/CRM, and ${widget.appState.isStaffSelfBillingMode ? 'self-billing for their own clients' : 'their own schedule (front desk handles checkout)'}."
+                : "Generate a single-use registration link. Upon opening, the receptionist sets their password and immediately gains front desk POS access locked exclusively to ${widget.appState.salonName}.",
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: Color(0xFF36251D).withOpacity(0.7),
               fontSize: 12,
               height: 1.4,
             ),
@@ -289,11 +303,133 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         ),
         const SizedBox(height: 16),
 
-        // Email Field
+        // Role Selector
         Text(
-          "RECEPTIONIST WORK EMAIL",
+          "ACCESS ROLE",
           style: TextStyle(
-            color: Colors.white.withOpacity(0.55),
+            color: Color(0xFF36251D).withOpacity(0.55),
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedRole = 'SALON_RECEPTIONIST'),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _selectedRole == 'SALON_RECEPTIONIST'
+                        ? const Color(0xFF36251D)
+                        : const Color(0xFFE8D8C4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF36251D).withOpacity(0.25),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.support_agent_rounded,
+                        size: 16,
+                        color: _selectedRole == 'SALON_RECEPTIONIST'
+                            ? const Color(0xFFF5ECE0)
+                            : const Color(0xFF36251D),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "Front Desk Receptionist",
+                        style: TextStyle(
+                          color: _selectedRole == 'SALON_RECEPTIONIST'
+                              ? const Color(0xFFF5ECE0)
+                              : const Color(0xFF36251D),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Queue, branch CRM & POS billing",
+                        style: TextStyle(
+                          color: (_selectedRole == 'SALON_RECEPTIONIST'
+                                  ? const Color(0xFFF5ECE0)
+                                  : const Color(0xFF36251D))
+                              .withOpacity(0.75),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedRole = 'SALON_STAFF'),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _selectedRole == 'SALON_STAFF'
+                        ? const Color(0xFF36251D)
+                        : const Color(0xFFE8D8C4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF36251D).withOpacity(0.25),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.content_cut_rounded,
+                        size: 16,
+                        color: _selectedRole == 'SALON_STAFF'
+                            ? const Color(0xFFF5ECE0)
+                            : const Color(0xFF36251D),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "Stylist / Staff",
+                        style: TextStyle(
+                          color: _selectedRole == 'SALON_STAFF'
+                              ? const Color(0xFFF5ECE0)
+                              : const Color(0xFF36251D),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        widget.appState.isStaffSelfBillingMode
+                            ? "Own branch, CRM & self-billing"
+                            : "Own branch & own clients only",
+                        style: TextStyle(
+                          color: (_selectedRole == 'SALON_STAFF'
+                                  ? const Color(0xFFF5ECE0)
+                                  : const Color(0xFF36251D))
+                              .withOpacity(0.75),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Phone or Email Field
+        Text(
+          "STAFF PHONE NUMBER OR EMAIL",
+          style: TextStyle(
+            color: Color(0xFF36251D).withOpacity(0.55),
             fontSize: 11,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.5,
@@ -302,27 +438,36 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         const SizedBox(height: 6),
         TextField(
           controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
+          keyboardType: TextInputType.text,
+          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontFamily: 'monospace'),
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF71717A), size: 18),
-            hintText: "receptionist@your-salon.com",
-            hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 13),
+            prefixIcon: const Icon(Icons.contact_mail_outlined, color: Color(0xFF71717A), size: 18),
+            hintText: "+91 98450 00000 or staff@your-salon.com",
+            hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 13),
             filled: true,
-            fillColor: const Color(0xFF141815),
+            fillColor: const Color(0xFFE8D8C4),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF27272A)),
+              borderSide: const BorderSide(color: Color(0xFFD9C8B3)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF27272A)),
+              borderSide: const BorderSide(color: Color(0xFFD9C8B3)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFFACC15), width: 1.5),
+              borderSide: const BorderSide(color: Color(0xFF36251D), width: 1.5),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          "They'll set their own password on the link. If invited by phone, they'll add their email for OTP & password reset.",
+          style: TextStyle(
+            color: Color(0xFF36251D).withOpacity(0.55),
+            fontSize: 10.5,
+            height: 1.35,
           ),
         ),
         const SizedBox(height: 16),
@@ -332,7 +477,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
           Text(
             "ALLOT TO BRANCH STUDIO",
             style: TextStyle(
-              color: Colors.white.withOpacity(0.55),
+              color: Color(0xFF36251D).withOpacity(0.55),
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
@@ -342,27 +487,27 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFF141815),
+              color: const Color(0xFFE8D8C4),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF27272A)),
+              border: Border.all(color: const Color(0xFFD9C8B3)),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _selectedBranchId,
                 isExpanded: true,
-                dropdownColor: const Color(0xFF141815),
-                icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFFFACC15)),
+                dropdownColor: const Color(0xFFE8D8C4),
+                icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF36251D)),
                 items: widget.appState.branches.map((b) {
                   return DropdownMenuItem<String>(
                     value: b.id,
                     child: Row(
                       children: [
-                        const Icon(Icons.storefront_outlined, color: Color(0xFF22C55E), size: 16),
+                        const Icon(Icons.storefront_outlined, color: Color(0xFF36251D), size: 16),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             "${b.name} (${b.city.isNotEmpty ? b.city : 'Studio'})",
-                            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -370,12 +515,12 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF22C55E).withOpacity(0.15),
+                              color: const Color(0xFF36251D).withOpacity(0.15),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: const Text(
                               "CURRENT",
-                              style: TextStyle(color: Color(0xFF22C55E), fontSize: 9, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Color(0xFF36251D), fontSize: 9, fontWeight: FontWeight.bold),
                             ),
                           ),
                       ],
@@ -390,8 +535,10 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
           ),
           const SizedBox(height: 6),
           Text(
-            "The receptionist will be restricted strictly to this location's appointments, POS cash drawer, and staff.",
-            style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 10),
+            _selectedRole == 'SALON_STAFF'
+                ? "This stylist will be restricted strictly to this branch's appointments, their own clients/CRM, and self-billing when enabled."
+                : "The receptionist will be restricted strictly to this location's appointments, POS cash drawer, and staff.",
+            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.4), fontSize: 10),
           ),
           const SizedBox(height: 16),
         ],
@@ -400,23 +547,23 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF181D1A),
+            color: const Color(0xFFE8D8C4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.2)),
+            border: Border.all(color: const Color(0xFF36251D).withOpacity(0.2)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.security_rounded, color: Color(0xFF22C55E), size: 18),
+              const Icon(Icons.security_rounded, color: Color(0xFF36251D), size: 18),
               const SizedBox(width: 10),
               Expanded(
                 child: RichText(
                   text: TextSpan(
-                    style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11, height: 1.4),
+                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.7), fontSize: 11, height: 1.4),
                     children: const [
                       TextSpan(
                         text: "Strict Single-Salon Security: ",
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold),
                       ),
                       TextSpan(
                         text: "A receptionist can strictly belong to only one salon. Their credentials and access are permanently isolated to your salon.",
@@ -438,12 +585,12 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                 onPressed: () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: const BorderSide(color: Color(0xFF27272A)),
+                  side: const BorderSide(color: Color(0xFFD9C8B3)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: Text(
                   "Cancel",
-                  style: TextStyle(color: Colors.white.withOpacity(0.7), fontWeight: FontWeight.w600),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.7), fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -456,15 +603,15 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                       )
-                    : const Icon(Icons.link_rounded, color: Colors.black, size: 18),
+                    : const Icon(Icons.link_rounded, color: Color(0xFFF5ECE0), size: 18),
                 label: Text(
                   _isLoading ? "Generating Link..." : "Create 1-Click Invite",
-                  style: const TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFACC15),
+                  backgroundColor: const Color(0xFF36251D),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -485,23 +632,23 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF22C55E).withOpacity(0.12),
+            color: const Color(0xFF36251D).withOpacity(0.12),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.35)),
+            border: Border.all(color: const Color(0xFF36251D).withOpacity(0.35)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.check_circle_rounded, color: Color(0xFF22C55E), size: 20),
+              const Icon(Icons.check_circle_rounded, color: Color(0xFF36251D), size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: RichText(
                   text: TextSpan(
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF22C55E)),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF36251D)),
                     children: [
                       const TextSpan(text: "Invitation generated for "),
                       TextSpan(
                         text: _invitedEmail ?? "",
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                        style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontFamily: 'monospace'),
                       ),
                     ],
                   ),
@@ -516,7 +663,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
             padding: const EdgeInsets.only(left: 4),
             child: Text(
               "✓ Direct invitation email also sent via Resend",
-              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 11),
             ),
           ),
         ],
@@ -526,7 +673,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         Text(
           "SINGLE-USE ENROLLMENT URL (VALID 48 HOURS)",
           style: TextStyle(
-            color: Colors.white.withOpacity(0.55),
+            color: Color(0xFF36251D).withOpacity(0.55),
             fontSize: 11,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.5,
@@ -536,9 +683,9 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF141815),
+            color: const Color(0xFFE8D8C4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF27272A)),
+            border: Border.all(color: const Color(0xFFD9C8B3)),
           ),
           child: Row(
             children: [
@@ -546,7 +693,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                 child: SelectableText(
                   _generatedLink ?? "",
                   style: const TextStyle(
-                    color: Color(0xFFFACC15),
+                    color: Color(0xFF36251D),
                     fontFamily: 'monospace',
                     fontSize: 12,
                   ),
@@ -559,7 +706,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: _hasCopied ? const Color(0xFF22C55E) : const Color(0xFFFACC15),
+                    color: _hasCopied ? const Color(0xFF36251D) : const Color(0xFF36251D),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -567,14 +714,14 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
                     children: [
                       Icon(
                         _hasCopied ? Icons.check : Icons.copy_rounded,
-                        color: Colors.black,
+                        color: Color(0xFFF5ECE0),
                         size: 14,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         _hasCopied ? "Copied" : "Copy",
                         style: const TextStyle(
-                          color: Colors.black,
+                          color: Color(0xFFF5ECE0),
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -594,10 +741,10 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: _shareOnWhatsApp,
-                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
+                icon: const Icon(Icons.send_rounded, color: Color(0xFF36251D), size: 16),
                 label: const Text(
                   "Share on WhatsApp",
-                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF25D366),
@@ -611,14 +758,14 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _resetForm,
-                icon: const Icon(Icons.person_add_alt, color: Colors.white70, size: 16),
+                icon: const Icon(Icons.person_add_alt, color: Color(0xFF756257), size: 16),
                 label: const Text(
                   "Invite Another",
-                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                 ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  side: const BorderSide(color: Color(0xFF27272A)),
+                  side: const BorderSide(color: Color(0xFFD9C8B3)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -634,7 +781,7 @@ class _InviteReceptionistSheetState extends State<InviteReceptionistSheet> {
             onPressed: () => Navigator.pop(context),
             child: Text(
               "Done",
-              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 13),
             ),
           ),
         ),

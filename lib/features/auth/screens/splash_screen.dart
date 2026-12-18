@@ -88,39 +88,61 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF040605),
+      backgroundColor: RuvexiTheme.background,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Full Screen RUVEXI Emerald Wave Splash Screen Image
-          FadeTransition(
-            opacity: _fadeAnimation,
-            child: Image.asset(
-              'assets/images/splash_screen.png',
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              alignment: Alignment.center,
-              errorBuilder: (context, error, stackTrace) {
-                // Fallback graceful dark container if asset loader is caching
-                return Container(
-                  color: const Color(0xFF040605),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    "RUVEXI",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 4,
+          // Editorial Cream & Espresso Branded Splash
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFF5ECE0),
+                  Color(0xFFEFE2D1),
+                  Color(0xFFE8D8C4),
+                ],
+              ),
+            ),
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/icons/logo_cream_espresso.png',
+                      width: 230,
+                      height: 230,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Text(
+                        "RUVEXI",
+                        style: TextStyle(
+                          color: RuvexiTheme.primary,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 6,
+                        ),
+                      ),
                     ),
-                  ),
-                );
-              },
+                    const SizedBox(height: 12),
+                    const Text(
+                      "SALON & SPA OPERATING SYSTEM",
+                      style: TextStyle(
+                        color: RuvexiTheme.textMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 2.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 
-          // Bottom Subtle Elegant Status Bar
+          // Bottom Subtle Espresso Progress Bar
           Positioned(
             bottom: 48,
             left: 0,
@@ -135,7 +157,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       width: 54,
                       height: 2.5,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: RuvexiTheme.primary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(2),
                       ),
                       child: AnimatedBuilder(
@@ -147,15 +169,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                               width: 22,
                               height: 2.5,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF22C55E),
+                                color: RuvexiTheme.primary,
                                 borderRadius: BorderRadius.circular(2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF22C55E).withValues(alpha: 0.8),
-                                    blurRadius: 8,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
                               ),
                             ),
                           );
@@ -166,7 +181,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                     Text(
                       "SOVEREIGN SALON OPERATING SYSTEM",
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.38),
+                        color: RuvexiTheme.primary.withValues(alpha: 0.55),
                         fontSize: 9.5,
                         letterSpacing: 2.2,
                         fontWeight: FontWeight.w600,

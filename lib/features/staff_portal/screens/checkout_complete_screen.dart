@@ -29,7 +29,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
     String phone = customerPhone.trim();
     if (phone.isEmpty) {
       try {
-        final match = appState.customers.firstWhere(
+        final match = appState.visibleCustomers.firstWhere(
           (c) => c.name.toLowerCase() == customerName.toLowerCase(),
         );
         phone = match.phone.trim();
@@ -55,7 +55,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
         "💳 *Method:* $paymentMethod\n\n"
         "*Services Rendered:*\n$itemsSummary\n\n"
         "We hope you loved your look! Feel free to reply here if you need anything or book your next follow-up appointment online:\n"
-        "🔗 ${RuvexiApiConfig.webAppUrl}/book\n\n"
+        "🔗 ${appState.publicBookingUrl}\n\n"
         "Have a beautiful day! ✨";
 
     final uri = Uri.parse("https://wa.me/$phoneParam?text=${Uri.encodeComponent(message)}");
@@ -82,7 +82,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -107,22 +107,22 @@ class CheckoutCompleteScreen extends StatelessWidget {
                   children: [
                     const Text(
                       "Schedule Next Follow-Up",
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                      icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 Text(
                   "Keep $customerName engaged with automated return visit scheduling",
-                  style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                 ),
                 const SizedBox(height: 16),
                 const Text(
                   "Recommended Interval",
-                  style: TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -138,18 +138,18 @@ class CheckoutCompleteScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141815),
+                    color: const Color(0xFFE8D8C4),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.3)),
+                    border: Border.all(color: const Color(0xFF36251D).withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_today_rounded, color: Color(0xFF22C55E), size: 18),
+                      const Icon(Icons.calendar_today_rounded, color: Color(0xFF36251D), size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           "Follow-Up Date: $dateStr",
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -161,7 +161,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
+                      backgroundColor: const Color(0xFF36251D),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () async {
@@ -177,6 +177,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
                           price: amount,
                           status: "Upcoming",
                           notes: "Follow-up scheduled after completed payment",
+                          branchId: appState.activeBranch?.id ?? "",
                         );
                         await appState.addAppointment(appt);
                         if (!context.mounted) return;
@@ -190,7 +191,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
                         );
                       }
                     },
-                    child: const Text("Confirm & Schedule Follow-Up", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                    child: const Text("Confirm & Schedule Follow-Up", style: TextStyle(color: Color(0xFFF5ECE0), fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -208,14 +209,14 @@ class CheckoutCompleteScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF22C55E) : const Color(0xFF141815),
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: isSelected ? const Color(0xFF22C55E) : Colors.white12),
+          border: Border.all(color: isSelected ? const Color(0xFF36251D) : Color(0xFF9A8678)),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -228,7 +229,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
     final invoiceNo = "RVX-${DateTime.now().millisecondsSinceEpoch % 100000}";
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -243,25 +244,25 @@ class CheckoutCompleteScreen extends StatelessWidget {
               children: [
                 const Text(
                   "Customer Receipt",
-                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   "#$invoiceNo",
-                  style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
               "${appState.salonName} • ${appState.salonLocation}",
-              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11),
             ),
-            const Divider(color: Color(0xFF1C221E), height: 24),
+            const Divider(color: Color(0xFFD9C8B3), height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("Client: $customerName", style: const TextStyle(color: Colors.white, fontSize: 13)),
-                Text("Paid via $paymentMethod", style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold)),
+                Text("Client: $customerName", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13)),
+                Text("Paid via $paymentMethod", style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 12),
@@ -274,28 +275,28 @@ class CheckoutCompleteScreen extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("${qty}x ${item['name'] ?? 'Item'}", style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                      Text("₹${(price * qty).toInt()}", style: const TextStyle(color: Colors.white, fontSize: 13)),
+                      Text("${qty}x ${item['name'] ?? 'Item'}", style: const TextStyle(color: Color(0xFF756257), fontSize: 13)),
+                      Text("₹${(price * qty).toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13)),
                     ],
                   ),
                 );
               }),
-            const Divider(color: Color(0xFF1C221E), height: 24),
+            const Divider(color: Color(0xFFD9C8B3), height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text("Total Paid", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
-                Text("₹${amount.toInt()}", style: const TextStyle(color: Color(0xFF22C55E), fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text("Total Paid", style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
+                Text("₹${amount.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                icon: const Icon(Icons.print_outlined, color: Colors.black, size: 18),
-                label: const Text("Print Thermal Copy", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                icon: const Icon(Icons.print_outlined, color: Color(0xFFF5ECE0), size: 18),
+                label: const Text("Print Thermal Copy", style: TextStyle(color: Color(0xFFF5ECE0), fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF22C55E),
+                  backgroundColor: const Color(0xFF36251D),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: () {
@@ -315,7 +316,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: Column(
           children: [
@@ -327,7 +328,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
                 children: [
                   const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                     tooltip: "Salon Alerts",
                     onPressed: () => showSalonNotificationModal(context, appState),
                   ),
@@ -348,24 +349,24 @@ class CheckoutCompleteScreen extends StatelessWidget {
                       height: 80,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFF0E2918),
-                        border: Border.all(color: const Color(0xFF22C55E), width: 2.5),
+                        color: const Color(0xFFEFE2D1),
+                        border: Border.all(color: const Color(0xFF36251D), width: 2.5),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF22C55E).withOpacity(0.35),
+                            color: const Color(0xFF36251D).withOpacity(0.35),
                             blurRadius: 28,
                             spreadRadius: 4,
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.check_rounded, color: Color(0xFF22C55E), size: 42),
+                      child: const Icon(Icons.check_rounded, color: Color(0xFF36251D), size: 42),
                     ),
                     const SizedBox(height: 22),
 
                     const Text(
                       "Checkout Complete",
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF36251D),
                         fontSize: 23,
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.3,
@@ -377,7 +378,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
                       "Payment of ₹${amount.toInt()} received\nfrom $customerName via $paymentMethod",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.65),
+                        color: Color(0xFF36251D).withOpacity(0.65),
                         fontSize: 13.5,
                         height: 1.45,
                       ),
@@ -390,13 +391,13 @@ class CheckoutCompleteScreen extends StatelessWidget {
                       height: 50,
                       child: ElevatedButton.icon(
                         onPressed: () => _sendWhatsAppReceipt(context),
-                        icon: const Icon(Icons.chat_bubble_outline, color: Colors.black, size: 18),
+                        icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFF5ECE0), size: 18),
                         label: const Text(
                           "Send WhatsApp Receipt & Follow-Up",
-                          style: TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF22C55E),
+                          backgroundColor: const Color(0xFF36251D),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
@@ -410,14 +411,14 @@ class CheckoutCompleteScreen extends StatelessWidget {
                       height: 50,
                       child: OutlinedButton.icon(
                         onPressed: () => _showScheduleFollowUpSheet(context),
-                        icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF22C55E), size: 18),
+                        icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF36251D), size: 18),
                         label: const Text(
                           "Schedule Next Follow-Up Visit",
-                          style: TextStyle(color: Color(0xFF22C55E), fontSize: 14, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF22C55E), width: 1.2),
-                          backgroundColor: const Color(0xFF101311),
+                          side: const BorderSide(color: Color(0xFF36251D), width: 1.2),
+                          backgroundColor: const Color(0xFFE8D8C4),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                       ),
@@ -430,14 +431,14 @@ class CheckoutCompleteScreen extends StatelessWidget {
                       height: 48,
                       child: OutlinedButton.icon(
                         onPressed: () => _showReceiptSheet(context),
-                        icon: const Icon(Icons.receipt_long_outlined, color: Colors.white70, size: 18),
+                        icon: const Icon(Icons.receipt_long_outlined, color: Color(0xFF756257), size: 18),
                         label: const Text(
                           "View Detailed Receipt",
-                          style: TextStyle(color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w600),
+                          style: TextStyle(color: Color(0xFF756257), fontSize: 13.5, fontWeight: FontWeight.w600),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.white.withOpacity(0.16)),
-                          backgroundColor: const Color(0xFF101311),
+                          side: BorderSide(color: Color(0xFF36251D).withOpacity(0.16)),
+                          backgroundColor: const Color(0xFFE8D8C4),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                       ),
@@ -457,8 +458,8 @@ class CheckoutCompleteScreen extends StatelessWidget {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF161A17),
-                          side: BorderSide(color: Colors.white.withOpacity(0.12)),
+                          backgroundColor: const Color(0xFFE8D8C4),
+                          side: BorderSide(color: Color(0xFF36251D).withOpacity(0.12)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
@@ -467,10 +468,10 @@ class CheckoutCompleteScreen extends StatelessWidget {
                           children: [
                             Text(
                               "New Check-in",
-                              style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Color(0xFF36251D), fontSize: 14.5, fontWeight: FontWeight.bold),
                             ),
                             SizedBox(width: 8),
-                            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 17),
+                            Icon(Icons.arrow_forward_rounded, color: Color(0xFF36251D), size: 17),
                           ],
                         ),
                       ),
@@ -484,7 +485,7 @@ class CheckoutCompleteScreen extends StatelessWidget {
                       },
                       child: Text(
                         "Back to Reception Home",
-                        style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 13),
+                        style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 13),
                       ),
                     ),
                     const SizedBox(height: 16),

@@ -60,9 +60,10 @@ class _AppointmentIntelligenceScreenState
       _isLoading = false;
       return;
     }
-    _selectedBranchId = widget.appState.userBranchId.isNotEmpty
-        ? widget.appState.userBranchId
-        : null;
+    final activeId = widget.appState.activeBranch?.id ?? '';
+    _selectedBranchId = activeId.isNotEmpty
+        ? activeId
+        : (widget.appState.userBranchId.isNotEmpty ? widget.appState.userBranchId : null);
     _loadData(forceRefresh: false);
   }
 

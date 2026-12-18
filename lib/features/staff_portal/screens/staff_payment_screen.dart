@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ruvexi_mobile/core/network/ruvexi_api_client.dart';
 import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
 import 'package:ruvexi_mobile/shared/widgets/ruvexi_logo.dart';
 import 'package:ruvexi_mobile/shared/widgets/upi_qr_dialog.dart';
@@ -12,6 +13,7 @@ class StaffPaymentScreen extends StatefulWidget {
   final String customerPhone;
   final String staffName;
   final List<Map<String, dynamic>> billedItems;
+  final int loyaltyPointsRedeemed;
 
   const StaffPaymentScreen({
     super.key,
@@ -19,8 +21,9 @@ class StaffPaymentScreen extends StatefulWidget {
     required this.totalAmount,
     required this.customerName,
     this.customerPhone = "",
-    this.staffName = "Manoj K",
+    this.staffName = "",
     this.billedItems = const [],
+    this.loyaltyPointsRedeemed = 0,
   });
 
   @override
@@ -156,7 +159,21 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
         invoiceNumber: invNum,
         staffName: widget.staffName,
         splitBreakdown: splitBreakdown,
+        loyaltyPointsRedeemed: widget.loyaltyPointsRedeemed,
+        applyMembershipDiscount: widget.appState.discountAmount == 0,
       );
+    } on RuvexiApiException catch (e) {
+      debugPrint("Staff payment rejected: $e");
+      if (!mounted) return;
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: const Color(0xFFB91C1C),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
     } catch (e) {
       debugPrint("Staff payment notice: $e");
     }
@@ -181,7 +198,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,7 +211,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                 children: [
                   const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                     tooltip: "Salon Alerts",
                     onPressed: () => showSalonNotificationModal(context, widget.appState),
                   ),
@@ -208,12 +225,12 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                    icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                     onPressed: () => Navigator.pop(context),
                   ),
                   const Text(
                     "Payment",
-                    style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -230,19 +247,19 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF101311),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF122C1A),
+                              color: const Color(0xFFEFE2D1),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF22C55E), size: 22),
+                            child: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF36251D), size: 22),
                           ),
                           const SizedBox(width: 16),
                           Column(
@@ -250,12 +267,12 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                             children: [
                               Text(
                                 "Total Amount",
-                                style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 "₹${widget.totalAmount.toInt()}",
-                                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 24, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -266,7 +283,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
 
                     const Text(
                       "Select Payment Method",
-                      style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 14),
 
@@ -282,10 +299,10 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101311),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: isSelected ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.08),
+                              color: isSelected ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.08),
                               width: isSelected ? 1.5 : 1,
                             ),
                           ),
@@ -293,7 +310,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                             children: [
                               Icon(
                                 m["icon"] as IconData,
-                                color: isSelected ? const Color(0xFF22C55E) : Colors.white60,
+                                color: isSelected ? const Color(0xFF36251D) : Color(0xFF756257),
                                 size: 22,
                               ),
                               const SizedBox(width: 14),
@@ -303,13 +320,13 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                   children: [
                                     Text(
                                       m["title"] as String,
-                                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                      style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                                     ),
                                     if (subtitle.isNotEmpty) ...[
                                       const SizedBox(height: 2),
                                       Text(
                                         subtitle,
-                                        style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+                                        style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11),
                                       ),
                                     ],
                                   ],
@@ -321,7 +338,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: isSelected ? const Color(0xFF22C55E) : Colors.white38,
+                                    color: isSelected ? const Color(0xFF36251D) : Color(0xFF9A8678),
                                     width: 2,
                                   ),
                                 ),
@@ -332,7 +349,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                           height: 10,
                                           decoration: const BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: Color(0xFF22C55E),
+                                            color: Color(0xFF36251D),
                                           ),
                                         ),
                                       )
@@ -349,16 +366,16 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                         margin: const EdgeInsets.only(top: 4, bottom: 12),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF101B13),
+                          color: const Color(0xFFEFE2D1),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.4)),
+                          border: Border.all(color: const Color(0xFF36251D).withOpacity(0.4)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
                               "Split Cash & UPI Breakdown",
-                              style: TextStyle(color: Color(0xFF22C55E), fontSize: 12.5, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 10),
                             Row(
@@ -368,12 +385,12 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                     controller: _splitCashCtrl,
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     onChanged: _onSplitCashChanged,
-                                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                                     decoration: InputDecoration(
                                       labelText: "Cash (₹)",
-                                      labelStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                                      labelStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12),
                                       filled: true,
-                                      fillColor: const Color(0xFF141815),
+                                      fillColor: const Color(0xFFE8D8C4),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                                     ),
                                   ),
@@ -384,12 +401,12 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                     controller: _splitUpiCtrl,
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     onChanged: _onSplitUpiChanged,
-                                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                                     decoration: InputDecoration(
                                       labelText: "UPI (₹)",
-                                      labelStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                                      labelStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12),
                                       filled: true,
-                                      fillColor: const Color(0xFF141815),
+                                      fillColor: const Color(0xFFE8D8C4),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                                     ),
                                   ),
@@ -409,8 +426,8 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                       child: ElevatedButton(
                         onPressed: _isProcessing ? null : _completePayment,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF22C55E),
-                          disabledBackgroundColor: const Color(0xFF1B3822),
+                          backgroundColor: const Color(0xFF36251D),
+                          disabledBackgroundColor: const Color(0xFFEFE2D1),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
@@ -418,7 +435,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2.5),
+                                child: CircularProgressIndicator(color: Color(0xFFF5ECE0), strokeWidth: 2.5),
                               )
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -427,10 +444,10 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                     _selectedMethod == 0
                                         ? "Show UPI QR Code (₹${widget.totalAmount.toStringAsFixed(0)})"
                                         : "Complete Payment",
-                                    style: const TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(width: 8),
-                                  Icon(_selectedMethod == 0 ? Icons.qr_code_rounded : Icons.check_rounded, color: Colors.black, size: 18),
+                                  Icon(_selectedMethod == 0 ? Icons.qr_code_rounded : Icons.check_rounded, color: Color(0xFFF5ECE0), size: 18),
                                 ],
                               ),
                       ),

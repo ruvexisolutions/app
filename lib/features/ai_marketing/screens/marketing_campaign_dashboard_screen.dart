@@ -72,6 +72,8 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
   }
 
   String? get _branchId {
+    final activeId = widget.appState?.activeBranch?.id ?? '';
+    if (activeId.isNotEmpty) return activeId;
     final raw = widget.appState?.userBranchId ?? '';
     return raw.isNotEmpty ? raw : null;
   }
@@ -151,8 +153,8 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
   Widget build(BuildContext context) {
     if (!_isOwnerOrManager) {
       return Scaffold(
-        backgroundColor: const Color(0xFF060706),
-        appBar: AppBar(backgroundColor: const Color(0xFF0C100D), title: const Text('AI Marketing')),
+        backgroundColor: const Color(0xFFF5ECE0),
+        appBar: AppBar(backgroundColor: const Color(0xFFF5ECE0), title: const Text('AI Marketing')),
         body: const Center(
           child: Text('Access restricted to salon owners and authorized managers.', style: TextStyle(color: Colors.redAccent)),
         ),
@@ -160,11 +162,11 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0C100D),
-        title: const Text('AI Marketing Campaigns', style: TextStyle(color: Colors.white, fontSize: 17)),
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: const Color(0xFFF5ECE0),
+        title: const Text('AI Marketing Campaigns', style: TextStyle(color: Color(0xFF36251D), fontSize: 17)),
+        iconTheme: const IconThemeData(color: Color(0xFF36251D)),
         actions: [
           if (_selectedCampaign != null)
             TextButton(
@@ -173,13 +175,13 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
                 _audienceSummary = null;
                 _analytics = null;
               }),
-              child: const Text('All Campaigns', style: TextStyle(color: Color(0xFF22C55E))),
+              child: const Text('All Campaigns', style: TextStyle(color: Color(0xFF36251D))),
             ),
-          IconButton(icon: const Icon(Icons.refresh, color: Colors.white70), onPressed: _loadDashboard),
+          IconButton(icon: const Icon(Icons.refresh, color: Color(0xFF756257)), onPressed: _loadDashboard),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF22C55E)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF36251D)))
           : _error != null
               ? Center(
                   child: Column(
@@ -204,9 +206,9 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF101511),
+            color: const Color(0xFFE8D8C4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(color: Color(0xFF9A8678)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -221,36 +223,36 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF101511),
+            color: const Color(0xFFE8D8C4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(color: Color(0xFF9A8678)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('New AI Campaign', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              const Text('New AI Campaign', style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               TextField(
                 controller: _nameController,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: Color(0xFF36251D)),
                 decoration: const InputDecoration(
                   hintText: 'Campaign name (e.g. 60-Day Winback)',
-                  hintStyle: TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: Color(0xFF9A8678)),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _objectiveController,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: Color(0xFF36251D)),
                 decoration: const InputDecoration(
                   hintText: 'Goal (e.g. Customers inactive for 60 days)',
-                  hintStyle: TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: Color(0xFF9A8678)),
                 ),
               ),
               const SizedBox(height: 10),
               ElevatedButton(
                 onPressed: _busy ? null : _createCampaign,
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E), foregroundColor: Colors.black),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D), foregroundColor: const Color(0xFFF5ECE0)),
                 child: const Text('Create Draft'),
               ),
             ],
@@ -258,14 +260,14 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
         ),
         const SizedBox(height: 16),
         if (_campaigns.isEmpty)
-          const Center(child: Text('No marketing campaigns yet.', style: TextStyle(color: Colors.white60)))
+          const Center(child: Text('No marketing campaigns yet.', style: TextStyle(color: Color(0xFF756257))))
         else
           ..._campaigns.map((c) => Card(
-                color: const Color(0xFF101511),
+                color: const Color(0xFFE8D8C4),
                 child: ListTile(
-                  title: Text((c['name'] ?? '').toString(), style: const TextStyle(color: Colors.white)),
-                  subtitle: Text('${c['category']} • ${c['status']}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.white54),
+                  title: Text((c['name'] ?? '').toString(), style: const TextStyle(color: Color(0xFF36251D))),
+                  subtitle: Text('${c['category']} • ${c['status']}', style: const TextStyle(color: Color(0xFF756257), fontSize: 12)),
+                  trailing: const Icon(Icons.chevron_right, color: Color(0xFF9A8678)),
                   onTap: () => setState(() => _selectedCampaign = c),
                 ),
               )),
@@ -276,8 +278,8 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
   Widget _statChip(String label, String val) {
     return Column(
       children: [
-        Text(val, style: const TextStyle(color: Color(0xFF22C55E), fontSize: 18, fontWeight: FontWeight.bold)),
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        Text(val, style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(label, style: const TextStyle(color: Color(0xFF756257), fontSize: 11)),
       ],
     );
   }
@@ -289,14 +291,14 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text((c['name'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-        Text('Status: $status • Version: ${c['version'] ?? 1}', style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12)),
+        Text((c['name'] ?? '').toString(), style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
+        Text('Status: $status • Version: ${c['version'] ?? 1}', style: const TextStyle(color: Color(0xFF36251D), fontSize: 12)),
         const SizedBox(height: 12),
         if ((c['messageBody'] ?? '').toString().isNotEmpty)
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFF141B16), borderRadius: BorderRadius.circular(10)),
-            child: Text((c['messageBody'] ?? '').toString(), style: const TextStyle(color: Colors.white)),
+            decoration: BoxDecoration(color: const Color(0xFFEFE2D1), borderRadius: BorderRadius.circular(10)),
+            child: Text((c['messageBody'] ?? '').toString(), style: const TextStyle(color: Color(0xFF36251D))),
           ),
         const SizedBox(height: 12),
         Wrap(
@@ -334,7 +336,7 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
                             : await _api.approveMarketingCampaign(cid);
                         setState(() => _selectedCampaign = res);
                       }),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E), foregroundColor: Colors.black),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D), foregroundColor: const Color(0xFFF5ECE0)),
               child: const Text('Approve Campaign'),
             ),
             if (status == 'APPROVED')
@@ -380,10 +382,10 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFF101511), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: const Color(0xFFE8D8C4), borderRadius: BorderRadius.circular(10)),
             child: Text(
               'Audience Preview: Eligible ${_audienceSummary!['eligibleCount'] ?? 0} / Matching ${_audienceSummary!['totalMatching'] ?? 0} (Suppressed: ${_audienceSummary!['suppressedCount'] ?? 0})',
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF36251D)),
             ),
           ),
         ],
@@ -391,10 +393,10 @@ class _MarketingCampaignDashboardScreenState extends State<MarketingCampaignDash
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFF101511), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: const Color(0xFFE8D8C4), borderRadius: BorderRadius.circular(10)),
             child: Text(
               'Analytics: Accepted ${_analytics!['acceptedByProvider'] ?? 0}, Delivered ${_analytics!['delivered'] ?? 0}, Failed ${_analytics!['failed'] ?? 0}',
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF36251D)),
             ),
           ),
         ],

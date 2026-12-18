@@ -21,7 +21,9 @@ class RuvexiApiClient {
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
-  final http.Client _http = http.Client();
+  final http.Client _http;
+
+  RuvexiApiClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
   String? _cachedToken;
   VoidCallbackLike? onUnauthorized;
@@ -225,6 +227,19 @@ class RuvexiApiClient {
     return map;
   }
 
+  Future<Map<String, dynamic>> createPublicBooking(
+    String salonSlug,
+    Map<String, dynamic> data,
+  ) async {
+    final res = await _request(
+      'POST',
+      '/public/salons/${Uri.encodeComponent(salonSlug)}/book',
+      body: data,
+      requireAuth: false,
+    );
+    return Map<String, dynamic>.from(res as Map);
+  }
+
   Future<Map<String, dynamic>> requestOtp(String emailOrPhone) async {
     final res = await _request(
       'POST',
@@ -328,8 +343,11 @@ class RuvexiApiClient {
     return Map<String, dynamic>.from(res as Map);
   }
 
-  Future<List<dynamic>> fetchExpenses() async {
-    final res = await _request('GET', '/expenses');
+  Future<List<dynamic>> fetchExpenses({String? branchId}) async {
+    final path = (branchId != null && branchId.trim().isNotEmpty)
+        ? '/expenses?branch_id=${Uri.encodeQueryComponent(branchId.trim())}'
+        : '/expenses';
+    final res = await _request('GET', path);
     return List<dynamic>.from(res as List);
   }
 
@@ -341,6 +359,16 @@ class RuvexiApiClient {
   // ── Operational Mutations ───────────────────────────────────────────────
   Future<Map<String, dynamic>> createAppointment(Map<String, dynamic> data) async {
     final res = await _request('POST', '/appointments', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> updateAppointment(String id, Map<String, dynamic> data) async {
+    final res = await _request('PUT', '/appointments/$id', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> appendAppointmentService(String id, Map<String, dynamic> data) async {
+    final res = await _request('POST', '/appointments/$id/services', body: data);
     return Map<String, dynamic>.from(res as Map);
   }
 
@@ -359,10 +387,15 @@ class RuvexiApiClient {
     return Map<String, dynamic>.from(res as Map);
   }
 
-  Future<Map<String, dynamic>> importCustomers(List<Map<String, dynamic>> customers, {String duplicateStrategy = 'merge'}) async {
+  Future<Map<String, dynamic>> importCustomers(
+    List<Map<String, dynamic>> customers, {
+    String duplicateStrategy = 'merge',
+    String? branchId,
+  }) async {
     final res = await _request('POST', '/customers/import', body: {
       'customers': customers,
       'duplicateStrategy': duplicateStrategy,
+      if (branchId != null && branchId.trim().isNotEmpty) 'branchId': branchId.trim(),
     });
     return Map<String, dynamic>.from(res as Map);
   }
@@ -405,6 +438,18 @@ class RuvexiApiClient {
     return Map<String, dynamic>.from(res as Map);
   }
 
+  Future<Map<String, dynamic>> adjustInventoryStock(
+    String itemId,
+    int change, {
+    String reason = 'manual_adjustment',
+  }) async {
+    final res = await _request('POST', '/inventory/$itemId/adjust-stock', body: {
+      'change': change,
+      'reason': reason,
+    });
+    return Map<String, dynamic>.from(res as Map);
+  }
+
   Future<Map<String, dynamic>> createExpense(Map<String, dynamic> data) async {
     final res = await _request('POST', '/expenses', body: data);
     return Map<String, dynamic>.from(res as Map);
@@ -412,6 +457,189 @@ class RuvexiApiClient {
 
   Future<Map<String, dynamic>> createInvoice(Map<String, dynamic> data) async {
     final res = await _request('POST', '/invoices', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> updateInvoice(String invoiceId, Map<String, dynamic> data) async {
+    final res = await _request('PUT', '/invoices/${Uri.encodeComponent(invoiceId)}', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> refundInvoice(
+    String invoiceId, {
+    double? amount,
+    String reason = '',
+    bool restockInventory = true,
+  }) async {
+    final body = <String, dynamic>{
+      'restockInventory': restockInventory,
+      if (amount != null) 'amount': amount,
+      if (reason.trim().isNotEmpty) 'reason': reason.trim(),
+    };
+    final res = await _request(
+      'POST',
+      '/invoices/${Uri.encodeComponent(invoiceId)}/refund',
+      body: body,
+    );
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  // ── Memberships & Loyalty Card ───────────────────────────────────────────
+  Future<List<dynamic>> fetchMembershipPlans({String? branchId, bool includeInactive = false}) async {
+    final params = <String>[];
+    if (branchId != null && branchId.isNotEmpty) {
+      params.add('branch_id=${Uri.encodeQueryComponent(branchId)}');
+    }
+    if (includeInactive) params.add('include_inactive=true');
+    final qs = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final res = await _request('GET', '/memberships/plans$qs');
+    return res is List ? res : [];
+  }
+
+  Future<Map<String, dynamic>> createMembershipPlan(Map<String, dynamic> data) async {
+    final res = await _request('POST', '/memberships/plans', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> updateMembershipPlan(String planId, Map<String, dynamic> data) async {
+    final res = await _request('PUT', '/memberships/plans/${Uri.encodeComponent(planId)}', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<void> deleteMembershipPlan(String planId) async {
+    await _request('DELETE', '/memberships/plans/${Uri.encodeComponent(planId)}');
+  }
+
+  Future<List<dynamic>> fetchMemberships({String? customerId, String? status, String? branchId}) async {
+    final params = <String>[];
+    if (customerId != null && customerId.isNotEmpty) {
+      params.add('customer_id=${Uri.encodeQueryComponent(customerId)}');
+    }
+    if (status != null && status.isNotEmpty) {
+      params.add('status=${Uri.encodeQueryComponent(status)}');
+    }
+    if (branchId != null && branchId.isNotEmpty) {
+      params.add('branch_id=${Uri.encodeQueryComponent(branchId)}');
+    }
+    final qs = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final res = await _request('GET', '/memberships$qs');
+    return res is List ? res : [];
+  }
+
+  Future<Map<String, dynamic>> fetchCustomerMembership(String customerId) async {
+    final res = await _request('GET', '/memberships/customers/${Uri.encodeComponent(customerId)}');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> enrollMembership(Map<String, dynamic> data) async {
+    final res = await _request('POST', '/memberships/enroll', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> cancelMembership(String membershipId) async {
+    final res = await _request('POST', '/memberships/${Uri.encodeComponent(membershipId)}/cancel', body: {});
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchLoyaltyConfig() async {
+    final res = await _request('GET', '/loyalty/config');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> updateLoyaltyConfig(Map<String, dynamic> data) async {
+    final res = await _request('PUT', '/loyalty/config', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchCustomerLoyaltyCard(String customerId) async {
+    final res = await _request('GET', '/loyalty/customers/${Uri.encodeComponent(customerId)}/card');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> lookupLoyaltyCard(String code) async {
+    final res = await _request('GET', '/loyalty/lookup?code=${Uri.encodeQueryComponent(code)}');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> adjustCustomerLoyalty(
+    String customerId, {
+    int pointsDelta = 0,
+    int stampsDelta = 0,
+    String reason = '',
+  }) async {
+    final res = await _request(
+      'POST',
+      '/loyalty/customers/${Uri.encodeComponent(customerId)}/adjust',
+      body: {
+        'pointsDelta': pointsDelta,
+        'stampsDelta': stampsDelta,
+        if (reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+    );
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> redeemLoyaltyStamp(String customerId, {String notes = ''}) async {
+    final res = await _request(
+      'POST',
+      '/loyalty/customers/${Uri.encodeComponent(customerId)}/redeem-stamp',
+      body: {'notes': notes},
+    );
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  // ── Staff Payroll & Attendance Muster Roll ─────────────────────────────────
+  Future<Map<String, dynamic>> fetchPayrollSummary({String? month, String? branchId}) async {
+    final params = <String>[];
+    if (month != null && month.isNotEmpty) params.add('month=${Uri.encodeQueryComponent(month)}');
+    if (branchId != null && branchId.isNotEmpty) params.add('branch_id=${Uri.encodeQueryComponent(branchId)}');
+    final qs = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final res = await _request('GET', '/payroll/summary$qs');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchMyPayrollSummary({String? month}) async {
+    final qs = (month != null && month.isNotEmpty) ? '?month=${Uri.encodeQueryComponent(month)}' : '';
+    final res = await _request('GET', '/payroll/my-summary$qs');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchPayrollAttendance({
+    String? month,
+    String? staffId,
+    String? branchId,
+  }) async {
+    final params = <String>[];
+    if (month != null && month.isNotEmpty) params.add('month=${Uri.encodeQueryComponent(month)}');
+    if (staffId != null && staffId.isNotEmpty) params.add('staff_id=${Uri.encodeQueryComponent(staffId)}');
+    if (branchId != null && branchId.isNotEmpty) params.add('branch_id=${Uri.encodeQueryComponent(branchId)}');
+    final qs = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final res = await _request('GET', '/payroll/attendance$qs');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> upsertPayrollAttendance(Map<String, dynamic> data) async {
+    final res = await _request('POST', '/payroll/attendance', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<List<dynamic>> fetchPayrollPayouts({String? month, String? staffId, String? branchId}) async {
+    final params = <String>[];
+    if (month != null && month.isNotEmpty) params.add('month=${Uri.encodeQueryComponent(month)}');
+    if (staffId != null && staffId.isNotEmpty) params.add('staff_id=${Uri.encodeQueryComponent(staffId)}');
+    if (branchId != null && branchId.isNotEmpty) params.add('branch_id=${Uri.encodeQueryComponent(branchId)}');
+    final qs = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final res = await _request('GET', '/payroll/payouts$qs');
+    return res is List ? res : [];
+  }
+
+  Future<Map<String, dynamic>> createPayrollPayout(Map<String, dynamic> data) async {
+    final res = await _request('POST', '/payroll/payouts', body: data);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> updatePayrollPayout(String payoutId, Map<String, dynamic> data) async {
+    final res = await _request('PUT', '/payroll/payouts/${Uri.encodeComponent(payoutId)}', body: data);
     return Map<String, dynamic>.from(res as Map);
   }
 
@@ -465,9 +693,11 @@ class RuvexiApiClient {
   Future<Map<String, dynamic>> createReceptionistInvitation({
     required String email,
     String? branchId,
+    String role = 'SALON_RECEPTIONIST',
   }) async {
     final payload = <String, dynamic>{
       'email': email.trim().toLowerCase(),
+      'role': role,
     };
     if (branchId != null && branchId.trim().isNotEmpty) {
       payload['branchId'] = branchId.trim();

@@ -34,24 +34,25 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
     final upiIdCtrl = TextEditingController();
     final upiPayeeCtrl = TextEditingController();
     int chairs = 6;
+    String billingModeOverride = '';
     bool isSubmitting = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: const Color(0xFF101311),
+          backgroundColor: const Color(0xFFE8D8C4),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFF22C55E), width: 1),
+            side: const BorderSide(color: Color(0xFF36251D), width: 1),
           ),
           title: Row(
             children: const [
-              Icon(Icons.store_mall_directory_outlined, color: Color(0xFF22C55E), size: 22),
+              Icon(Icons.store_mall_directory_outlined, color: Color(0xFF36251D), size: 22),
               SizedBox(width: 8),
               Text(
                 "Add New Branch Outlet",
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -62,45 +63,45 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
               children: [
                 const Text(
                   "Configure an additional salon studio, flagship outlet, or express kiosk.",
-                  style: TextStyle(color: Colors.white60, fontSize: 12),
+                  style: TextStyle(color: Color(0xFF756257), fontSize: 12),
                 ),
                 const SizedBox(height: 14),
                 TextField(
                   controller: nameCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Branch Name *",
                     hintText: "e.g. Indiranagar Studio, Chickmagalur Flagship",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 11),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: cityCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "City / Region *",
                     hintText: "e.g. Chikmagalur, Bengaluru, Mumbai",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: addressCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Street Address",
-                    hintText: "e.g. 401 Crescent Galleria, Aralimara Road",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    hintText: "e.g. Suite 12, Main Market Road",
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
@@ -108,57 +109,78 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Outlet Contact Number",
-                    hintText: "+91 82962 94666",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    hintText: "+91 90000 00000",
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: upiIdCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Branch UPI ID (Optional)",
                     hintText: "Leave blank to use salon default UPI",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 11),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: upiPayeeCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Branch UPI Payee Name (Optional)",
-                    hintText: "e.g. Ruvexi Indiranagar",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                    hintText: "e.g. Salon Main Branch",
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 11),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: billingModeOverride,
+                  dropdownColor: const Color(0xFFE8D8C4),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: "Branch Billing Workflow",
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                    filled: true,
+                    fillColor: const Color(0xFFE8D8C4),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: '', child: Text("Use Salon Default")),
+                    DropdownMenuItem(value: 'receptionist', child: Text("Front Desk Receptionist Bills")),
+                    DropdownMenuItem(value: 'staff_self_billing', child: Text("Staff Self-Billing Mode")),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) setDlgState(() => billingModeOverride = val);
+                  },
                 ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text("Styling Chairs / Stations:", style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    const Text("Styling Chairs / Stations:", style: TextStyle(color: Color(0xFF756257), fontSize: 13)),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1B3822),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF22C55E)),
+                        border: Border.all(color: const Color(0xFF36251D)),
                       ),
-                      child: Text("$chairs Chairs", style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text("$chairs Chairs", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -167,8 +189,8 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                   min: 1,
                   max: 24,
                   divisions: 23,
-                  activeColor: const Color(0xFF22C55E),
-                  inactiveColor: Colors.white24,
+                  activeColor: const Color(0xFF36251D),
+                  inactiveColor: Color(0xFF9A8678),
                   onChanged: (val) => setDlgState(() => chairs = val.round()),
                 ),
               ],
@@ -177,12 +199,12 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
           actions: [
             TextButton(
               onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
-              child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
+              child: const Text("Cancel", style: TextStyle(color: Color(0xFF9A8678))),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF22C55E),
-                foregroundColor: Colors.black,
+                backgroundColor: const Color(0xFF36251D),
+                foregroundColor: const Color(0xFFF5ECE0),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -209,6 +231,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                           chairs: chairs,
                           upiId: upiIdCtrl.text.trim(),
                           upiPayeeName: upiPayeeCtrl.text.trim(),
+                          billingMode: billingModeOverride.isEmpty ? null : billingModeOverride,
                         );
                         if (!mounted) return;
                         Navigator.pop(ctx);
@@ -225,7 +248,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                       }
                     },
               child: isSubmitting
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)))
                   : const Text("Create Branch", style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
@@ -242,20 +265,23 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
     final upiIdCtrl = TextEditingController(text: branch.upiId);
     final upiPayeeCtrl = TextEditingController(text: branch.upiPayeeName);
     int chairs = branch.chairs;
+    String billingModeOverride = (branch.billingMode == 'receptionist' || branch.billingMode == 'staff_self_billing')
+        ? branch.billingMode!
+        : '';
     bool isSubmitting = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: const Color(0xFF101311),
+          backgroundColor: const Color(0xFFE8D8C4),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFF22C55E), width: 1),
+            side: const BorderSide(color: Color(0xFF36251D), width: 1),
           ),
           title: Text(
             "Edit ${branch.name}",
-            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -263,36 +289,36 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
               children: [
                 TextField(
                   controller: nameCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Branch Name",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: cityCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "City / Region",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: addressCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Street Address",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
@@ -300,47 +326,68 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Phone",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: upiIdCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Branch UPI ID (Optional)",
                     hintText: "Leave blank to use salon default UPI",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 11),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: upiPayeeCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     labelText: "Branch UPI Payee Name (Optional)",
-                    labelStyle: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: billingModeOverride,
+                  dropdownColor: const Color(0xFFE8D8C4),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: "Branch Billing Workflow",
+                    labelStyle: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                    filled: true,
+                    fillColor: const Color(0xFFE8D8C4),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: '', child: Text("Use Salon Default")),
+                    DropdownMenuItem(value: 'receptionist', child: Text("Front Desk Receptionist Bills")),
+                    DropdownMenuItem(value: 'staff_self_billing', child: Text("Staff Self-Billing Mode")),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) setDlgState(() => billingModeOverride = val);
+                  },
                 ),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text("Chairs:", style: TextStyle(color: Colors.white70, fontSize: 13)),
-                    Text("$chairs Stations", style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
+                    const Text("Chairs:", style: TextStyle(color: Color(0xFF756257), fontSize: 13)),
+                    Text("$chairs Stations", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
                   ],
                 ),
                 Slider(
@@ -348,7 +395,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                   min: 1,
                   max: 24,
                   divisions: 23,
-                  activeColor: const Color(0xFF22C55E),
+                  activeColor: const Color(0xFF36251D),
                   onChanged: (val) => setDlgState(() => chairs = val.round()),
                 ),
               ],
@@ -357,10 +404,10 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
+              child: const Text("Cancel", style: TextStyle(color: Color(0xFF9A8678))),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E), foregroundColor: Colors.black),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D), foregroundColor: const Color(0xFFF5ECE0)),
               onPressed: isSubmitting
                   ? null
                   : () async {
@@ -374,6 +421,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                           'chairs': chairs,
                           'upiId': upiIdCtrl.text.trim(),
                           'upiPayeeName': upiPayeeCtrl.text.trim(),
+                          'billingMode': billingModeOverride.isEmpty ? null : billingModeOverride,
                         });
                         if (!mounted) return;
                         Navigator.pop(ctx);
@@ -408,18 +456,18 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF101311),
+        backgroundColor: const Color(0xFFE8D8C4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: Colors.redAccent, width: 1),
         ),
-        title: Text("Delete ${branch.name}?", style: const TextStyle(color: Colors.white, fontSize: 16)),
+        title: Text("Delete ${branch.name}?", style: const TextStyle(color: Color(0xFF36251D), fontSize: 16)),
         content: const Text(
           "Are you sure you want to remove this branch? All associated chair rosters and history will be detached.",
-          style: TextStyle(color: Colors.white70, fontSize: 12),
+          style: TextStyle(color: Color(0xFF756257), fontSize: 12),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel", style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel", style: TextStyle(color: Color(0xFF9A8678)))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () async {
@@ -438,7 +486,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                 );
               }
             },
-            child: const Text("Delete", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text("Delete", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -449,13 +497,13 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
   Widget build(BuildContext context) {
     if (!widget.appState.canSwitchBranch) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0D0F0E),
+        backgroundColor: const Color(0xFFEFE2D1),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF101311),
+          backgroundColor: const Color(0xFFE8D8C4),
           elevation: 0,
           title: const Text(
             "Branches & Outlets",
-            style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+            style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
           ),
         ),
         body: Center(
@@ -478,13 +526,13 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                 const Text(
                   "Branch Management Restricted",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   "Front desk receptionists are strictly locked to their single assigned branch (${widget.appState.activeBranch?.name ?? 'Assigned Branch'}). Outlet switching and branch network creation require Salon Owner privileges.",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 13, height: 1.4),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.65), fontSize: 13, height: 1.4),
                 ),
               ],
             ),
@@ -497,27 +545,27 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
     final activeId = widget.appState.activeBranch?.id ?? (branches.isNotEmpty ? branches.first.id : "");
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F0E),
+      backgroundColor: const Color(0xFFEFE2D1),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101311),
+        backgroundColor: const Color(0xFFE8D8C4),
         elevation: 0,
         title: const Text(
           "Branches & Outlets",
-          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: const Icon(Icons.refresh, color: Color(0xFF756257)),
             onPressed: _loadBranches,
             tooltip: "Refresh Branches",
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF22C55E)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF36251D)))
           : RefreshIndicator(
-              color: const Color(0xFF22C55E),
-              backgroundColor: const Color(0xFF101311),
+              color: const Color(0xFF36251D),
+              backgroundColor: const Color(0xFFE8D8C4),
               onRefresh: _loadBranches,
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -527,12 +575,12 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF142418), Color(0xFF101612)],
+                        colors: [Color(0xFFEFE2D1), Color(0xFF101612)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.3)),
+                      border: Border.all(color: const Color(0xFF36251D).withOpacity(0.3)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,10 +590,10 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF22C55E).withOpacity(0.15),
+                                color: const Color(0xFF36251D).withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(Icons.storefront_rounded, color: Color(0xFF22C55E), size: 24),
+                              child: const Icon(Icons.storefront_rounded, color: Color(0xFF36251D), size: 24),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -554,12 +602,12 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                                 children: [
                                   Text(
                                     widget.appState.salonName,
-                                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     "${branches.length} ${branches.length == 1 ? 'Registered Outlet' : 'Registered Outlets'} • Multi-Branch Ready",
-                                    style: const TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.w600),
                                   ),
                                 ],
                               ),
@@ -569,15 +617,15 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                         const SizedBox(height: 12),
                         const Text(
                           "Manage your multi-location salon network. Staff schedules, styling stations, and intake tickets can be filtered by individual branch location.",
-                          style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                          style: TextStyle(color: Color(0xFF756257), fontSize: 12, height: 1.4),
                         ),
                         const SizedBox(height: 14),
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF22C55E),
-                              foregroundColor: Colors.black,
+                              backgroundColor: const Color(0xFF36251D),
+                              foregroundColor: const Color(0xFFF5ECE0),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
@@ -593,7 +641,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                   const SizedBox(height: 20),
                   const Text(
                     "YOUR OUTLETS",
-                    style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
+                    style: TextStyle(color: Color(0xFF9A8678), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
                   ),
                   const SizedBox(height: 10),
 
@@ -601,21 +649,21 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                     Container(
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141815),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white10),
+                        border: Border.all(color: Color(0xFF9A8678)),
                       ),
                       alignment: Alignment.center,
                       child: Column(
                         children: [
-                          const Icon(Icons.location_city_outlined, color: Colors.white30, size: 40),
+                          const Icon(Icons.location_city_outlined, color: Color(0xFF9A8678), size: 40),
                           const SizedBox(height: 10),
-                          const Text("No Outlets Found", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          const Text("No Outlets Found", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          const Text("Add your flagship studio to start multi-branch management.", style: TextStyle(color: Colors.white54, fontSize: 12)),
+                          const Text("Add your flagship studio to start multi-branch management.", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
                           const SizedBox(height: 14),
                           OutlinedButton(
-                            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF22C55E), side: const BorderSide(color: Color(0xFF22C55E))),
+                            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF36251D), side: const BorderSide(color: Color(0xFF36251D))),
                             onPressed: _showAddBranchDialog,
                             child: const Text("+ Create Flagship Branch"),
                           ),
@@ -629,10 +677,10 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF141815),
+                          color: const Color(0xFFE8D8C4),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isCurrent ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.08),
+                            color: isCurrent ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.08),
                             width: isCurrent ? 1.5 : 1,
                           ),
                         ),
@@ -648,7 +696,7 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                                       Flexible(
                                         child: Text(
                                           b.name,
-                                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -657,13 +705,13 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withOpacity(0.06),
+                                            color: Color(0xFF36251D).withOpacity(0.06),
                                             borderRadius: BorderRadius.circular(4),
-                                            border: Border.all(color: Colors.white24),
+                                            border: Border.all(color: Color(0xFF9A8678)),
                                           ),
                                           child: Text(
                                             b.code,
-                                            style: const TextStyle(color: Colors.white70, fontSize: 10, fontFamily: 'monospace'),
+                                            style: const TextStyle(color: Color(0xFF756257), fontSize: 10, fontFamily: 'monospace'),
                                           ),
                                         ),
                                     ],
@@ -673,13 +721,13 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF1B3822),
+                                      color: const Color(0xFFEFE2D1),
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFF22C55E)),
+                                      border: Border.all(color: const Color(0xFF36251D)),
                                     ),
                                     child: const Text(
                                       "ACTIVE OUTLET",
-                                      style: TextStyle(color: Color(0xFF22C55E), fontSize: 10, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: Color(0xFF36251D), fontSize: 10, fontWeight: FontWeight.bold),
                                     ),
                                   ),
                               ],
@@ -688,12 +736,12 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                             if (b.address.isNotEmpty || b.city.isNotEmpty)
                               Row(
                                 children: [
-                                  const Icon(Icons.place_outlined, color: Colors.white38, size: 14),
+                                  const Icon(Icons.place_outlined, color: Color(0xFF9A8678), size: 14),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
                                       [b.address, b.city].where((s) => s.isNotEmpty).join(", "),
-                                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                      style: const TextStyle(color: Color(0xFF756257), fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -702,9 +750,9 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                               const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  const Icon(Icons.phone_outlined, color: Colors.white38, size: 14),
+                                  const Icon(Icons.phone_outlined, color: Color(0xFF9A8678), size: 14),
                                   const SizedBox(width: 4),
-                                  Text(b.phone, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                                  Text(b.phone, style: const TextStyle(color: Color(0xFF756257), fontSize: 12)),
                                 ],
                               ),
                             ],
@@ -714,17 +762,17 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.05),
+                                    color: Color(0xFF36251D).withOpacity(0.05),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
                                     "${b.chairs} Styling Stations",
-                                    style: const TextStyle(color: Colors.white60, fontSize: 11),
+                                    style: const TextStyle(color: Color(0xFF756257), fontSize: 11),
                                   ),
                                 ),
                                 const Spacer(),
                                 IconButton(
-                                  icon: const Icon(Icons.edit_outlined, color: Colors.white70, size: 18),
+                                  icon: const Icon(Icons.edit_outlined, color: Color(0xFF756257), size: 18),
                                   onPressed: () => _showEditBranchDialog(b),
                                   tooltip: "Edit Branch",
                                 ),
@@ -741,8 +789,8 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                                 width: double.infinity,
                                 child: OutlinedButton(
                                   style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: Color(0xFF22C55E)),
-                                    foregroundColor: const Color(0xFF22C55E),
+                                    side: const BorderSide(color: Color(0xFF36251D)),
+                                    foregroundColor: const Color(0xFF36251D),
                                     padding: const EdgeInsets.symmetric(vertical: 8),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   ),

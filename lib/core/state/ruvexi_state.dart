@@ -153,21 +153,35 @@ class Customer {
   final String? formulaNotes;
   final String tag; // "Regular", "New", "Inactive"
   final String branchId;
+  final String preferredStaff;
+  final String assignedStaffId;
+  final String loyaltyCardNumber;
+  final int loyaltyStamps;
+  final int loyaltyLifetimePoints;
+  final String membershipPlanId;
+  final String? membershipExpiresAt;
 
   Customer({
     required this.id,
     required this.name,
     required this.phone,
     required this.email,
-    this.gender = "Female",
+    this.gender = "",
     this.dateOfBirth = "",
     required this.visitsCount,
     required this.totalSpent,
-    this.loyaltyPoints = 50,
+    this.loyaltyPoints = 0,
     this.membership = "Standard",
     this.formulaNotes,
     this.tag = "Regular",
     this.branchId = "",
+    this.preferredStaff = "",
+    this.assignedStaffId = "",
+    this.loyaltyCardNumber = "",
+    this.loyaltyStamps = 0,
+    this.loyaltyLifetimePoints = 0,
+    this.membershipPlanId = "",
+    this.membershipExpiresAt,
   });
 
   factory Customer.fromJson(Map<String, dynamic> json) {
@@ -184,17 +198,28 @@ class Customer {
       name: (json['name'] ?? 'Guest').toString(),
       phone: (json['phone'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
-      gender: (json['gender'] ?? 'Female').toString(),
+      gender: (json['gender'] ?? '').toString(),
       dateOfBirth: (json['birthday'] ?? json['dateOfBirth'] ?? json['dob'] ?? '').toString(),
       visitsCount: visitsInt,
       totalSpent: spent is num ? spent.toDouble() : double.tryParse('$spent') ?? 0.0,
       loyaltyPoints: (json['loyaltyPoints'] is num)
           ? (json['loyaltyPoints'] as num).toInt()
-          : int.tryParse('${json['loyaltyPoints']}') ?? 50,
+          : int.tryParse('${json['loyaltyPoints']}') ?? 0,
       membership: (json['vipTier'] ?? json['membership'] ?? 'Standard').toString(),
       formulaNotes: (json['formulaNotes'] ?? json['notes'])?.toString(),
       tag: derivedTag,
       branchId: (json['branchId'] ?? json['branch_id'] ?? '').toString(),
+      preferredStaff: (json['preferredStaff'] ?? json['preferred_staff'] ?? '').toString(),
+      assignedStaffId: (json['assignedStaffId'] ?? json['assigned_staff_id'] ?? '').toString(),
+      loyaltyCardNumber: (json['loyaltyCardNumber'] ?? json['loyalty_card_number'] ?? '').toString(),
+      loyaltyStamps: (json['loyaltyStamps'] is num)
+          ? (json['loyaltyStamps'] as num).toInt()
+          : int.tryParse('${json['loyaltyStamps'] ?? 0}') ?? 0,
+      loyaltyLifetimePoints: (json['loyaltyLifetimePoints'] is num)
+          ? (json['loyaltyLifetimePoints'] as num).toInt()
+          : int.tryParse('${json['loyaltyLifetimePoints'] ?? 0}') ?? 0,
+      membershipPlanId: (json['membershipPlanId'] ?? json['membership_plan_id'] ?? '').toString(),
+      membershipExpiresAt: (json['membershipExpiresAt'] ?? json['membership_expires_at'])?.toString(),
     );
   }
 
@@ -301,6 +326,13 @@ class Customer {
     String? formulaNotes,
     String? tag,
     String? branchId,
+    String? preferredStaff,
+    String? assignedStaffId,
+    String? loyaltyCardNumber,
+    int? loyaltyStamps,
+    int? loyaltyLifetimePoints,
+    String? membershipPlanId,
+    String? membershipExpiresAt,
   }) {
     return Customer(
       id: id ?? this.id,
@@ -316,28 +348,94 @@ class Customer {
       formulaNotes: formulaNotes ?? this.formulaNotes,
       tag: tag ?? this.tag,
       branchId: branchId ?? this.branchId,
+      preferredStaff: preferredStaff ?? this.preferredStaff,
+      assignedStaffId: assignedStaffId ?? this.assignedStaffId,
+      loyaltyCardNumber: loyaltyCardNumber ?? this.loyaltyCardNumber,
+      loyaltyStamps: loyaltyStamps ?? this.loyaltyStamps,
+      loyaltyLifetimePoints: loyaltyLifetimePoints ?? this.loyaltyLifetimePoints,
+      membershipPlanId: membershipPlanId ?? this.membershipPlanId,
+      membershipExpiresAt: membershipExpiresAt ?? this.membershipExpiresAt,
     );
   }
 }
 
+class VisitServiceItem {
+  final ServiceItem service;
+  String staffId;
+  String staffName;
+  String status; // "confirmed", "in_service", "done"
+
+  VisitServiceItem({
+    required this.service,
+    this.staffId = "",
+    this.staffName = "",
+    this.status = "in_service",
+  });
+
+  factory VisitServiceItem.fromJson(
+    Map<String, dynamic> json, {
+    String fallbackStaffId = "",
+    String fallbackStaffName = "",
+    String fallbackStatus = "in_service",
+  }) {
+    final srvId = (json['serviceId'] ?? json['id'] ?? '').toString();
+    final srvName = (json['name'] ?? json['serviceName'] ?? 'Salon Service').toString();
+    final srvPrice = (json['price'] is num)
+        ? (json['price'] as num).toDouble()
+        : double.tryParse('${json['price']}') ?? 0.0;
+    final srvDur = (json['durationMinutes'] is num)
+        ? (json['durationMinutes'] as num).toInt()
+        : int.tryParse('${json['durationMinutes']}') ?? 45;
+    return VisitServiceItem(
+      service: ServiceItem(
+        id: srvId,
+        name: srvName,
+        category: (json['category'] ?? 'Service').toString(),
+        price: srvPrice,
+        durationMinutes: srvDur,
+      ),
+      staffId: (json['staffId'] ?? json['staff_id'] ?? fallbackStaffId).toString(),
+      staffName: (json['staffName'] ?? json['staff_name'] ?? fallbackStaffName).toString(),
+      status: (json['status'] ?? fallbackStatus).toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        if (service.id.isNotEmpty) 'serviceId': service.id,
+        'name': service.name,
+        'price': service.price,
+        'durationMinutes': service.durationMinutes,
+        if (staffId.isNotEmpty) 'staffId': staffId,
+        if (staffName.isNotEmpty) 'staffName': staffName,
+        'status': status,
+      };
+}
+
 class Appointment {
   final String id;
+  final String customerId;
   final String customerName;
   final String customerPhone;
-  final String serviceName;
+  final String serviceId;
+  String serviceName;
+  final String staffId;
   final String staffName;
   final DateTime time;
-  final int durationMinutes;
-  final double price;
+  int durationMinutes;
+  double price;
   String status; // "In Service", "Confirmed", "Upcoming", "Completed", "Cancelled"
   final String notes;
   final String branchId;
+  List<VisitServiceItem> visitServices;
 
   Appointment({
     required this.id,
+    this.customerId = "",
     required this.customerName,
     this.customerPhone = "",
+    this.serviceId = "",
     required this.serviceName,
+    this.staffId = "",
     required this.staffName,
     required this.time,
     this.durationMinutes = 45,
@@ -345,7 +443,23 @@ class Appointment {
     required this.status,
     this.notes = "",
     this.branchId = "",
-  });
+    List<VisitServiceItem>? visitServices,
+  }) : visitServices = (visitServices != null && visitServices.isNotEmpty)
+            ? visitServices
+            : [
+                VisitServiceItem(
+                  service: ServiceItem(
+                    id: serviceId,
+                    name: serviceName,
+                    category: 'Service',
+                    price: price,
+                    durationMinutes: durationMinutes,
+                  ),
+                  staffId: staffId,
+                  staffName: staffName,
+                  status: status == 'Completed' ? 'done' : 'in_service',
+                ),
+              ];
 
   factory Appointment.fromJson(Map<String, dynamic> json) {
     final dateStr = (json['date'] ?? '').toString().trim();
@@ -380,12 +494,34 @@ class Appointment {
       uiStatus = 'Upcoming';
     }
 
+    final staffIdVal = (json['staffId'] ?? json['staff_id'] ?? '').toString();
+    final staffNameVal = (json['staffName'] ?? 'Stylist').toString();
+    final rawList = json['servicesList'];
+    final List<VisitServiceItem> parsedVisitServices = [];
+    if (rawList is List) {
+      for (final entry in rawList) {
+        if (entry is Map) {
+          parsedVisitServices.add(
+            VisitServiceItem.fromJson(
+              Map<String, dynamic>.from(entry),
+              fallbackStaffId: staffIdVal,
+              fallbackStaffName: staffNameVal,
+              fallbackStatus: rawStatus == 'completed' ? 'done' : 'in_service',
+            ),
+          );
+        }
+      }
+    }
+
     return Appointment(
       id: (json['id'] ?? '').toString(),
+      customerId: (json['customerId'] ?? json['customer_id'] ?? '').toString(),
       customerName: (json['customerName'] ?? 'Guest').toString(),
       customerPhone: (json['customerPhone'] ?? '').toString(),
+      serviceId: (json['serviceId'] ?? json['service_id'] ?? '').toString(),
       serviceName: (json['serviceName'] ?? 'Salon Service').toString(),
-      staffName: (json['staffName'] ?? 'Stylist').toString(),
+      staffId: staffIdVal,
+      staffName: staffNameVal,
       time: parsedTime,
       durationMinutes: (json['durationMinutes'] is num)
           ? (json['durationMinutes'] as num).toInt()
@@ -394,6 +530,7 @@ class Appointment {
       status: uiStatus,
       notes: (json['notes'] ?? '').toString(),
       branchId: (json['branchId'] ?? json['branch_id'] ?? '').toString(),
+      visitServices: parsedVisitServices,
     );
   }
 }
@@ -403,6 +540,7 @@ class StaffMember {
   final String name;
   final String role;
   final String phone;
+  final String email;
   final String branchId;
   bool isActive;
   bool isClockedIn;
@@ -410,14 +548,20 @@ class StaffMember {
   int servicesCount;
   double serviceRevenue;
   double commissionRate;
-  double rating;
+  double? rating;
   int assignedServicesCount;
+  final String systemRole;
+  final String salaryType;
+  final double baseSalary;
+  final String payCycle;
+  final String payoutUpi;
 
   StaffMember({
     required this.id,
     required this.name,
     required this.role,
     this.phone = "",
+    this.email = "",
     this.branchId = "",
     this.isActive = true,
     this.isClockedIn = true,
@@ -425,8 +569,13 @@ class StaffMember {
     this.servicesCount = 0,
     this.serviceRevenue = 0.0,
     this.commissionRate = 0.10,
-    this.rating = 4.8,
+    this.rating,
     this.assignedServicesCount = 0,
+    this.systemRole = "SALON_STAFF",
+    this.salaryType = "commission_only",
+    this.baseSalary = 0.0,
+    this.payCycle = "monthly",
+    this.payoutUpi = "",
   });
 
   String get staffName => name;
@@ -445,21 +594,29 @@ class StaffMember {
       name: (json['name'] ?? 'Staff').toString(),
       role: (json['role'] ?? 'Stylist').toString(),
       phone: (json['phone'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
       branchId: (json['branchId'] ?? json['branch_id'] ?? '').toString(),
       isActive: json['isActive'] != false,
       isClockedIn: clockedIn,
       checkInTime: clockedAt.isNotEmpty ? clockedAt : (clockedIn ? 'Clocked In' : '--'),
       servicesCount: (json['totalServicesCompleted'] ?? json['todayServicesCount'] ?? 0) is num
-          ? ((json['totalServicesCompleted'] ?? json['todayServicesCount']) as num).toInt()
+          ? ((json['totalServicesCompleted'] ?? json['todayServicesCount'] ?? 0) as num).toInt()
           : 0,
       serviceRevenue: (json['todayRevenue'] is num)
           ? (json['todayRevenue'] as num).toDouble()
           : double.tryParse('${json['todayRevenue']}') ?? 0.0,
       commissionRate: normalizedRate,
-      rating: (json['rating'] is num) ? (json['rating'] as num).toDouble() : 4.8,
+      rating: (json['rating'] is num) ? (json['rating'] as num).toDouble() : null,
       assignedServicesCount: (json['todayServicesCount'] is num)
           ? (json['todayServicesCount'] as num).toInt()
           : 0,
+      systemRole: (json['systemRole'] ?? json['system_role'] ?? '').toString(),
+      salaryType: (json['salaryType'] ?? json['salary_type'] ?? 'commission_only').toString(),
+      baseSalary: (json['baseSalary'] is num)
+          ? (json['baseSalary'] as num).toDouble()
+          : double.tryParse('${json['baseSalary'] ?? 0}') ?? 0.0,
+      payCycle: (json['payCycle'] ?? json['pay_cycle'] ?? 'monthly').toString(),
+      payoutUpi: (json['payoutUpi'] ?? json['payout_upi'] ?? '').toString(),
     );
   }
 }
@@ -470,6 +627,7 @@ class InventoryItem {
   final String sizeVolume;
   final String category;
   int stock;
+  int baselineStock;
   final int minAlert;
   final String unit;
   final double price;
@@ -481,25 +639,63 @@ class InventoryItem {
     required this.category,
     required this.stock,
     required this.minAlert,
+    int? baselineStock,
     this.unit = "pcs",
     this.price = 0.0,
-  });
+  }) : baselineStock = baselineStock ?? stock;
 
-  bool get isLowStock => stock <= minAlert;
+  int get stockPercentage {
+    if (stock <= 0) return 0;
+    if (baselineStock > 0) {
+      final base = baselineStock >= stock ? baselineStock : stock;
+      final pct = ((stock * 100) / base).round().clamp(0, 100);
+      if ((stock * 100) < (base * 30) && pct >= 30) return 29;
+      return pct;
+    }
+    if (minAlert > 0 && stock <= minAlert) {
+      final denom = (minAlert * 4) > 0 ? (minAlert * 4) : 1;
+      return ((stock * 100) / denom).round().clamp(1, 29);
+    }
+    return 100;
+  }
+
+  bool get isLowStock {
+    if (stock <= 0) return true;
+    if (baselineStock > 0) {
+      return (stock * 100) < (baselineStock * 30);
+    }
+    return minAlert > 0 ? stock <= minAlert : false;
+  }
+
+  String get runningOutOfStockMessage {
+    final unitLabel = unit.isNotEmpty ? unit : 'units';
+    return '$name is running out of stock ($stockPercentage% left — $stock $unitLabel remaining)';
+  }
 
   factory InventoryItem.fromJson(Map<String, dynamic> json) {
     final priceVal = json['retailPrice'] ?? json['sellingPrice'] ?? json['price'] ?? 0.0;
+    final parsedStock = (json['currentStock'] is num)
+        ? (json['currentStock'] as num).toInt()
+        : int.tryParse('${json['currentStock']}') ?? 0;
+    final parsedMin = (json['minThreshold'] is num)
+        ? (json['minThreshold'] as num).toInt()
+        : int.tryParse('${json['minThreshold']}') ?? 5;
+    final rawBase = json['baselineStock'] ?? json['initialStock'];
+    final parsedBase = (rawBase is num)
+        ? rawBase.toInt()
+        : int.tryParse('${rawBase ?? ''}');
+    final effectiveBase = (parsedBase != null && parsedBase > 0)
+        ? (parsedBase > parsedStock ? parsedBase : parsedStock)
+        : (parsedStock <= parsedMin ? 0 : parsedStock);
+
     return InventoryItem(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? 'Product').toString(),
       sizeVolume: (json['brand'] ?? json['usageType'] ?? 'Professional').toString(),
       category: (json['category'] ?? 'Hair Care').toString(),
-      stock: (json['currentStock'] is num)
-          ? (json['currentStock'] as num).toInt()
-          : int.tryParse('${json['currentStock']}') ?? 0,
-      minAlert: (json['minThreshold'] is num)
-          ? (json['minThreshold'] as num).toInt()
-          : int.tryParse('${json['minThreshold']}') ?? 5,
+      stock: parsedStock,
+      minAlert: parsedMin,
+      baselineStock: effectiveBase,
       unit: (json['unit'] ?? 'pcs').toString(),
       price: priceVal is num ? priceVal.toDouble() : double.tryParse('$priceVal') ?? 0.0,
     );
@@ -566,7 +762,8 @@ class CartItem {
   final String? customName;
   final double? customPrice;
   final String type; // 'service' or 'product'
-  String? staffName; // Assigned Stylist
+  String? staffId; // Assigned Stylist ID
+  String? staffName; // Assigned Stylist Name
   int quantity;
 
   CartItem({
@@ -575,6 +772,7 @@ class CartItem {
     this.customName,
     this.customPrice,
     String? type,
+    this.staffId,
     this.staffName,
     this.quantity = 1,
   })  : _service = service,
@@ -616,28 +814,46 @@ class InSalonClient {
   final String customerName;
   final String phone;
   List<ServiceItem> services;
+  List<VisitServiceItem> visitServices;
   String assignedStaff;
   String seatId; // e.g., "S-1" or "Waiting"
   final String checkInTime;
   int elapsedMinutes;
   String status; // "In Salon", "Waiting", "Completed"
   String notes;
+  final String branchId;
+  String? backendAppointmentId;
 
   InSalonClient({
     required this.id,
     required this.customerName,
     required this.phone,
     required this.services,
+    List<VisitServiceItem>? visitServices,
     required this.assignedStaff,
     required this.seatId,
     required this.checkInTime,
     this.elapsedMinutes = 5,
     this.status = "In Salon",
     this.notes = "",
-  });
+    this.branchId = "",
+    this.backendAppointmentId,
+  }) : visitServices = (visitServices != null && visitServices.isNotEmpty)
+            ? visitServices
+            : services
+                .map((s) => VisitServiceItem(
+                      service: s,
+                      staffName: assignedStaff,
+                      status: "in_service",
+                    ))
+                .toList();
 
-  String get servicesSummary => services.map((s) => s.name).join(" + ");
-  double get totalServiceAmount => services.fold(0.0, (sum, s) => sum + s.price);
+  String get servicesSummary => visitServices.isNotEmpty
+      ? visitServices.map((v) => v.service.name).join(" + ")
+      : services.map((s) => s.name).join(" + ");
+  double get totalServiceAmount => visitServices.isNotEmpty
+      ? visitServices.fold(0.0, (sum, v) => sum + v.service.price)
+      : services.fold(0.0, (sum, s) => sum + s.price);
 }
 
 class SalonBranch {
@@ -652,6 +868,8 @@ class SalonBranch {
   final bool isActive;
   final String upiId;
   final String upiPayeeName;
+  final String? billingMode;
+  final String effectiveBillingMode;
 
   SalonBranch({
     required this.id,
@@ -665,9 +883,12 @@ class SalonBranch {
     this.isActive = true,
     this.upiId = "",
     this.upiPayeeName = "",
+    this.billingMode,
+    this.effectiveBillingMode = "",
   });
 
   factory SalonBranch.fromJson(Map<String, dynamic> json) {
+    final rawMode = json['billingMode']?.toString().trim();
     return SalonBranch(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? 'Branch Studio').toString(),
@@ -682,6 +903,8 @@ class SalonBranch {
       isActive: json['isActive'] != false,
       upiId: (json['upiId'] ?? '').toString(),
       upiPayeeName: (json['upiPayeeName'] ?? '').toString(),
+      billingMode: (rawMode != null && rawMode.isNotEmpty) ? rawMode : null,
+      effectiveBillingMode: (json['effectiveBillingMode'] ?? rawMode ?? '').toString(),
     );
   }
 
@@ -697,15 +920,17 @@ class SalonBranch {
     'isActive': isActive,
     'upiId': upiId,
     'upiPayeeName': upiPayeeName,
+    if (billingMode != null && billingMode!.isNotEmpty) 'billingMode': billingMode,
+    if (effectiveBillingMode.isNotEmpty) 'effectiveBillingMode': effectiveBillingMode,
   };
 }
 
 class RuvexiAppState extends ChangeNotifier {
-  final RuvexiApiClient api = RuvexiApiClient();
+  final RuvexiApiClient api;
 
   String salonId = "";
   String salonSlug = "";
-  String salonName = "Ruvexi Salon & Spa";
+  String salonName = "";
   String salonLocation = "";
   String salonPhone = "";
   String salonGstin = "";
@@ -714,7 +939,80 @@ class RuvexiAppState extends ChangeNotifier {
 
   String get salonAddress => salonLocation;
   String get salonCity => activeBranch?.city ?? "";
-  String get activeBranchName => activeBranch?.name ?? (branches.isNotEmpty ? branches.first.name : "");
+  String get activeBranchName =>
+      activeBranch?.name ??
+      (branches.length > 1 && canSwitchBranch
+          ? "All Branches"
+          : (branches.isNotEmpty ? branches.first.name : ""));
+
+  /// Parses backend ISO timestamps (including naive UTC strings missing 'Z') into local DateTime.
+  static DateTime? parseBackendDate(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is DateTime) return raw.toLocal();
+    final str = raw.toString().trim();
+    if (str.isEmpty) return null;
+    if (str.contains('T') &&
+        !str.endsWith('Z') &&
+        !RegExp(r'[+-]\d{2}:\d{2}$').hasMatch(str)) {
+      return DateTime.tryParse('${str}Z')?.toLocal();
+    }
+    return DateTime.tryParse(str)?.toLocal();
+  }
+
+  static bool isSameLocalDay(DateTime a, DateTime b) {
+    final la = a.toLocal();
+    final lb = b.toLocal();
+    return la.year == lb.year && la.month == lb.month && la.day == lb.day;
+  }
+
+  ServiceItem? _resolveCatalogService(String? candidateId, String name) {
+    final cleanId = (candidateId ?? '').trim();
+    if (cleanId.isNotEmpty && !cleanId.startsWith('apt_')) {
+      for (final s in catalog) {
+        if (s.id == cleanId) return s;
+      }
+    }
+    final normName = name.trim().toLowerCase();
+    if (normName.isEmpty) return null;
+    for (final s in catalog) {
+      if (s.name.trim().toLowerCase() == normName) return s;
+    }
+    return null;
+  }
+
+  InventoryItem? _resolveInventoryProduct(String? candidateId, String name) {
+    final cleanId = (candidateId ?? '').trim();
+    if (cleanId.isNotEmpty) {
+      for (final item in inventory) {
+        if (item.id == cleanId) return item;
+      }
+    }
+    final normName = name.trim().toLowerCase();
+    if (normName.isEmpty) return null;
+    for (final item in inventory) {
+      if (item.name.trim().toLowerCase() == normName) return item;
+    }
+    return null;
+  }
+
+  StaffMember? _resolveStaffMember(String? candidateId, String? name) {
+    final cleanId = (candidateId ?? '').trim();
+    if (cleanId.isNotEmpty) {
+      final resolved = resolveStaffId(cleanId);
+      for (final st in staff) {
+        if (st.id == cleanId || st.id == resolved) return st;
+      }
+    }
+    final normName = (name ?? '').trim().toLowerCase();
+    if (normName.isEmpty) return null;
+    for (final st in branchStaff) {
+      if (st.name.trim().toLowerCase() == normName) return st;
+    }
+    for (final st in staff) {
+      if (st.name.trim().toLowerCase() == normName) return st;
+    }
+    return null;
+  }
 
   // Subscription state (fetched live from Railway)
   String subscriptionStatus = "trial";
@@ -723,12 +1021,21 @@ class RuvexiAppState extends ChangeNotifier {
   int trialDaysLeft = 7;
   String? trialEndsAt;
   String conciergeWhatsapp = "";
+
+  String get publicBookingUrl {
+    final cleanSlug = salonSlug.trim();
+    if (cleanSlug.isEmpty) return "${RuvexiApiConfig.webAppUrl}/book";
+    return "${RuvexiApiConfig.webAppUrl}/book/$cleanSlug";
+  }
   String conciergeUpiId = "";
 
   // Role state (RBAC enforced)
   String backendRole = "SALON_RECEPTIONIST";
-  String userRole = "Receptionist"; // UI display mode: "Owner" | "Receptionist"
+  String userRole = "Receptionist"; // UI display mode: "Owner" | "Receptionist" | "Staff"
   String userBranchId = "";
+  String userStaffId = "";
+  String billingMode = "receptionist"; // "receptionist" | "staff_self_billing"
+  String _effectiveUserBillingMode = "";
 
   bool get canSwitchRoles {
     final normalized = backendRole.toUpperCase();
@@ -739,8 +1046,50 @@ class RuvexiAppState extends ChangeNotifier {
         normalized == "MASTER_ADMIN";
   }
 
+  bool get isSalonStaff {
+    final normalized = backendRole.toUpperCase();
+    return normalized == "SALON_STAFF" ||
+        normalized == "STAFF" ||
+        normalized == "STYLIST";
+  }
+
+  String get effectiveBillingMode {
+    final brEff = activeBranch?.effectiveBillingMode.trim() ?? "";
+    if (brEff.isNotEmpty) return brEff == "staff_self_billing" ? "staff_self_billing" : "receptionist";
+    final brMode = activeBranch?.billingMode?.trim() ?? "";
+    if (brMode.isNotEmpty) return brMode == "staff_self_billing" ? "staff_self_billing" : "receptionist";
+    if (isSalonStaff && _effectiveUserBillingMode.isNotEmpty) {
+      return _effectiveUserBillingMode == "staff_self_billing" ? "staff_self_billing" : "receptionist";
+    }
+    return billingMode == "staff_self_billing" ? "staff_self_billing" : "receptionist";
+  }
+
+  bool get isStaffSelfBillingMode => effectiveBillingMode == "staff_self_billing";
+
+  /// Owners & Receptionists can always bill; SALON_STAFF can only bill in Staff Self-Billing mode.
+  bool get canCurrentUserBill => canSwitchRoles || !isSalonStaff || isStaffSelfBillingMode;
+
+  /// Resolves the StaffMember profile linked to the signed-in user in the active branch.
+  StaffMember? get linkedStaffProfile {
+    if (userStaffId.isNotEmpty) {
+      final byId = staff.where((s) => s.id == userStaffId);
+      if (byId.isNotEmpty) return byId.first;
+    }
+    if (currentUserEmail.trim().isNotEmpty) {
+      final em = currentUserEmail.trim().toLowerCase();
+      final byEmail = staff.where((s) => s.email.trim().toLowerCase() == em);
+      if (byEmail.isNotEmpty) return byEmail.first;
+    }
+    if (currentUserName.trim().isNotEmpty) {
+      final nm = currentUserName.trim().toLowerCase();
+      final byName = staff.where((s) => s.name.trim().toLowerCase() == nm);
+      if (byName.isNotEmpty) return byName.first;
+    }
+    return staff.isNotEmpty && isSalonStaff ? staff.first : null;
+  }
+
   /// Strictly checks whether the user has multi-branch authority to switch locations.
-  /// Front desk receptionists are permanently locked to their single assigned branch.
+  /// Receptionists and Stylists are permanently locked to their single assigned branch.
   bool get canSwitchBranch => canSwitchRoles;
 
   double todayRevenue = 0.0;
@@ -786,7 +1135,9 @@ class RuvexiAppState extends ChangeNotifier {
         return _formatName(prefix.replaceAll(RegExp(r'[._0-9]'), ' ').trim());
       }
     }
-    return userRole == "Owner" ? "Salon Owner" : "Front Desk Receptionist";
+    return userRole == "Owner"
+        ? "Salon Owner"
+        : (userRole == "Staff" ? "Stylist / Staff" : "Front Desk Receptionist");
   }
 
   /// Real user first name for friendly greetings
@@ -805,6 +1156,7 @@ class RuvexiAppState extends ChangeNotifier {
 
   Customer? posSelectedCustomer;
   InSalonClient? activeBillingClient;
+  String? activeBillingAppointmentId;
   int staffCompletedCount = 0;
 
   final List<SalonSeat> seats = [];
@@ -814,17 +1166,59 @@ class RuvexiAppState extends ChangeNotifier {
   final List<Appointment> appointments = [];
   final List<Customer> customers = [];
   final List<StaffMember> staff = [];
+  final Map<String, String> _staffIdAliases = {};
+
+  String resolveStaffId(String id) => _staffIdAliases[id] ?? id;
   final List<InventoryItem> inventory = [];
   final List<ExpenseItem> expenses = [];
   final List<OfferItem> offers = [];
   final List<CartItem> posCart = [];
   final List<Map<String, dynamic>> invoices = [];
+  final List<Map<String, dynamic>> membershipPlans = [];
+  final List<Map<String, dynamic>> activeMemberships = [];
+  Map<String, dynamic> loyaltyConfig = {
+    'isEnabled': true,
+    'cardTitle': 'Privilege Loyalty Card',
+    'earnRatePercent': 5.0,
+    'pointValueInr': 1.0,
+    'minRedeemPoints': 100,
+    'maxRedeemPercent': 50.0,
+    'stampTarget': 10,
+    'stampRewardTitle': 'Complimentary Signature Service',
+    'welcomeBonusPoints': 50,
+  };
   final List<SalonBranch> branches = [];
   SalonBranch? activeBranch;
 
   double discountAmount = 0.0;
 
-  RuvexiAppState() {
+  Map<String, dynamic>? activeMembershipForCustomer(String customerId) {
+    for (final m in activeMemberships) {
+      if ((m['customerId'] ?? '').toString() == customerId &&
+          (m['status'] ?? 'active').toString().toLowerCase() == 'active') {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  double membershipDiscountPercentFor(Customer? customer) {
+    if (customer == null) return 0.0;
+    final active = activeMembershipForCustomer(customer.id);
+    if (active != null && active['discountPercent'] is num) {
+      return (active['discountPercent'] as num).toDouble();
+    }
+    return customer.membershipDiscountPercent;
+  }
+
+  bool canEditInvoiceRecord(Map<String, dynamic> inv) {
+    final st = (inv['status'] ?? '').toString().toLowerCase();
+    if (st == 'refunded' || st == 'cancelled') return false;
+    if (st == 'paid') return canSwitchRoles;
+    return canCurrentUserBill;
+  }
+
+  RuvexiAppState({RuvexiApiClient? apiClient}) : api = apiClient ?? RuvexiApiClient() {
     api.onUnauthorized = () {
       _clearWorkspaceData();
       isAuthenticated = false;
@@ -832,12 +1226,31 @@ class RuvexiAppState extends ChangeNotifier {
     };
   }
 
+  String _baseSalonLocation = "";
+  String _baseSalonPhone = "";
+  int _baseSalonChairs = 6;
+
+  void _syncActiveBranchSnapshot() {
+    final b = activeBranch;
+    if (b == null) {
+      salonLocation = _baseSalonLocation;
+      salonPhone = _baseSalonPhone;
+      salonChairs = _baseSalonChairs;
+      return;
+    }
+    salonChairs = b.chairs > 0 ? b.chairs : _baseSalonChairs;
+    final locParts = [b.address, b.city].where((s) => s.trim().isNotEmpty).toList();
+    salonLocation = locParts.isNotEmpty ? locParts.join(", ") : _baseSalonLocation;
+    salonPhone = b.phone.trim().isNotEmpty ? b.phone.trim() : _baseSalonPhone;
+  }
+
   void _rebuildSeats(int chairCount) {
     final count = chairCount.clamp(1, 24);
     seats.clear();
+    final scopedInSalon = branchInSalonClients;
     for (int i = 1; i <= count; i++) {
       final seatId = "S-$i";
-      final occupying = inSalonClients.where((c) => c.seatId == seatId && c.status == "In Salon").toList();
+      final occupying = scopedInSalon.where((c) => c.seatId == seatId && c.status == "In Salon").toList();
       seats.add(SalonSeat(
         id: seatId,
         isInUse: occupying.isNotEmpty,
@@ -850,7 +1263,7 @@ class RuvexiAppState extends ChangeNotifier {
   void _clearWorkspaceData() {
     salonId = "";
     salonSlug = "";
-    salonName = "Ruvexi Salon & Spa";
+    salonName = "";
     salonLocation = "";
     salonPhone = "";
     salonGstin = "";
@@ -866,6 +1279,9 @@ class RuvexiAppState extends ChangeNotifier {
     backendRole = "SALON_RECEPTIONIST";
     userRole = "Receptionist";
     userBranchId = "";
+    userStaffId = "";
+    billingMode = "receptionist";
+    _effectiveUserBillingMode = "";
     currentUserName = "";
     currentUserEmail = "";
     todayRevenue = 0.0;
@@ -885,8 +1301,17 @@ class RuvexiAppState extends ChangeNotifier {
     inSalonClients.clear();
     seats.clear();
     posCart.clear();
+    offers.clear();
+    packages.clear();
+    membershipPlans.clear();
+    activeMemberships.clear();
+    discountAmount = 0.0;
     branches.clear();
+    _staffIdAliases.clear();
     activeBranch = null;
+    _baseSalonLocation = "";
+    _baseSalonPhone = "";
+    _baseSalonChairs = 6;
   }
 
   void _applyUserAndSalon(Map<String, dynamic>? userMap, Map<String, dynamic>? salonMap) {
@@ -895,7 +1320,9 @@ class RuvexiAppState extends ChangeNotifier {
       currentUserEmail = (userMap['email'] ?? '').toString();
       backendRole = (userMap['role'] ?? 'SALON_RECEPTIONIST').toString().toUpperCase();
       userBranchId = (userMap['branchId'] ?? userMap['branch_id'] ?? '').toString();
-      userRole = canSwitchRoles ? 'Owner' : 'Receptionist';
+      userStaffId = (userMap['staffId'] ?? userMap['staff_id'] ?? '').toString();
+      _effectiveUserBillingMode = (userMap['effectiveBillingMode'] ?? '').toString();
+      userRole = canSwitchRoles ? 'Owner' : (isSalonStaff ? 'Staff' : 'Receptionist');
       if (currentUserName.isNotEmpty) {
         api.setUserName(currentUserName);
       }
@@ -906,7 +1333,11 @@ class RuvexiAppState extends ChangeNotifier {
     if (salonMap != null) {
       salonId = (salonMap['id'] ?? '').toString();
       salonSlug = (salonMap['slug'] ?? '').toString();
-      salonName = (salonMap['name'] ?? 'Ruvexi Salon & Spa').toString();
+      salonName = (salonMap['name'] ?? '').toString();
+      final rawMode = (salonMap['billingMode'] ?? salonMap['effectiveBillingMode'] ?? '').toString();
+      if (rawMode.isNotEmpty) {
+        billingMode = rawMode == 'staff_self_billing' ? 'staff_self_billing' : 'receptionist';
+      }
       final city = (salonMap['city'] ?? '').toString();
       final branch = (salonMap['branch'] ?? '').toString();
       salonLocation = city.isNotEmpty ? city : (branch.isNotEmpty ? branch : (salonMap['address'] ?? '').toString());
@@ -914,6 +1345,9 @@ class RuvexiAppState extends ChangeNotifier {
       salonGstin = (salonMap['gstin'] ?? '').toString();
       salonUpiId = (salonMap['upiId'] ?? '').toString();
       salonChairs = (salonMap['chairs'] is num) ? (salonMap['chairs'] as num).toInt() : 6;
+      _baseSalonLocation = salonLocation;
+      _baseSalonPhone = salonPhone;
+      _baseSalonChairs = salonChairs;
       subscriptionStatus = (salonMap['subscriptionStatus'] ?? 'trial').toString();
       subscriptionPlan = (salonMap['subscriptionPlan'] ?? 'free_trial').toString();
       isTrialActive = salonMap['isTrialActive'] != false;
@@ -957,6 +1391,7 @@ class RuvexiAppState extends ChangeNotifier {
   Future<bool> login({required String identifier, required String password}) async {
     lastSyncError = null;
     final res = await api.login(identifier: identifier, password: password);
+    _clearWorkspaceData();
     _applyUserAndSalon(
       res['user'] is Map ? Map<String, dynamic>.from(res['user']) : null,
       res['salon'] is Map ? Map<String, dynamic>.from(res['salon']) : null,
@@ -973,7 +1408,7 @@ class RuvexiAppState extends ChangeNotifier {
     required String email,
     required String password,
     String phone = '',
-    String city = 'Bengaluru',
+    String city = '',
   }) async {
     lastSyncError = null;
     final res = await api.signup(
@@ -984,6 +1419,7 @@ class RuvexiAppState extends ChangeNotifier {
       phone: phone,
       city: city,
     );
+    _clearWorkspaceData();
     _applyUserAndSalon(
       res['user'] is Map ? Map<String, dynamic>.from(res['user']) : null,
       res['salon'] is Map ? Map<String, dynamic>.from(res['salon']) : null,
@@ -1009,6 +1445,10 @@ class RuvexiAppState extends ChangeNotifier {
       serverClientId: clientId.isNotEmpty ? clientId : null,
     );
 
+    try {
+      await googleSignIn.signOut();
+    } catch (_) {}
+
     final account = await googleSignIn.signIn();
     if (account == null) {
       throw RuvexiApiException('Google sign-in was cancelled.');
@@ -1021,6 +1461,7 @@ class RuvexiAppState extends ChangeNotifier {
     }
 
     final res = await api.googleAuth(idToken: auth.idToken, accessToken: auth.accessToken);
+    _clearWorkspaceData();
     _applyUserAndSalon(
       res['user'] is Map ? Map<String, dynamic>.from(res['user']) : null,
       res['salon'] is Map ? Map<String, dynamic>.from(res['salon']) : null,
@@ -1046,6 +1487,7 @@ class RuvexiAppState extends ChangeNotifier {
   }) async {
     lastSyncError = null;
     final res = await api.verifyOtp(emailOrPhone: emailOrPhone, phone: phone, otp: otp);
+    _clearWorkspaceData();
     _applyUserAndSalon(
       res['user'] is Map ? Map<String, dynamic>.from(res['user']) : null,
       res['salon'] is Map ? Map<String, dynamic>.from(res['salon']) : null,
@@ -1103,6 +1545,20 @@ class RuvexiAppState extends ChangeNotifier {
         ..clear()
         ..addAll(rawInvoices.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
 
+      final rawPlans = (data['membershipPlans'] as List?) ?? [];
+      membershipPlans
+        ..clear()
+        ..addAll(rawPlans.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
+
+      final rawActiveMemberships = (data['activeMemberships'] as List?) ?? [];
+      activeMemberships
+        ..clear()
+        ..addAll(rawActiveMemberships.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
+
+      if (data['loyaltyConfig'] is Map) {
+        loyaltyConfig = Map<String, dynamic>.from(data['loyaltyConfig'] as Map);
+      }
+
       final parallelResults = await Future.wait<List<dynamic>>([expensesFuture, branchesFuture]);
       final rawExpenses = parallelResults[0];
       expenses
@@ -1113,19 +1569,35 @@ class RuvexiAppState extends ChangeNotifier {
       branches
         ..clear()
         ..addAll(rawBranches.whereType<Map>().map((m) => SalonBranch.fromJson(Map<String, dynamic>.from(m))));
-      if (branches.isNotEmpty && (activeBranch == null || !branches.any((b) => b.id == activeBranch!.id))) {
+      if (branches.isEmpty) {
+        activeBranch = null;
+      } else if (!canSwitchBranch && userBranchId.isNotEmpty) {
+        final assigned = branches.where(
+          (b) => b.id == userBranchId || b.name.toLowerCase() == userBranchId.toLowerCase(),
+        ).toList();
+        if (assigned.isNotEmpty) {
+          activeBranch = assigned.first;
+        } else if (branches.isNotEmpty) {
+          activeBranch = branches.first;
+        }
+      } else if (branches.length == 1) {
         activeBranch = branches.first;
+      } else if (activeBranch != null && !branches.any((b) => b.id == activeBranch!.id)) {
+        activeBranch = null;
       }
+      _syncActiveBranchSnapshot();
       _applyBranchPricingToCatalog();
 
-      // Preserve existing active walk-ins while syncing appointment-based clients
+      // Preserve existing active walk-ins while syncing branch-scoped appointment-based clients
       final existingWalkIns = inSalonClients.where((c) => c.status != 'Completed' && c.id.startsWith('ins_')).toList();
       final List<InSalonClient> updatedClients = [...existingWalkIns];
-      int chairIdx = existingWalkIns.length + 1;
-      for (final apt in appointments) {
+      int chairIdx = branchInSalonClients.where((c) => c.status != 'Completed' && c.id.startsWith('ins_')).length + 1;
+      for (final apt in branchAppointments) {
         if (apt.status == 'In Service' && !updatedClients.any((c) => c.id == apt.id)) {
           final seatId = chairIdx <= salonChairs ? 'S-${chairIdx++}' : 'Waiting';
-          final matchedServices = catalog.where((s) => s.name.toLowerCase() == apt.serviceName.toLowerCase()).toList();
+          final matchedServices = catalog
+              .where((s) => s.name.trim().toLowerCase() == apt.serviceName.trim().toLowerCase())
+              .toList();
           updatedClients.add(InSalonClient(
             id: apt.id,
             customerName: apt.customerName,
@@ -1139,6 +1611,7 @@ class RuvexiAppState extends ChangeNotifier {
             elapsedMinutes: DateTime.now().difference(apt.time).inMinutes.clamp(1, 180),
             status: seatId == 'Waiting' ? 'Waiting' : 'In Salon',
             notes: apt.notes,
+            branchId: apt.branchId.isNotEmpty ? apt.branchId : (activeBranch?.id ?? ''),
           ));
         }
       }
@@ -1151,7 +1624,7 @@ class RuvexiAppState extends ChangeNotifier {
       recalculateBranchMetrics();
 
       if (canSwitchRoles) {
-        api.fetchReportsSummary().then((report) {
+        api.fetchReportsSummary(branchId: activeBranch?.id).then((report) {
           if (report['netProfit'] is num) {
             todayProfit = (report['netProfit'] as num).toDouble();
             notifyListeners();
@@ -1169,6 +1642,9 @@ class RuvexiAppState extends ChangeNotifier {
     if (role == "Owner" || role == "Receptionist") {
       userRole = role;
       notifyListeners();
+      if (role == "Owner" && !isSyncing) {
+        syncWorkspace();
+      }
     }
   }
 
@@ -1225,6 +1701,16 @@ class RuvexiAppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> updateSalonBillingMode(String mode) async {
+    final norm = mode == 'staff_self_billing' ? 'staff_self_billing' : 'receptionist';
+    billingMode = norm;
+    notifyListeners();
+    final updated = await api.updateSalonSettings({'billingMode': norm});
+    _applyUserAndSalon(null, updated);
+    await fetchBranches();
+    notifyListeners();
+  }
+
   Future<void> fetchBranches() async {
     try {
       final rawBranches = await api.fetchBranches();
@@ -1238,9 +1724,15 @@ class RuvexiAppState extends ChangeNotifier {
         } else if (branches.isNotEmpty) {
           activeBranch = branches.first;
         }
-      } else if (branches.isNotEmpty && (activeBranch == null || !branches.any((b) => b.id == activeBranch!.id))) {
+      } else if (branches.length == 1) {
         activeBranch = branches.first;
+      } else if (activeBranch != null && !branches.any((b) => b.id == activeBranch!.id)) {
+        activeBranch = null;
       }
+      _syncActiveBranchSnapshot();
+      _rebuildSeats(salonChairs);
+      _applyBranchPricingToCatalog();
+      recalculateBranchMetrics();
       notifyListeners();
     } catch (e) {
       debugPrint("Error fetching branches: $e");
@@ -1256,6 +1748,7 @@ class RuvexiAppState extends ChangeNotifier {
     int chairs = 6,
     String? upiId,
     String? upiPayeeName,
+    String? billingMode,
   }) async {
     if (!canSwitchBranch) {
       debugPrint("Branch creation blocked: Receptionists cannot add branches.");
@@ -1269,6 +1762,7 @@ class RuvexiAppState extends ChangeNotifier {
       if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
       if (upiId != null && upiId.trim().isNotEmpty) 'upiId': upiId.trim(),
       if (upiPayeeName != null && upiPayeeName.trim().isNotEmpty) 'upiPayeeName': upiPayeeName.trim(),
+      if (billingMode != null && billingMode.trim().isNotEmpty) 'billingMode': billingMode.trim(),
       'chairs': chairs,
       'isActive': true,
     });
@@ -1292,6 +1786,10 @@ class RuvexiAppState extends ChangeNotifier {
     }
     if (activeBranch?.id == branchId) {
       activeBranch = updated;
+      _syncActiveBranchSnapshot();
+      _rebuildSeats(salonChairs);
+      _applyBranchPricingToCatalog();
+      recalculateBranchMetrics();
     }
     notifyListeners();
   }
@@ -1305,50 +1803,349 @@ class RuvexiAppState extends ChangeNotifier {
     branches.removeWhere((b) => b.id == branchId);
     if (activeBranch?.id == branchId) {
       activeBranch = branches.isNotEmpty ? branches.first : null;
+      _syncActiveBranchSnapshot();
+      _rebuildSeats(salonChairs);
+      _applyBranchPricingToCatalog();
+      recalculateBranchMetrics();
     }
     notifyListeners();
   }
 
-  /// Normal customers are isolated to their registered branch.
-  /// Membership customers (Gold, Silver, Platinum, Diamond, VIP) are shared across ALL branches!
-  List<Customer> get visibleCustomers {
-    final curBranchId = activeBranch?.id;
-    if (curBranchId == null || curBranchId.isEmpty) return customers;
-    return customers.where((c) {
-      if (c.hasActiveMembership) return true;
-      return c.branchId.isEmpty || c.branchId == curBranchId;
-    }).toList();
+  static const Set<String> _placeholderCustomerNames = {
+    '',
+    'walk-in guest',
+    'walk-in customer',
+    'walkin',
+    'guest',
+    'anonymous',
+    'walk-in',
+    'valued guest',
+    'valued client',
+    'new client',
+    'salon guest',
+    'block',
+    'blocked',
+    'break',
+    'time block',
+  };
+
+  static String normalizePhoneDigits(String? raw) {
+    return (raw ?? '').replaceAll(RegExp(r'\D'), '');
   }
 
-  /// Branch-filtered appointments
+  static String phoneMatchKey(String? raw) => _normalizeContactPhone(raw);
+
+  static bool isPlaceholderCustomerName(String? raw) {
+    final norm = (raw ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return _placeholderCustomerNames.contains(norm);
+  }
+
+  Customer? findCustomerByPhone(String? phone, {Iterable<Customer>? pool}) {
+    final key = phoneMatchKey(phone);
+    if (key.isEmpty) return null;
+    for (final c in (pool ?? customers)) {
+      if (phoneMatchKey(c.phone) == key) return c;
+    }
+    return null;
+  }
+
+  Customer _upsertLocalCustomer(
+    Customer candidate, {
+    String? replaceId,
+    bool preferCandidateValues = false,
+  }) {
+    final key = phoneMatchKey(candidate.phone);
+    int primaryIdx = -1;
+    if (replaceId != null && replaceId.isNotEmpty) {
+      primaryIdx = customers.indexWhere((c) => c.id == replaceId);
+    }
+    if (primaryIdx < 0 && candidate.id.isNotEmpty) {
+      primaryIdx = customers.indexWhere((c) => c.id == candidate.id);
+    }
+    if (primaryIdx < 0 && key.isNotEmpty) {
+      primaryIdx = customers.indexWhere((c) => phoneMatchKey(c.phone) == key);
+    }
+
+    if (primaryIdx >= 0) {
+      final prev = customers[primaryIdx];
+      final resolved = preferCandidateValues
+          ? Customer(
+              id: candidate.id.isNotEmpty ? candidate.id : prev.id,
+              name: !isPlaceholderCustomerName(candidate.name) ? candidate.name : prev.name,
+              phone: candidate.phone.isNotEmpty ? candidate.phone : prev.phone,
+              email: candidate.email.isNotEmpty ? candidate.email : prev.email,
+              gender: candidate.gender.isNotEmpty ? candidate.gender : prev.gender,
+              dateOfBirth: candidate.dateOfBirth.isNotEmpty ? candidate.dateOfBirth : prev.dateOfBirth,
+              visitsCount: candidate.visitsCount > prev.visitsCount ? candidate.visitsCount : prev.visitsCount,
+              totalSpent: candidate.totalSpent > prev.totalSpent ? candidate.totalSpent : prev.totalSpent,
+              loyaltyPoints: candidate.loyaltyPoints >= prev.loyaltyPoints ? candidate.loyaltyPoints : prev.loyaltyPoints,
+              membership: candidate.membership.isNotEmpty && candidate.membership != 'Standard'
+                  ? candidate.membership
+                  : prev.membership,
+              formulaNotes: (candidate.formulaNotes ?? '').isNotEmpty ? candidate.formulaNotes : prev.formulaNotes,
+              tag: candidate.tag.isNotEmpty ? candidate.tag : prev.tag,
+              branchId: candidate.branchId.isNotEmpty ? candidate.branchId : prev.branchId,
+              preferredStaff: candidate.preferredStaff.isNotEmpty ? candidate.preferredStaff : prev.preferredStaff,
+              assignedStaffId: candidate.assignedStaffId.isNotEmpty ? candidate.assignedStaffId : prev.assignedStaffId,
+              loyaltyCardNumber: candidate.loyaltyCardNumber.isNotEmpty ? candidate.loyaltyCardNumber : prev.loyaltyCardNumber,
+              loyaltyStamps: candidate.loyaltyStamps > 0 ? candidate.loyaltyStamps : prev.loyaltyStamps,
+              loyaltyLifetimePoints: candidate.loyaltyLifetimePoints > prev.loyaltyLifetimePoints
+                  ? candidate.loyaltyLifetimePoints
+                  : prev.loyaltyLifetimePoints,
+              membershipPlanId: candidate.membershipPlanId.isNotEmpty ? candidate.membershipPlanId : prev.membershipPlanId,
+              membershipExpiresAt: candidate.membershipExpiresAt ?? prev.membershipExpiresAt,
+            )
+          : Customer(
+              id: prev.id,
+              name: isPlaceholderCustomerName(prev.name) && !isPlaceholderCustomerName(candidate.name)
+                  ? candidate.name
+                  : prev.name,
+              phone: prev.phone.isNotEmpty ? prev.phone : candidate.phone,
+              email: prev.email.isNotEmpty ? prev.email : candidate.email,
+              gender: prev.gender.isNotEmpty ? prev.gender : candidate.gender,
+              dateOfBirth: prev.dateOfBirth.isNotEmpty ? prev.dateOfBirth : candidate.dateOfBirth,
+              visitsCount: prev.visitsCount,
+              totalSpent: prev.totalSpent,
+              loyaltyPoints: prev.loyaltyPoints,
+              membership: prev.membership,
+              formulaNotes: (prev.formulaNotes ?? '').isNotEmpty ? prev.formulaNotes : candidate.formulaNotes,
+              tag: prev.tag,
+              branchId: prev.branchId.isNotEmpty ? prev.branchId : candidate.branchId,
+              preferredStaff: prev.preferredStaff.isNotEmpty ? prev.preferredStaff : candidate.preferredStaff,
+              assignedStaffId: prev.assignedStaffId.isNotEmpty ? prev.assignedStaffId : candidate.assignedStaffId,
+              loyaltyCardNumber: prev.loyaltyCardNumber.isNotEmpty ? prev.loyaltyCardNumber : candidate.loyaltyCardNumber,
+              loyaltyStamps: prev.loyaltyStamps,
+              loyaltyLifetimePoints: prev.loyaltyLifetimePoints,
+              membershipPlanId: prev.membershipPlanId.isNotEmpty ? prev.membershipPlanId : candidate.membershipPlanId,
+              membershipExpiresAt: prev.membershipExpiresAt ?? candidate.membershipExpiresAt,
+            );
+
+      final collapsed = <Customer>[];
+      for (int i = 0; i < customers.length; i++) {
+        if (i == primaryIdx) {
+          collapsed.add(resolved);
+          continue;
+        }
+        final row = customers[i];
+        if (candidate.id.isNotEmpty && row.id == candidate.id) continue;
+        if (replaceId != null && replaceId.isNotEmpty && row.id == replaceId) continue;
+        if (key.isNotEmpty && phoneMatchKey(row.phone) == key) continue;
+        collapsed.add(row);
+      }
+      customers
+        ..clear()
+        ..addAll(collapsed);
+      return resolved;
+    }
+
+    customers.insert(0, candidate);
+    return candidate;
+  }
+
+  static String _normalizeContactPhone(String? raw) {
+    final digits = (raw ?? '').replaceAll(RegExp(r'\D'), '');
+    if (digits.length >= 10) return digits.substring(digits.length - 10);
+    if (digits.length >= 7) return digits;
+    return '';
+  }
+
+  static String _normalizeContactEmail(String? raw) {
+    final val = (raw ?? '').trim().toLowerCase();
+    return val.contains('@') ? val : '';
+  }
+
+  static String _normalizeContactName(String? raw) {
+    return (raw ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  bool _isStaffOrTeamCustomer(Customer c) {
+    final cPhone = _normalizeContactPhone(c.phone);
+    final cEmail = _normalizeContactEmail(c.email);
+    final cName = _normalizeContactName(c.name);
+
+    final teamPhones = <String>{};
+    final teamEmails = <String>{};
+    final membersByName = <String, List<List<String>>>{};
+
+    for (final s in staff) {
+      final sPhone = _normalizeContactPhone(s.phone);
+      final sEmail = _normalizeContactEmail(s.email);
+      final sName = _normalizeContactName(s.name);
+      if (sPhone.isNotEmpty) teamPhones.add(sPhone);
+      if (sEmail.isNotEmpty) teamEmails.add(sEmail);
+      if (sName.isNotEmpty) {
+        membersByName.putIfAbsent(sName, () => []).add([sPhone, sEmail]);
+      }
+    }
+
+    final uEmail = _normalizeContactEmail(currentUserEmail);
+    final uName = _normalizeContactName(currentUserName);
+    if (uEmail.isNotEmpty) teamEmails.add(uEmail);
+    if (uName.isNotEmpty) {
+      membersByName.putIfAbsent(uName, () => []).add(['', uEmail]);
+    }
+
+    if (cPhone.isNotEmpty && teamPhones.contains(cPhone)) return true;
+    if (cEmail.isNotEmpty && teamEmails.contains(cEmail)) return true;
+    if (cName.isEmpty || !membersByName.containsKey(cName)) return false;
+    if (cPhone.isEmpty && cEmail.isEmpty) return true;
+
+    for (final m in membersByName[cName]!) {
+      final mPhone = m[0];
+      final mEmail = m[1];
+      final phoneConflict = cPhone.isNotEmpty && mPhone.isNotEmpty && cPhone != mPhone;
+      final emailConflict = cEmail.isNotEmpty && mEmail.isNotEmpty && cEmail != mEmail;
+      if (phoneConflict || emailConflict) continue;
+      if ((mPhone.isEmpty && mEmail.isEmpty) || cName.contains(' ')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _isOwnedByLinkedStaff(String? recordStaffId, String? recordStaffName) {
+    final linked = linkedStaffProfile;
+    if (linked == null) return false;
+    final sid = (recordStaffId ?? '').trim();
+    final sname = (recordStaffName ?? '').trim().toLowerCase();
+    if (sid.isNotEmpty && sid == linked.id) return true;
+    if (sname.isNotEmpty && sname == linked.name.trim().toLowerCase()) return true;
+    return false;
+  }
+
+  bool _isInvoiceOwnedByLinkedStaff(Map<String, dynamic> inv) {
+    if (_isOwnedByLinkedStaff(inv['staffId']?.toString(), inv['staffName']?.toString())) {
+      return true;
+    }
+    final items = inv['items'];
+    if (items is List) {
+      for (final itm in items) {
+        if (itm is Map && _isOwnedByLinkedStaff(itm['staffId']?.toString(), itm['staffName']?.toString())) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Customers strictly scoped to the active branch in multi-branch setups,
+  /// excluding salon staff members and signed-in team users, and scoped to self for SALON_STAFF.
+  List<Customer> get visibleCustomers {
+    var list = customers.where((c) => !_isStaffOrTeamCustomer(c)).toList();
+    final curBranchId = activeBranch?.id;
+    if (curBranchId != null && curBranchId.isNotEmpty) {
+      if (branches.length <= 1) {
+        list = list.where((c) => c.hasActiveMembership || c.branchId.isEmpty || c.branchId == curBranchId).toList();
+      } else {
+        list = list.where((c) => c.branchId == curBranchId).toList();
+      }
+    }
+    if (isSalonStaff) {
+      final linked = linkedStaffProfile;
+      if (linked == null) return const [];
+      final linkedName = linked.name.trim().toLowerCase();
+      final ownedNames = <String>{};
+      final ownedPhones = <String>{};
+      for (final a in branchAppointments) {
+        if (a.customerName.trim().isNotEmpty) ownedNames.add(a.customerName.trim().toLowerCase());
+        if (a.customerPhone.trim().isNotEmpty) ownedPhones.add(a.customerPhone.replaceAll(RegExp(r'\D'), ''));
+      }
+      for (final inv in branchInvoices) {
+        final cn = (inv['customerName'] ?? '').toString().trim().toLowerCase();
+        final cp = (inv['customerPhone'] ?? '').toString().replaceAll(RegExp(r'\D'), '');
+        if (cn.isNotEmpty) ownedNames.add(cn);
+        if (cp.isNotEmpty) ownedPhones.add(cp);
+      }
+      list = list.where((c) {
+        if (c.assignedStaffId.isNotEmpty && c.assignedStaffId == linked.id) return true;
+        if (c.preferredStaff.trim().toLowerCase() == linkedName) return true;
+        final cPhone = c.phone.replaceAll(RegExp(r'\D'), '');
+        if (cPhone.length >= 10 && ownedPhones.any((p) => p.endsWith(cPhone.substring(cPhone.length - 10)))) {
+          return true;
+        }
+        return ownedNames.contains(c.name.trim().toLowerCase());
+      }).toList();
+    }
+    return list;
+  }
+
+  /// Branch-filtered appointments (scoped to self for SALON_STAFF)
   List<Appointment> get branchAppointments {
     final curBranchId = activeBranch?.id;
-    if (curBranchId == null || curBranchId.isEmpty) return appointments;
-    return appointments.where((a) => a.branchId.isEmpty || a.branchId == curBranchId || a.branchId == 'Flagship').toList();
+    Iterable<Appointment> list = appointments;
+    if (curBranchId != null && curBranchId.isNotEmpty) {
+      if (branches.length <= 1) {
+        list = list.where((a) => a.branchId.isEmpty || a.branchId == curBranchId || a.branchId == 'Flagship');
+      } else {
+        list = list.where((a) => a.branchId == curBranchId);
+      }
+    }
+    if (isSalonStaff) {
+      list = list.where((a) =>
+          _isOwnedByLinkedStaff(a.staffId, a.staffName) ||
+          a.visitServices.any((vs) => _isOwnedByLinkedStaff(vs.staffId, vs.staffName)));
+    }
+    return list.toList();
   }
 
-  /// Branch-filtered invoices
+  /// Branch-filtered invoices (scoped to self for SALON_STAFF)
   List<Map<String, dynamic>> get branchInvoices {
     final curBranchId = activeBranch?.id;
-    if (curBranchId == null || curBranchId.isEmpty) return invoices;
-    return invoices.where((inv) {
-      final bId = (inv['branchId'] ?? '').toString();
-      return bId.isEmpty || bId == curBranchId;
-    }).toList();
+    Iterable<Map<String, dynamic>> list = invoices;
+    if (curBranchId != null && curBranchId.isNotEmpty) {
+      list = list.where((inv) {
+        final bId = (inv['branchId'] ?? inv['branch_id'] ?? '').toString();
+        if (branches.length <= 1) return bId.isEmpty || bId == curBranchId;
+        return bId == curBranchId;
+      });
+    }
+    if (isSalonStaff) {
+      list = list.where(_isInvoiceOwnedByLinkedStaff);
+    }
+    return list.toList();
   }
 
   /// Branch-filtered expenses
   List<ExpenseItem> get branchExpenses {
     final curBranchId = activeBranch?.id;
     if (curBranchId == null || curBranchId.isEmpty) return expenses;
-    return expenses.where((e) => e.branchId.isEmpty || e.branchId == curBranchId).toList();
+    if (branches.length <= 1) {
+      return expenses.where((e) => e.branchId.isEmpty || e.branchId == curBranchId).toList();
+    }
+    return expenses.where((e) => e.branchId == curBranchId).toList();
   }
 
-  /// Branch-filtered staff members
+  /// Branch-filtered staff members (scoped strictly to linked staff for SALON_STAFF)
   List<StaffMember> get branchStaff {
     final curBranchId = activeBranch?.id;
-    if (curBranchId == null || curBranchId.isEmpty) return staff;
-    return staff.where((s) => s.branchId.isEmpty || s.branchId == curBranchId).toList();
+    List<StaffMember> list;
+    if (curBranchId == null || curBranchId.isEmpty) {
+      list = staff;
+    } else if (branches.length <= 1) {
+      list = staff.where((s) => s.branchId.isEmpty || s.branchId == curBranchId).toList();
+    } else {
+      list = staff.where((s) => s.branchId == curBranchId).toList();
+    }
+    if (isSalonStaff) {
+      final linked = linkedStaffProfile;
+      return linked != null ? [linked] : const [];
+    }
+    return list;
+  }
+
+  /// Branch-filtered in-salon walk-ins & chair occupants
+  List<InSalonClient> get branchInSalonClients {
+    final curBranchId = activeBranch?.id;
+    Iterable<InSalonClient> list = inSalonClients;
+    if (curBranchId != null && curBranchId.isNotEmpty && branches.length > 1) {
+      list = list.where((c) => c.branchId == curBranchId);
+    }
+    if (isSalonStaff) {
+      list = list.where((c) =>
+          _isOwnedByLinkedStaff(null, c.assignedStaff) ||
+          c.visitServices.any((vs) => _isOwnedByLinkedStaff(vs.staffId, vs.staffName)));
+    }
+    return list.toList();
   }
 
   /// Branch-filtered stylists / service providers (excludes Receptionist & Front Desk)
@@ -1362,55 +2159,48 @@ class RuvexiAppState extends ChangeNotifier {
   double get branchTotalExpenses => branchExpenses.fold(0.0, (sum, e) => sum + e.amount);
 
   void recalculateBranchMetrics() {
-    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final now = DateTime.now();
+    final todayStr = DateFormat('yyyy-MM-dd').format(now);
 
     final branchInvs = branchInvoices;
     double revToday = 0.0;
     int completedCount = 0;
     for (final inv in branchInvs) {
       final status = (inv['status'] ?? '').toString().toLowerCase();
-      final dateField = (inv['paidAt'] ?? inv['createdAt'] ?? inv['date'] ?? '').toString();
-      if (status == 'paid' && dateField.startsWith(todayStr)) {
+      if (status != 'paid') continue;
+      final parsedDt = parseBackendDate(
+        inv['paidAt'] ?? inv['paid_at'] ?? inv['createdAt'] ?? inv['created_at'],
+      );
+      final rawDateFallback = (inv['date'] ?? '').toString().toLowerCase();
+      final isTodayBill = parsedDt != null
+          ? isSameLocalDay(parsedDt, now)
+          : rawDateFallback.contains('today') || rawDateFallback.startsWith(todayStr);
+      if (isTodayBill) {
         revToday += (inv['grandTotal'] is num) ? (inv['grandTotal'] as num).toDouble() : 0.0;
         completedCount += 1;
-      }
-    }
-
-    if (revToday == 0.0 && branchInvs.isNotEmpty) {
-      for (final inv in branchInvs) {
-        if ((inv['status'] ?? '').toString().toLowerCase() == 'paid') {
-          revToday += (inv['grandTotal'] is num) ? (inv['grandTotal'] as num).toDouble() : 0.0;
-          completedCount += 1;
-        }
       }
     }
 
     final branchAppts = branchAppointments;
     todayRevenue = revToday;
     todayAppointmentsCount = branchAppts.where((a) => DateFormat('yyyy-MM-dd').format(a.time) == todayStr).length;
-    if (todayAppointmentsCount == 0) todayAppointmentsCount = branchAppts.length;
     todayClientsCount = visibleCustomers.length;
     staffCompletedCount = completedCount;
     todayProfit = (revToday - branchTotalExpenses).clamp(0.0, double.infinity);
   }
 
-  void setActiveBranch(SalonBranch branch) {
+  void setActiveBranch(SalonBranch? branch) {
     if (!canSwitchBranch) {
       debugPrint("Branch switch blocked: Receptionists are locked to their assigned branch.");
       return;
     }
     activeBranch = branch;
-    if (branch.chairs > 0) {
-      salonChairs = branch.chairs;
-      _rebuildSeats(branch.chairs);
-    }
-    final locParts = [branch.address, branch.city].where((s) => s.trim().isNotEmpty).toList();
-    if (locParts.isNotEmpty) {
-      salonLocation = locParts.join(", ");
-    }
-    if (branch.phone.trim().isNotEmpty) {
-      salonPhone = branch.phone.trim();
-    }
+    posCart.clear();
+    posSelectedCustomer = null;
+    activeBillingClient = null;
+    discountAmount = 0.0;
+    _syncActiveBranchSnapshot();
+    _rebuildSeats(salonChairs);
     _applyBranchPricingToCatalog();
     recalculateBranchMetrics();
     notifyListeners();
@@ -1426,22 +2216,25 @@ class RuvexiAppState extends ChangeNotifier {
   Future<Map<String, dynamic>> inviteReceptionist({
     required String email,
     String? branchId,
+    String role = 'SALON_RECEPTIONIST',
   }) async {
     return await api.createReceptionistInvitation(
       email: email,
       branchId: branchId,
+      role: role,
     );
   }
 
-  int get inSalonActiveCount => inSalonClients.where((c) => c.status == "In Salon").length;
-  int get waitingClientsCount => inSalonClients.where((c) => c.status == "Waiting").length;
+  int get inSalonActiveCount => branchInSalonClients.where((c) => c.status == "In Salon").length;
+  int get waitingClientsCount => branchInSalonClients.where((c) => c.status == "Waiting").length;
   int get seatsInUseCount => seats.where((s) => s.isInUse).length;
   int get seatsAvailableCount => seats.where((s) => !s.isInUse).length;
 
   int get totalInventoryItemsCount => inventory.fold(0, (sum, i) => sum + i.stock);
-  int get lowStockInventoryCount => inventory.where((i) => i.isLowStock).length;
+  List<InventoryItem> get lowStockInventoryItems => inventory.where((i) => i.isLowStock).toList();
+  int get lowStockInventoryCount => lowStockInventoryItems.length;
 
-  double get totalExpenses => expenses.fold(0, (sum, e) => sum + e.amount);
+  double get totalExpenses => branchTotalExpenses;
 
   double get cartSubtotal => posCart.fold(0.0, (sum, item) => sum + (item.price * item.quantity));
   double get cartTax => 0.0; // Tax removed - owner sets prices and custom discounts directly
@@ -1461,39 +2254,77 @@ class RuvexiAppState extends ChangeNotifier {
   void updateCartQuantity(String serviceId, int delta) {
     final idx = posCart.indexWhere((c) => c.id == serviceId || c.service.id == serviceId);
     if (idx >= 0) {
-      final newQty = posCart[idx].quantity + delta;
-      if (newQty <= 0) {
-        posCart.removeAt(idx);
-      } else {
-        posCart[idx].quantity = newQty;
-      }
-      notifyListeners();
+      updateCartItemQuantityAt(idx, delta);
     }
   }
 
-  void addServiceToCart(ServiceItem service, {String? staffName}) {
-    final idx = posCart.indexWhere((c) => !c.isProduct && c.id == service.id);
+  void updateCartItemQuantityAt(int index, int delta) {
+    if (index < 0 || index >= posCart.length) return;
+    final newQty = posCart[index].quantity + delta;
+    if (newQty <= 0) {
+      posCart.removeAt(index);
+    } else {
+      posCart[index].quantity = newQty;
+    }
+    notifyListeners();
+  }
+
+  void updateCartItemStylist(int index, {required String staffId, required String staffName}) {
+    if (index < 0 || index >= posCart.length) return;
+    if (isSalonStaff && linkedStaffProfile != null) {
+      posCart[index].staffId = linkedStaffProfile!.id;
+      posCart[index].staffName = linkedStaffProfile!.name;
+      notifyListeners();
+      return;
+    }
+    posCart[index].staffId = staffId;
+    posCart[index].staffName = staffName;
+    notifyListeners();
+  }
+
+  void addServiceToCart(ServiceItem service, {String? staffId, String? staffName}) {
+    final selfLocked = isSalonStaff ? linkedStaffProfile : null;
+    final matchedSt = selfLocked ?? _resolveStaffMember(staffId, staffName);
+    final effStaffId = matchedSt?.id ?? (staffId ?? '').trim();
+    final effStaffName = matchedSt?.name ?? (staffName ?? '').trim();
+
+    final idx = posCart.indexWhere((c) =>
+        !c.isProduct &&
+        c.id == service.id &&
+        (c.staffId ?? '').trim() == effStaffId &&
+        (c.staffName ?? '').trim().toLowerCase() == effStaffName.toLowerCase());
     if (idx >= 0) {
       posCart[idx].quantity += 1;
     } else {
       posCart.add(CartItem(
         service: service,
         type: 'service',
-        staffName: staffName,
+        staffId: effStaffId.isNotEmpty ? effStaffId : null,
+        staffName: effStaffName.isNotEmpty ? effStaffName : null,
       ));
     }
     notifyListeners();
   }
 
-  void addProductToCart(InventoryItem product, {String? staffName}) {
-    final idx = posCart.indexWhere((c) => c.isProduct && c.id == product.id);
+  void addProductToCart(InventoryItem product, {String? staffId, String? staffName}) {
+    final selfLocked = isSalonStaff ? linkedStaffProfile : null;
+    final matchedSt = selfLocked ?? _resolveStaffMember(staffId, staffName);
+    final effStaffId = matchedSt?.id ?? (staffId ?? '').trim();
+    final effStaffName = matchedSt?.name ?? (staffName ?? '').trim();
+
+    final idx = posCart.indexWhere((c) =>
+        c.isProduct &&
+        c.id == product.id &&
+        (c.staffId ?? '').trim() == effStaffId &&
+        (c.staffName ?? '').trim().toLowerCase() == effStaffName.toLowerCase());
     if (idx >= 0) {
       posCart[idx].quantity += 1;
     } else {
       posCart.add(CartItem(
         product: product,
         type: 'product',
-        staffName: staffName,
+        staffId: effStaffId.isNotEmpty ? effStaffId : null,
+        staffName: effStaffName.isNotEmpty ? effStaffName : null,
       ));
     }
     notifyListeners();
@@ -1509,14 +2340,64 @@ class RuvexiAppState extends ChangeNotifier {
         'retailPrice': item.price,
         'sellingPrice': item.price,
         'currentStock': item.stock,
+        'baselineStock': item.baselineStock,
+        'minThreshold': item.minAlert,
         'brand': item.sizeVolume,
         'unit': item.unit,
+        if (activeBranch?.id != null && activeBranch!.id.isNotEmpty) 'branchId': activeBranch!.id,
       });
-      inventory[0] = InventoryItem.fromJson(created);
+      final idx = inventory.indexOf(item);
+      if (idx >= 0) inventory[idx] = InventoryItem.fromJson(created);
       notifyListeners();
     } catch (e) {
       debugPrint('Error creating product: ');
     }
+  }
+
+  Future<void> adjustInventoryStock(String itemId, int newStock) async {
+    final idx = inventory.indexWhere((i) => i.id == itemId);
+    if (idx < 0) return;
+    final prevStock = inventory[idx].stock;
+    final clamped = newStock < 0 ? 0 : newStock;
+    final delta = clamped - prevStock;
+    if (delta == 0) return;
+
+    if (clamped > inventory[idx].baselineStock) {
+      inventory[idx].baselineStock = clamped;
+    }
+    inventory[idx].stock = clamped;
+    notifyListeners();
+    try {
+      final updated = await api.adjustInventoryStock(
+        itemId,
+        delta,
+        reason: delta > 0 ? 'manual_restock' : 'manual_adjustment',
+      );
+      final apiStock = (updated['currentStock'] is num)
+          ? (updated['currentStock'] as num).toInt()
+          : int.tryParse('${updated['currentStock']}') ?? clamped;
+      final rawApiBase = updated['baselineStock'];
+      final apiBase = (rawApiBase is num)
+          ? rawApiBase.toInt()
+          : int.tryParse('${rawApiBase ?? ''}');
+      inventory[idx].stock = apiStock;
+      if (apiBase != null && apiBase > 0) {
+        inventory[idx].baselineStock = apiBase;
+      } else if (apiStock > inventory[idx].baselineStock) {
+        inventory[idx].baselineStock = apiStock;
+      }
+      notifyListeners();
+    } catch (e) {
+      inventory[idx].stock = prevStock;
+      lastSyncError = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  void addPackage(PackageItem pkg) {
+    packages.insert(0, pkg);
+    notifyListeners();
   }
 
   void clearCart() {
@@ -1536,26 +2417,34 @@ class RuvexiAppState extends ChangeNotifier {
     String? invoiceNumber,
     String? staffName,
     Map<String, double>? splitBreakdown,
+    int loyaltyPointsRedeemed = 0,
+    bool applyMembershipDiscount = true,
   }) async {
     final total = amount ?? cartTotalPayable;
     final effectiveCustomerName = posSelectedCustomer?.name ??
         (activeBillingClient?.customerName.isNotEmpty == true ? activeBillingClient!.customerName : 'Walk-in Guest');
     final effectiveCustomerPhone = posSelectedCustomer?.phone ??
         (activeBillingClient?.phone ?? '');
+    final effectiveApptId = activeBillingAppointmentId ?? activeBillingClient?.backendAppointmentId;
     final itemsPayload = posCart.isNotEmpty
-        ? posCart
-            .map((c) => {
-                  'id': c.id,
-                  'serviceId': c.isProduct ? null : c.id,
-                  'productId': c.isProduct ? c.id : null,
-                  'name': c.name,
-                  'price': c.price,
-                  'quantity': c.quantity,
-                  'type': c.type,
-                  'category': c.category,
-                  'staffName': c.staffName ?? staffName ?? '',
-                })
-            .toList()
+        ? posCart.map((c) {
+            final resolvedSvc = !c.isProduct ? _resolveCatalogService(c.id, c.name) : null;
+            final resolvedProd = c.isProduct ? _resolveInventoryProduct(c.id, c.name) : null;
+            final resolvedId = resolvedSvc?.id ?? resolvedProd?.id;
+            final resolvedSt = _resolveStaffMember(c.staffId, c.staffName ?? staffName);
+            return <String, dynamic>{
+              if (resolvedId != null && resolvedId.isNotEmpty) 'id': resolvedId,
+              if (resolvedSvc != null) 'serviceId': resolvedSvc.id,
+              if (resolvedProd != null) 'productId': resolvedProd.id,
+              'name': c.name,
+              'price': c.price,
+              'quantity': c.quantity,
+              'type': c.type,
+              'category': c.category,
+              if (resolvedSt != null) 'staffId': resolvedSt.id else if ((c.staffId ?? '').isNotEmpty) 'staffId': c.staffId,
+              'staffName': resolvedSt?.name ?? c.staffName ?? staffName ?? '',
+            };
+          }).toList()
         : [
             {'name': 'Salon Service', 'price': total, 'quantity': 1, 'type': 'service', 'staffName': staffName ?? ''}
           ];
@@ -1565,10 +2454,12 @@ class RuvexiAppState extends ChangeNotifier {
         : 'RVX-${salonSlug.isNotEmpty ? salonSlug.toUpperCase() : "POS"}-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 1000000}';
 
     Map<String, dynamic>? res;
+    final effectiveUpi = (activeBranch?.upiId.isNotEmpty == true) ? activeBranch!.upiId : salonUpiId;
     try {
       res = await api.createInvoice({
         'invoiceNumber': invNum,
-        if (salonUpiId.isNotEmpty) 'upiId': salonUpiId,
+        if (effectiveUpi.isNotEmpty) 'upiId': effectiveUpi,
+        if (effectiveApptId != null && effectiveApptId.isNotEmpty) 'appointmentId': effectiveApptId,
         if (posSelectedCustomer != null && !posSelectedCustomer!.id.startsWith('tmp_'))
           'customerId': posSelectedCustomer!.id,
         'customerName': effectiveCustomerName,
@@ -1581,12 +2472,16 @@ class RuvexiAppState extends ChangeNotifier {
         'items': itemsPayload,
         'subtotal': posCart.isNotEmpty ? cartSubtotal : total,
         'discountAmount': discountAmount,
+        'applyMembershipDiscount': applyMembershipDiscount && discountAmount == 0,
+        if (loyaltyPointsRedeemed > 0) 'loyaltyPointsRedeemed': loyaltyPointsRedeemed,
         'taxPercent': 0.0,
         'paymentMethod': method,
         if (splitBreakdown != null && splitBreakdown.isNotEmpty) 'splitBreakdown': splitBreakdown,
         'status': 'paid',
         'branchId': activeBranch?.id ?? '',
       });
+    } on RuvexiApiException {
+      rethrow;
     } catch (e) {
       debugPrint("createInvoice remote sync notice: $e");
     }
@@ -1594,6 +2489,7 @@ class RuvexiAppState extends ChangeNotifier {
     final invRecord = <String, dynamic>{
       'invoiceNumber': invNum,
       'branchId': activeBranch?.id ?? '',
+      if (effectiveApptId != null && effectiveApptId.isNotEmpty) 'appointmentId': effectiveApptId,
       'customerName': effectiveCustomerName,
       'customerPhone': effectiveCustomerPhone,
       if (staffName != null && staffName.isNotEmpty) 'staffName': staffName,
@@ -1615,43 +2511,89 @@ class RuvexiAppState extends ChangeNotifier {
     invoices.removeWhere((i) => i['invoiceNumber'] == invNum);
     invoices.insert(0, invRecord);
 
-    // Credit individual staff daily work done immediately in local state
-    final Map<String, double> localRevCredits = {};
-    final Map<String, int> localSvcCredits = {};
+    // Credit individual staff daily work done immediately in local state (matching staffId or staffName)
+    final double baseSub = posCart.isNotEmpty ? cartSubtotal : total;
+    final double netScale = (baseSub > 0 && total >= 0) ? (total / baseSub) : 1.0;
+    final Map<String, double> localRevCreditsById = {};
+    final Map<String, int> localSvcCreditsById = {};
     for (final itm in itemsPayload) {
-      final sName = (itm['staffName'] ?? '').toString().trim().toLowerCase();
-      if (sName.isEmpty) continue;
+      final matchedSt = _resolveStaffMember(
+        itm['staffId']?.toString(),
+        (itm['staffName'] ?? '').toString(),
+      );
+      if (matchedSt == null) continue;
       final qty = (itm['quantity'] is num) ? (itm['quantity'] as num).toInt() : 1;
       final price = (itm['price'] is num) ? (itm['price'] as num).toDouble() : 0.0;
-      localRevCredits[sName] = (localRevCredits[sName] ?? 0.0) + (price * qty);
+      localRevCreditsById[matchedSt.id] =
+          (localRevCreditsById[matchedSt.id] ?? 0.0) + (price * qty * netScale);
       if (itm['type'] != 'product') {
-        localSvcCredits[sName] = (localSvcCredits[sName] ?? 0) + qty;
+        localSvcCreditsById[matchedSt.id] = (localSvcCreditsById[matchedSt.id] ?? 0) + qty;
       }
     }
-    if (localRevCredits.isEmpty && staffName != null && staffName.trim().isNotEmpty) {
-      final key = staffName.trim().toLowerCase();
-      localRevCredits[key] = total;
-      localSvcCredits[key] = 1;
+    if (localRevCreditsById.isEmpty && staffName != null && staffName.trim().isNotEmpty) {
+      final matchedSt = _resolveStaffMember(null, staffName);
+      if (matchedSt != null) {
+        localRevCreditsById[matchedSt.id] = total;
+        localSvcCreditsById[matchedSt.id] = 1;
+      }
     }
     for (final st in staff) {
-      final key = st.name.trim().toLowerCase();
-      if (localRevCredits.containsKey(key)) {
-        st.serviceRevenue += localRevCredits[key]!;
-        final addSvc = localSvcCredits[key] ?? 0;
+      if (localRevCreditsById.containsKey(st.id)) {
+        st.serviceRevenue += localRevCreditsById[st.id]!;
+        final addSvc = localSvcCreditsById[st.id] ?? 0;
         st.servicesCount += addSvc;
         st.assignedServicesCount += addSvc;
       }
     }
+
+    if (posCart.isNotEmpty) {
+      for (final c in posCart) {
+        if (!c.isProduct) continue;
+        final resolvedProd = _resolveInventoryProduct(c.id, c.name);
+        if (resolvedProd != null) {
+          resolvedProd.stock = (resolvedProd.stock - c.quantity).clamp(0, 999999);
+        }
+      }
+    }
+
+      if (res?['customer'] is Map) {
+        _upsertLocalCustomer(
+          Customer.fromJson(Map<String, dynamic>.from(res!['customer'] as Map)),
+          preferCandidateValues: true,
+        );
+      } else if (!isPlaceholderCustomerName(effectiveCustomerName) &&
+          phoneMatchKey(effectiveCustomerPhone).isNotEmpty) {
+        final walkInCand = Customer(
+          id: 'cst_${DateTime.now().millisecondsSinceEpoch}',
+          name: effectiveCustomerName.trim(),
+          phone: effectiveCustomerPhone.trim(),
+          email: '',
+          visitsCount: 1,
+          totalSpent: total,
+          loyaltyPoints: 50 + (total * 0.05).round(),
+          branchId: activeBranch?.id ?? '',
+          preferredStaff: staffName ?? '',
+        );
+        if (!_isStaffOrTeamCustomer(walkInCand)) {
+          _upsertLocalCustomer(walkInCand, preferCandidateValues: false);
+        }
+      }
 
     recalculateBranchMetrics();
 
     // Reset customer selection & billing session cleanly
     posSelectedCustomer = null;
     discountAmount = 0.0;
+    if (effectiveApptId != null && effectiveApptId.isNotEmpty) {
+      updateAppointmentStatus(effectiveApptId, 'Completed').catchError((_) {});
+    }
     if (activeBillingClient != null) {
       final client = activeBillingClient!;
       client.status = "Completed";
-      if (!client.id.startsWith('ins_')) {
+      for (final vs in client.visitServices) {
+        vs.status = "done";
+      }
+      if (!client.id.startsWith('ins_') && client.id != effectiveApptId) {
         updateAppointmentStatus(client.id, 'Completed').catchError((_) {});
       }
       final seatIdx = seats.indexWhere((s) => s.id == client.seatId);
@@ -1662,6 +2604,7 @@ class RuvexiAppState extends ChangeNotifier {
       }
       activeBillingClient = null;
     }
+    activeBillingAppointmentId = null;
 
     clearCart();
     notifyListeners();
@@ -1676,29 +2619,148 @@ class RuvexiAppState extends ChangeNotifier {
     final effectiveBranchId = appt.branchId.isNotEmpty
         ? appt.branchId
         : (activeBranch?.id ?? 'Flagship');
-    appointments.insert(0, appt);
+    final isBlock = appt.status.toLowerCase().contains('block');
+    final existingCust = !isBlock ? findCustomerByPhone(appt.customerPhone) : null;
+    String? tempCustId;
+    if (!isBlock &&
+        existingCust == null &&
+        !isPlaceholderCustomerName(appt.customerName) &&
+        phoneMatchKey(appt.customerPhone).isNotEmpty) {
+      final candidate = Customer(
+        id: 'cst_${DateTime.now().millisecondsSinceEpoch}',
+        name: appt.customerName.trim(),
+        phone: appt.customerPhone.trim(),
+        email: '',
+        visitsCount: 0,
+        totalSpent: 0,
+        loyaltyPoints: 50,
+        tag: 'Appointment',
+        branchId: effectiveBranchId,
+        preferredStaff: appt.staffName,
+      );
+      if (!_isStaffOrTeamCustomer(candidate)) {
+        final inserted = _upsertLocalCustomer(candidate);
+        if (inserted.id == candidate.id) tempCustId = candidate.id;
+      }
+    }
+    final resolvedCustomerId = (appt.customerId.isNotEmpty &&
+            !appt.customerId.startsWith('tmp_') &&
+            appt.customerId != 'cst_walkin')
+        ? appt.customerId
+        : (existingCust?.id ?? '');
+
+    final apptToSave = Appointment(
+      id: appt.id,
+      customerId: resolvedCustomerId,
+      customerName: appt.customerName,
+      customerPhone: appt.customerPhone,
+      serviceId: appt.serviceId,
+      serviceName: appt.serviceName,
+      staffId: appt.staffId,
+      staffName: appt.staffName,
+      time: appt.time,
+      durationMinutes: appt.durationMinutes,
+      price: appt.price,
+      status: appt.status,
+      notes: appt.notes,
+      branchId: effectiveBranchId,
+      visitServices: appt.visitServices,
+    );
+    appointments.insert(0, apptToSave);
     notifyListeners();
     try {
       final created = await api.createAppointment({
-        'customerName': appt.customerName,
-        'customerPhone': appt.customerPhone,
-        'serviceName': appt.serviceName,
-        'staffName': appt.staffName,
-        'date': DateFormat('yyyy-MM-dd').format(appt.time),
-        'startTime': DateFormat('HH:mm').format(appt.time),
-        'durationMinutes': appt.durationMinutes,
-        'price': appt.price,
-        'status': appt.status.toLowerCase().replaceAll(' ', '_'),
-        'notes': appt.notes,
+        if (apptToSave.customerId.isNotEmpty) 'customerId': apptToSave.customerId,
+        'customerName': apptToSave.customerName,
+        'customerPhone': apptToSave.customerPhone,
+        if (apptToSave.serviceId.isNotEmpty) 'serviceId': apptToSave.serviceId,
+        'serviceName': apptToSave.serviceName,
+        if (apptToSave.staffId.isNotEmpty) 'staffId': apptToSave.staffId,
+        'staffName': apptToSave.staffName,
+        'date': DateFormat('yyyy-MM-dd').format(apptToSave.time),
+        'startTime': DateFormat('HH:mm').format(apptToSave.time),
+        'durationMinutes': apptToSave.durationMinutes,
+        'price': apptToSave.price,
+        'status': apptToSave.status.toLowerCase().replaceAll(' ', '_'),
+        'notes': apptToSave.notes,
         'source': 'mobile_app',
-        'allowDoubleBooking': true,
         'branchId': effectiveBranchId,
       });
-      appointments[0] = Appointment.fromJson(created);
+      if (created['customer'] is Map) {
+        _upsertLocalCustomer(
+          Customer.fromJson(Map<String, dynamic>.from(created['customer'] as Map)),
+          replaceId: tempCustId,
+          preferCandidateValues: true,
+        );
+      }
+      final idx = appointments.indexOf(apptToSave);
+      if (idx >= 0) appointments[idx] = Appointment.fromJson(created);
       recalculateBranchMetrics();
       notifyListeners();
     } catch (e) {
-      appointments.remove(appt);
+      appointments.remove(apptToSave);
+      if (tempCustId != null) {
+        customers.removeWhere((c) => c.id == tempCustId);
+      }
+      lastSyncError = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  void recordPublicAppointment(Appointment appt, {Map<String, dynamic>? customerJson}) {
+    if (customerJson != null) {
+      _upsertLocalCustomer(Customer.fromJson(customerJson), preferCandidateValues: true);
+    } else if (!isPlaceholderCustomerName(appt.customerName) &&
+        phoneMatchKey(appt.customerPhone).isNotEmpty) {
+      final candidate = Customer(
+        id: appt.customerId.isNotEmpty ? appt.customerId : 'cst_${DateTime.now().millisecondsSinceEpoch}',
+        name: appt.customerName.trim(),
+        phone: appt.customerPhone.trim(),
+        email: '',
+        visitsCount: 0,
+        totalSpent: 0,
+        loyaltyPoints: 50,
+        tag: 'Online Booking',
+        branchId: appt.branchId.isNotEmpty ? appt.branchId : (activeBranch?.id ?? ''),
+        preferredStaff: appt.staffName,
+      );
+      if (!_isStaffOrTeamCustomer(candidate)) {
+        _upsertLocalCustomer(candidate, preferCandidateValues: false);
+      }
+    }
+    appointments.removeWhere((a) => a.id == appt.id);
+    appointments.insert(0, appt);
+    recalculateBranchMetrics();
+    notifyListeners();
+  }
+
+  Future<Appointment> updateAppointmentDetails(Appointment updated) async {
+    final idx = appointments.indexWhere((a) => a.id == updated.id);
+    final previous = idx >= 0 ? appointments[idx] : null;
+    if (idx >= 0) {
+      appointments[idx] = updated;
+      notifyListeners();
+    }
+    try {
+      final res = await api.updateAppointment(updated.id, {
+        'date': DateFormat('yyyy-MM-dd').format(updated.time),
+        'startTime': DateFormat('HH:mm').format(updated.time),
+        'durationMinutes': updated.durationMinutes,
+        'staffName': updated.staffName,
+        'status': updated.status.toLowerCase().replaceAll(' ', '_'),
+        'notes': updated.notes,
+        if (updated.branchId.isNotEmpty) 'branchId': updated.branchId,
+      });
+      final saved = Appointment.fromJson(res);
+      if (idx >= 0) appointments[idx] = saved;
+      recalculateBranchMetrics();
+      notifyListeners();
+      return saved;
+    } catch (e) {
+      if (idx >= 0 && previous != null) {
+        appointments[idx] = previous;
+      }
       lastSyncError = e.toString();
       notifyListeners();
       rethrow;
@@ -1723,12 +2785,16 @@ class RuvexiAppState extends ChangeNotifier {
     }
   }
 
-  Future<void> addCustomer(Customer customer) async {
+  Future<Customer> addCustomer(Customer customer) async {
     final effectiveBranchId = customer.branchId.isNotEmpty
         ? customer.branchId
         : (activeBranch?.id ?? '');
     final customerToSave = customer.copyWith(branchId: effectiveBranchId);
-    customers.insert(0, customerToSave);
+    final existing = findCustomerByPhone(customerToSave.phone);
+    final resolvedLocal = _upsertLocalCustomer(
+      customerToSave,
+      preferCandidateValues: false,
+    );
     notifyListeners();
     try {
       final created = await api.createCustomer({
@@ -1743,16 +2809,54 @@ class RuvexiAppState extends ChangeNotifier {
         'branchId': effectiveBranchId,
         'merge': true,
       });
-      final idx = customers.indexWhere((c) => c.id == customerToSave.id);
-      if (idx >= 0) {
-        customers[idx] = Customer.fromJson(created);
-      }
+      final saved = _upsertLocalCustomer(
+        Customer.fromJson(created),
+        replaceId: existing?.id ?? resolvedLocal.id,
+        preferCandidateValues: true,
+      );
       recalculateBranchMetrics();
       notifyListeners();
+      return saved;
     } catch (e) {
       lastSyncError = e.toString();
       notifyListeners();
+      return resolvedLocal;
     }
+  }
+
+  Future<Customer?> ensureCustomerInCrm({
+    required String name,
+    required String phone,
+    String gender = 'Female',
+    String dateOfBirth = '',
+    String preferredStaff = '',
+    String tag = 'Client',
+  }) async {
+    final cleanName = name.trim();
+    final cleanPhone = phone.trim();
+    final existing = findCustomerByPhone(cleanPhone);
+    if (existing != null) {
+      return existing;
+    }
+    if (isPlaceholderCustomerName(cleanName) || phoneMatchKey(cleanPhone).isEmpty) {
+      return null;
+    }
+    final cand = Customer(
+      id: 'cst_${DateTime.now().millisecondsSinceEpoch}',
+      name: cleanName,
+      phone: cleanPhone,
+      email: '',
+      gender: gender,
+      dateOfBirth: dateOfBirth,
+      visitsCount: 0,
+      totalSpent: 0.0,
+      loyaltyPoints: 50,
+      tag: tag,
+      branchId: activeBranch?.id ?? '',
+      preferredStaff: preferredStaff,
+    );
+    if (_isStaffOrTeamCustomer(cand)) return null;
+    return await addCustomer(cand);
   }
 
   Future<Map<String, dynamic>> importCustomers(
@@ -1760,7 +2864,11 @@ class RuvexiAppState extends ChangeNotifier {
     String duplicateStrategy = 'merge',
   }) async {
     try {
-      final res = await api.importCustomers(customersList, duplicateStrategy: duplicateStrategy);
+      final res = await api.importCustomers(
+        customersList,
+        duplicateStrategy: duplicateStrategy,
+        branchId: activeBranch?.id,
+      );
       await syncWorkspace();
       return res;
     } catch (e) {
@@ -1774,18 +2882,7 @@ class RuvexiAppState extends ChangeNotifier {
     final idx = customers.indexWhere((c) => c.id == customerId);
     if (idx >= 0) {
       final old = customers[idx];
-      customers[idx] = Customer(
-        id: old.id,
-        name: old.name,
-        phone: old.phone,
-        email: old.email,
-        tag: old.tag,
-        visitsCount: old.visitsCount,
-        totalSpent: old.totalSpent,
-        membership: old.membership,
-        formulaNotes: formulaNotes,
-        loyaltyPoints: old.loyaltyPoints,
-      );
+      customers[idx] = old.copyWith(formulaNotes: formulaNotes);
       notifyListeners();
       try {
         await api.updateCustomer(customerId, {'formulaNotes': formulaNotes});
@@ -1821,7 +2918,7 @@ class RuvexiAppState extends ChangeNotifier {
     }
   }
 
-  Future<void> addStaff(StaffMember staffMember) async {
+  Future<bool> addStaff(StaffMember staffMember) async {
     staff.add(staffMember);
     notifyListeners();
     try {
@@ -1829,58 +2926,97 @@ class RuvexiAppState extends ChangeNotifier {
         'name': staffMember.name,
         'role': staffMember.role,
         'phone': staffMember.phone,
+        'email': staffMember.email,
         'commissionRate': staffMember.commissionRate * 100.0,
+        if (staffMember.systemRole.isNotEmpty) 'systemRole': staffMember.systemRole,
+        if (staffMember.salaryType.isNotEmpty) 'salaryType': staffMember.salaryType,
+        if (staffMember.baseSalary > 0) 'baseSalary': staffMember.baseSalary,
+        if (staffMember.payCycle.isNotEmpty) 'payCycle': staffMember.payCycle,
+        if (staffMember.payoutUpi.isNotEmpty) 'payoutUpi': staffMember.payoutUpi,
         if (staffMember.branchId.isNotEmpty) 'branchId': staffMember.branchId
         else if (activeBranch?.id != null && activeBranch!.id.isNotEmpty) 'branchId': activeBranch!.id,
       });
+      final createdId = (created['id'] ?? '').toString();
+      if (createdId.isNotEmpty) {
+        _staffIdAliases[staffMember.id] = createdId;
+      }
       final idx = staff.indexOf(staffMember);
       if (idx >= 0) staff[idx] = StaffMember.fromJson(created);
       notifyListeners();
+      return true;
     } catch (e) {
       staff.remove(staffMember);
       lastSyncError = e.toString();
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> updateStaff(
+  Future<StaffMember> updateStaff(
     String staffId, {
     String? name,
     String? role,
     String? phone,
+    String? email,
+    double? commissionRate,
     String? branchId,
+    String? systemRole,
+    String? salaryType,
+    double? baseSalary,
+    String? payCycle,
+    String? payoutUpi,
   }) async {
-    final idx = staff.indexWhere((s) => s.id == staffId);
-    if (idx < 0) return;
+    final resolvedId = resolveStaffId(staffId);
+    final idx = staff.indexWhere((s) => s.id == staffId || s.id == resolvedId);
+    if (idx < 0) {
+      throw Exception('Staff member not found');
+    }
     final old = staff[idx];
-    staff[idx] = StaffMember(
+    final targetBranchId = (branchId != null && branchId.isNotEmpty) ? branchId : old.branchId;
+    final optimistic = StaffMember(
       id: old.id,
       name: name ?? old.name,
       role: role ?? old.role,
       phone: phone ?? old.phone,
-      branchId: branchId ?? old.branchId,
+      email: email ?? old.email,
+      branchId: targetBranchId,
       isActive: old.isActive,
       isClockedIn: old.isClockedIn,
       checkInTime: old.checkInTime,
       servicesCount: old.servicesCount,
       serviceRevenue: old.serviceRevenue,
-      commissionRate: old.commissionRate,
+      commissionRate: commissionRate ?? old.commissionRate,
       rating: old.rating,
       assignedServicesCount: old.assignedServicesCount,
+      systemRole: systemRole ?? old.systemRole,
+      salaryType: salaryType ?? old.salaryType,
+      baseSalary: baseSalary ?? old.baseSalary,
+      payCycle: payCycle ?? old.payCycle,
+      payoutUpi: payoutUpi ?? old.payoutUpi,
     );
+    staff[idx] = optimistic;
     notifyListeners();
     try {
-      final updated = await api.updateStaff(staffId, {
+      final updated = await api.updateStaff(old.id, {
         if (name != null) 'name': name,
         if (role != null) 'role': role,
         if (phone != null) 'phone': phone,
-        if (branchId != null) 'branchId': branchId,
+        if (email != null) 'email': email,
+        if (commissionRate != null) 'commissionRate': commissionRate * 100.0,
+        if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+        if (systemRole != null && systemRole.isNotEmpty) 'systemRole': systemRole,
+        if (salaryType != null && salaryType.isNotEmpty) 'salaryType': salaryType,
+        if (baseSalary != null) 'baseSalary': baseSalary,
+        if (payCycle != null && payCycle.isNotEmpty) 'payCycle': payCycle,
+        if (payoutUpi != null) 'payoutUpi': payoutUpi,
       });
-      final curIdx = staff.indexWhere((s) => s.id == staffId);
-      if (curIdx >= 0) staff[curIdx] = StaffMember.fromJson(updated);
+      final savedMember = StaffMember.fromJson(updated);
+      final curIdx = staff.indexWhere((s) => s.id == staffId || s.id == old.id || s.id == savedMember.id);
+      if (curIdx >= 0) staff[curIdx] = savedMember;
       notifyListeners();
+      return savedMember;
     } catch (e) {
-      final revertIdx = staff.indexWhere((s) => s.id == staffId);
+      final revertIdx = staff.indexWhere((s) => s.id == staffId || s.id == old.id);
       if (revertIdx >= 0) staff[revertIdx] = old;
       lastSyncError = e.toString();
       notifyListeners();
@@ -1889,12 +3025,13 @@ class RuvexiAppState extends ChangeNotifier {
   }
 
   Future<void> deleteStaff(String staffId) async {
-    final idx = staff.indexWhere((s) => s.id == staffId);
+    final resolvedId = resolveStaffId(staffId);
+    final idx = staff.indexWhere((s) => s.id == staffId || s.id == resolvedId);
     if (idx < 0) return;
     final removed = staff.removeAt(idx);
     notifyListeners();
     try {
-      await api.deleteStaff(staffId);
+      await api.deleteStaff(removed.id);
     } catch (e) {
       staff.insert(idx.clamp(0, staff.length), removed);
       lastSyncError = e.toString();
@@ -1903,16 +3040,23 @@ class RuvexiAppState extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleStaffClockIn(String id) async {
-    final idx = staff.indexWhere((s) => s.id == id);
-    if (idx >= 0) {
-      staff[idx].isClockedIn = !staff[idx].isClockedIn;
+  Future<StaffMember?> toggleStaffClockIn(String id) async {
+    final resolvedId = resolveStaffId(id);
+    final idx = staff.indexWhere((s) => s.id == id || s.id == resolvedId);
+    if (idx < 0) return null;
+    final prevClockedIn = staff[idx].isClockedIn;
+    staff[idx].isClockedIn = !prevClockedIn;
+    notifyListeners();
+    try {
+      final updated = await api.toggleStaffClock(staff[idx].id);
+      staff[idx] = StaffMember.fromJson(updated);
       notifyListeners();
-      try {
-        final updated = await api.toggleStaffClock(id);
-        staff[idx] = StaffMember.fromJson(updated);
-        notifyListeners();
-      } catch (_) {}
+      return staff[idx];
+    } catch (e) {
+      staff[idx].isClockedIn = prevClockedIn;
+      lastSyncError = e.toString();
+      notifyListeners();
+      return null;
     }
   }
 
@@ -2010,11 +3154,16 @@ class RuvexiAppState extends ChangeNotifier {
         'name': item.name,
         'category': item.category,
         'currentStock': item.stock,
+        'baselineStock': item.baselineStock,
         'minThreshold': item.minAlert,
+        'sellingPrice': item.price,
+        'retailPrice': item.price,
         'unit': item.unit,
         'brand': item.sizeVolume,
+        if (activeBranch?.id != null && activeBranch!.id.isNotEmpty) 'branchId': activeBranch!.id,
       });
-      inventory[0] = InventoryItem.fromJson(created);
+      final idx = inventory.indexOf(item);
+      if (idx >= 0) inventory[idx] = InventoryItem.fromJson(created);
       notifyListeners();
     } catch (e) {
       inventory.remove(item);
@@ -2024,20 +3173,36 @@ class RuvexiAppState extends ChangeNotifier {
   }
 
   Future<void> addExpense(ExpenseItem item) async {
-    expenses.insert(0, item);
+    final effectiveBranchId = item.branchId.isNotEmpty
+        ? item.branchId
+        : (activeBranch?.id ?? '');
+    final expenseToSave = ExpenseItem(
+      id: item.id,
+      category: item.category,
+      amount: item.amount,
+      date: item.date,
+      note: item.note,
+      branchId: effectiveBranchId,
+    );
+    expenses.insert(0, expenseToSave);
+    recalculateBranchMetrics();
     notifyListeners();
     try {
       final created = await api.createExpense({
-        'title': item.note.isNotEmpty ? item.note : item.category,
-        'category': item.category,
-        'amount': item.amount,
-        'date': DateFormat('yyyy-MM-dd').format(item.date),
-        'notes': item.note,
+        'title': expenseToSave.note.isNotEmpty ? expenseToSave.note : expenseToSave.category,
+        'category': expenseToSave.category,
+        'amount': expenseToSave.amount,
+        'date': DateFormat('yyyy-MM-dd').format(expenseToSave.date),
+        'notes': expenseToSave.note,
+        if (effectiveBranchId.isNotEmpty) 'branchId': effectiveBranchId,
       });
-      expenses[0] = ExpenseItem.fromJson(created);
+      final idx = expenses.indexOf(expenseToSave);
+      if (idx >= 0) expenses[idx] = ExpenseItem.fromJson(created);
+      recalculateBranchMetrics();
       notifyListeners();
     } catch (e) {
-      expenses.remove(item);
+      expenses.remove(expenseToSave);
+      recalculateBranchMetrics();
       lastSyncError = e.toString();
       notifyListeners();
     }
@@ -2066,37 +3231,45 @@ class RuvexiAppState extends ChangeNotifier {
     String gender = "Female",
     String dateOfBirth = "",
   }) async {
-    if (customerName.isNotEmpty && customerName.toLowerCase() != "walk-in guest") {
-      final exists = customers.any((c) => (phone.isNotEmpty && c.phone == phone) || c.name.toLowerCase() == customerName.toLowerCase());
-      if (!exists) {
-        await addCustomer(Customer(
-          id: "cst_${DateTime.now().millisecondsSinceEpoch}",
+    if (!isPlaceholderCustomerName(customerName) && phoneMatchKey(phone).isNotEmpty) {
+      final existingByPhone = findCustomerByPhone(phone);
+      if (existingByPhone == null) {
+        await ensureCustomerInCrm(
           name: customerName,
           phone: phone,
-          email: "",
           gender: gender,
           dateOfBirth: dateOfBirth,
-          visitsCount: 1,
-          totalSpent: 0.0,
-          branchId: activeBranch?.id ?? '',
-        ));
+          preferredStaff: assignedStaff,
+          tag: 'Walk-In',
+        );
       }
     }
     final tempId = "ins_${DateTime.now().millisecondsSinceEpoch}";
     final isWaiting = seatId == "Waiting";
     final now = TimeOfDayHelper.formatNow();
+    final matchedStaff = _resolveStaffMember(null, assignedStaff);
+    final initialVisitItems = services
+        .map((s) => VisitServiceItem(
+              service: s,
+              staffId: matchedStaff?.id ?? '',
+              staffName: matchedStaff?.name ?? assignedStaff,
+              status: isWaiting ? "confirmed" : "in_service",
+            ))
+        .toList();
 
     final newClient = InSalonClient(
       id: tempId,
       customerName: customerName,
       phone: phone,
-      services: services,
-      assignedStaff: assignedStaff,
+      services: List<ServiceItem>.from(services),
+      visitServices: initialVisitItems,
+      assignedStaff: matchedStaff?.name ?? assignedStaff,
       seatId: seatId,
       checkInTime: now,
       elapsedMinutes: 1,
       status: isWaiting ? "Waiting" : "In Salon",
       notes: notes,
+      branchId: activeBranch?.id ?? '',
     );
 
     inSalonClients.insert(0, newClient);
@@ -2117,20 +3290,141 @@ class RuvexiAppState extends ChangeNotifier {
       final created = await api.createAppointment({
         'customerName': customerName,
         'customerPhone': phone,
+        if (services.isNotEmpty && services.first.id.isNotEmpty) 'serviceId': services.first.id,
         'serviceName': services.map((s) => s.name).join(' + '),
-        'staffName': assignedStaff,
+        if (matchedStaff != null) 'staffId': matchedStaff.id,
+        'staffName': matchedStaff?.name ?? assignedStaff,
+        'servicesList': initialVisitItems.map((v) => v.toJson()).toList(),
         'date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
         'startTime': DateFormat('HH:mm').format(DateTime.now()),
         'durationMinutes': services.fold(0, (s, item) => s + item.durationMinutes),
-        'price': totalServicePrice > 0 ? totalServicePrice : 500.0,
-        'status': 'in_service',
+        'price': totalServicePrice,
+        'status': isWaiting ? 'confirmed' : 'in_service',
         'notes': notes,
         'source': 'front_desk',
         'allowDoubleBooking': true,
+        if (activeBranch?.id != null && activeBranch!.id.isNotEmpty) 'branchId': activeBranch!.id,
       });
-      appointments.insert(0, Appointment.fromJson(created));
+      final createdAppt = Appointment.fromJson(created);
+      newClient.backendAppointmentId = createdAppt.id;
+      appointments.insert(0, createdAppt);
       notifyListeners();
     } catch (_) {}
+  }
+
+  Future<void> appendServiceToAppointment(
+    String appointmentId,
+    ServiceItem service, {
+    String? staffId,
+    String? staffName,
+    bool markPreviousDone = true,
+  }) async {
+    final resolvedSrv = _resolveCatalogService(service.id, service.name) ?? service;
+    final idx = appointments.indexWhere((a) => a.id == appointmentId);
+    final appt = idx >= 0 ? appointments[idx] : null;
+    final matchedSt = _resolveStaffMember(staffId, staffName ?? appt?.staffName);
+    final effStaffId = matchedSt?.id ?? (staffId ?? appt?.staffId ?? '');
+    final effStaffName = matchedSt?.name ?? (staffName ?? appt?.staffName ?? '');
+
+    if (appt != null) {
+      if (markPreviousDone) {
+        for (final vs in appt.visitServices) {
+          if (vs.status == 'in_service' || vs.status == 'confirmed' || vs.status == 'waiting') {
+            vs.status = 'done';
+          }
+        }
+      }
+      appt.visitServices.add(VisitServiceItem(
+        service: resolvedSrv,
+        staffId: effStaffId,
+        staffName: effStaffName,
+        status: 'in_service',
+      ));
+      appt.serviceName = appt.visitServices.map((v) => v.service.name).join(' + ');
+      appt.price = appt.visitServices.fold(0.0, (sum, v) => sum + v.service.price);
+      appt.durationMinutes = appt.visitServices.fold(0, (sum, v) => sum + v.service.durationMinutes);
+      if (appt.status != 'Completed') appt.status = 'In Service';
+      notifyListeners();
+    }
+
+    try {
+      final updated = await api.appendAppointmentService(appointmentId, {
+        if (resolvedSrv.id.isNotEmpty) 'serviceId': resolvedSrv.id,
+        'name': resolvedSrv.name,
+        'price': resolvedSrv.price,
+        'durationMinutes': resolvedSrv.durationMinutes,
+        if (effStaffId.isNotEmpty) 'staffId': effStaffId,
+        if (effStaffName.isNotEmpty) 'staffName': effStaffName,
+        'markPreviousDone': markPreviousDone,
+        'status': 'in_service',
+      });
+      final synced = Appointment.fromJson(updated);
+      final syncIdx = appointments.indexWhere((a) => a.id == appointmentId);
+      if (syncIdx >= 0) {
+        appointments[syncIdx] = synced;
+      } else {
+        appointments.insert(0, synced);
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('appendServiceToAppointment remote sync notice: $e');
+    }
+  }
+
+  Future<void> appendServiceToInSalonVisit(
+    InSalonClient client,
+    ServiceItem service, {
+    String? staffId,
+    String? staffName,
+    bool markPreviousDone = true,
+  }) async {
+    final resolvedSrv = _resolveCatalogService(service.id, service.name) ?? service;
+    final matchedSt = _resolveStaffMember(staffId, staffName ?? client.assignedStaff);
+    final effStaffId = matchedSt?.id ?? (staffId ?? '');
+    final effStaffName = matchedSt?.name ?? (staffName ?? client.assignedStaff);
+
+    if (markPreviousDone) {
+      for (final vs in client.visitServices) {
+        if (vs.status == 'in_service' || vs.status == 'confirmed' || vs.status == 'waiting') {
+          vs.status = 'done';
+        }
+      }
+    }
+    client.visitServices.add(VisitServiceItem(
+      service: resolvedSrv,
+      staffId: effStaffId,
+      staffName: effStaffName,
+      status: 'in_service',
+    ));
+    client.services.add(resolvedSrv);
+    if (client.status != 'Completed') {
+      client.status = 'In Salon';
+    }
+    notifyListeners();
+
+    String? targetApptId = client.backendAppointmentId;
+    if ((targetApptId == null || targetApptId.isEmpty) && !client.id.startsWith('ins_')) {
+      targetApptId = client.id;
+    }
+    if (targetApptId == null || targetApptId.isEmpty) {
+      final candidate = appointments.where((a) =>
+          a.status != 'Completed' &&
+          a.status != 'Cancelled' &&
+          a.customerName.trim().toLowerCase() == client.customerName.trim().toLowerCase());
+      if (candidate.isNotEmpty) {
+        targetApptId = candidate.first.id;
+        client.backendAppointmentId = targetApptId;
+      }
+    }
+    if (targetApptId != null && targetApptId.isNotEmpty) {
+      await appendServiceToAppointment(
+        targetApptId,
+        resolvedSrv,
+        staffId: effStaffId,
+        staffName: effStaffName,
+        markPreviousDone: markPreviousDone,
+      );
+    }
   }
 
   void updateInSalonClient({
@@ -2173,10 +3467,25 @@ class RuvexiAppState extends ChangeNotifier {
 
   void moveClientToBilling(InSalonClient client) {
     activeBillingClient = client;
+    activeBillingAppointmentId = client.backendAppointmentId ?? (!client.id.startsWith('ins_') ? client.id : null);
 
-    final existingIdx = customers.indexWhere((c) => c.name.toLowerCase() == client.customerName.toLowerCase());
-    if (existingIdx >= 0) {
-      posSelectedCustomer = customers[existingIdx];
+    final matchedByPhone = findCustomerByPhone(client.phone);
+    if (matchedByPhone != null) {
+      posSelectedCustomer = matchedByPhone;
+    } else if (phoneMatchKey(client.phone).isEmpty) {
+      final existingIdx = customers.indexWhere((c) => c.name.toLowerCase() == client.customerName.toLowerCase());
+      if (existingIdx >= 0) {
+        posSelectedCustomer = customers[existingIdx];
+      } else {
+        posSelectedCustomer = Customer(
+          id: "tmp_${client.id}",
+          name: client.customerName,
+          phone: client.phone,
+          email: "",
+          visitsCount: 1,
+          totalSpent: 0,
+        );
+      }
     } else {
       posSelectedCustomer = Customer(
         id: "tmp_${client.id}",
@@ -2189,10 +3498,142 @@ class RuvexiAppState extends ChangeNotifier {
     }
 
     posCart.clear();
-    for (final svc in client.services) {
-      posCart.add(CartItem(service: svc, quantity: 1));
+    if (client.visitServices.isNotEmpty) {
+      for (final item in client.visitServices) {
+        final matchedSt = _resolveStaffMember(
+          item.staffId,
+          item.staffName.isNotEmpty ? item.staffName : client.assignedStaff,
+        );
+        posCart.add(CartItem(
+          service: item.service,
+          quantity: 1,
+          staffId: matchedSt?.id ?? (item.staffId.isNotEmpty ? item.staffId : null),
+          staffName: matchedSt?.name ?? (item.staffName.isNotEmpty ? item.staffName : client.assignedStaff),
+        ));
+      }
+    } else {
+      final matchedSt = _resolveStaffMember(null, client.assignedStaff);
+      for (final svc in client.services) {
+        posCart.add(CartItem(
+          service: svc,
+          quantity: 1,
+          staffId: matchedSt?.id,
+          staffName: matchedSt?.name ?? client.assignedStaff,
+        ));
+      }
     }
 
+    notifyListeners();
+  }
+
+  void startAppointmentBilling(Appointment appt) {
+    activeBillingClient = null;
+    activeBillingAppointmentId = appt.id;
+
+    Customer? existingCustomer = (appt.customerId.isNotEmpty)
+        ? visibleCustomers.cast<Customer?>().firstWhere(
+            (c) => c != null && c.id == appt.customerId,
+            orElse: () => null,
+          )
+        : null;
+    existingCustomer ??= findCustomerByPhone(appt.customerPhone, pool: visibleCustomers);
+    if (existingCustomer == null && phoneMatchKey(appt.customerPhone).isEmpty) {
+      for (final c in visibleCustomers) {
+        if (c.name.isNotEmpty && c.name.toLowerCase() == appt.customerName.toLowerCase()) {
+          existingCustomer = c;
+          break;
+        }
+      }
+    }
+    final customer = existingCustomer ??
+        Customer(
+          id: 'cst_${DateTime.now().millisecondsSinceEpoch}',
+          name: appt.customerName,
+          phone: appt.customerPhone,
+          email: '',
+          visitsCount: 1,
+          totalSpent: appt.price,
+          tag: 'Appointment',
+        );
+    if (existingCustomer == null && !isPlaceholderCustomerName(appt.customerName) && phoneMatchKey(appt.customerPhone).isNotEmpty) {
+      addCustomer(customer);
+    }
+    posSelectedCustomer = customer;
+
+    posCart.clear();
+    final itemsToBill = appt.visitServices;
+    for (final item in itemsToBill) {
+      final resolvedSvc = _resolveCatalogService(item.service.id, item.service.name) ??
+          ServiceItem(
+            id: item.service.id.isNotEmpty
+                ? item.service.id
+                : 'srv_appt_${DateTime.now().millisecondsSinceEpoch}_${posCart.length}',
+            name: item.service.name,
+            price: item.service.price,
+            durationMinutes: item.service.durationMinutes > 0 ? item.service.durationMinutes : 45,
+            category: item.service.category,
+          );
+      final matchedSt = _resolveStaffMember(
+        item.staffId,
+        item.staffName.isNotEmpty ? item.staffName : appt.staffName,
+      );
+      posCart.add(CartItem(
+        service: resolvedSvc,
+        quantity: 1,
+        staffId: matchedSt?.id ?? (item.staffId.isNotEmpty ? item.staffId : null),
+        staffName: matchedSt?.name ?? (item.staffName.isNotEmpty ? item.staffName : appt.staffName),
+      ));
+    }
+
+    updateAppointmentStatus(appt.id, "In Service");
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> editInvoice(String invoiceId, Map<String, dynamic> payload) async {
+    final updated = await api.updateInvoice(invoiceId, payload);
+    final idx = invoices.indexWhere((i) => (i['id'] ?? '').toString() == invoiceId);
+    if (idx >= 0) {
+      invoices[idx] = updated;
+    } else {
+      invoices.insert(0, updated);
+    }
+    notifyListeners();
+    await syncWorkspace().catchError((_) {});
+    return updated;
+  }
+
+  Future<Map<String, dynamic>> refundInvoice(
+    String invoiceId, {
+    double? amount,
+    String reason = '',
+    bool restockInventory = true,
+  }) async {
+    final updated = await api.refundInvoice(
+      invoiceId,
+      amount: amount,
+      reason: reason,
+      restockInventory: restockInventory,
+    );
+    final idx = invoices.indexWhere((i) => (i['id'] ?? '').toString() == invoiceId);
+    if (idx >= 0) {
+      invoices[idx] = updated;
+    }
+    notifyListeners();
+    await syncWorkspace().catchError((_) {});
+    return updated;
+  }
+
+  Future<void> refreshMembershipAndLoyalty() async {
+    final plansRes = await api.fetchMembershipPlans(branchId: activeBranch?.id);
+    membershipPlans
+      ..clear()
+      ..addAll(plansRes.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
+    final memRes = await api.fetchMemberships(status: 'active', branchId: activeBranch?.id);
+    activeMemberships
+      ..clear()
+      ..addAll(memRes.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
+    final cfgRes = await api.fetchLoyaltyConfig();
+    loyaltyConfig = cfgRes;
     notifyListeners();
   }
 
@@ -2202,6 +3643,8 @@ class RuvexiAppState extends ChangeNotifier {
     String? invoiceNumber,
     String? staffName,
     Map<String, double>? splitBreakdown,
+    int loyaltyPointsRedeemed = 0,
+    bool applyMembershipDiscount = true,
   }) async {
     await completePayment(
       method: method,
@@ -2209,6 +3652,8 @@ class RuvexiAppState extends ChangeNotifier {
       invoiceNumber: invoiceNumber,
       staffName: staffName,
       splitBreakdown: splitBreakdown,
+      loyaltyPointsRedeemed: loyaltyPointsRedeemed,
+      applyMembershipDiscount: applyMembershipDiscount,
     );
   }
 

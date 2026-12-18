@@ -27,13 +27,66 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
     );
   }
 
+  void _showItemStylistPicker(int cartIndex) {
+    final pool = widget.appState.branchStylists.isNotEmpty
+        ? widget.appState.branchStylists
+        : widget.appState.branchStaff;
+    if (pool.isEmpty) return;
+    final currentName = widget.appState.posCart[cartIndex].staffName ?? '';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFE8D8C4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Stylist for ${widget.appState.posCart[cartIndex].service.name}",
+              style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...pool.map((st) {
+              final isSel = currentName.trim().toLowerCase() == st.name.trim().toLowerCase();
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFEFE2D1),
+                  child: Text(st.name.isNotEmpty ? st.name[0] : "S", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
+                ),
+                title: Text(st.name, style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+                subtitle: Text(st.role, style: TextStyle(color: const Color(0xFF36251D).withOpacity(0.5), fontSize: 12)),
+                trailing: isSel ? const Icon(Icons.check_circle, color: Color(0xFF36251D)) : null,
+                onTap: () {
+                  widget.appState.updateCartItemStylist(cartIndex, staffId: st.id, staffName: st.name);
+                  Navigator.pop(ctx);
+                },
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showAddMoreServices() {
+    final defaultSt = widget.appState.branchStylists.isNotEmpty
+        ? widget.appState.branchStylists.first
+        : (widget.appState.branchStaff.isNotEmpty ? widget.appState.branchStaff.first : null);
     CategoryServicePickerSheet.showAddToCart(
       context: context,
       catalog: widget.appState.catalog,
       title: "Add Service to Bill",
       onAdd: (s) {
-        widget.appState.addServiceToCart(s);
+        widget.appState.addServiceToCart(
+          s,
+          staffId: defaultSt?.id,
+          staffName: defaultSt?.name,
+        );
       },
     );
   }
@@ -47,7 +100,7 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -69,17 +122,17 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                   children: [
                     const Text(
                       "Set Salon Discount",
-                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                      icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 Text(
                   "Choose discount for this bill (Subtotal: ₹${subtotal.toInt()})",
-                  style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                 ),
                 const SizedBox(height: 14),
 
@@ -122,20 +175,20 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                   controller: ctrl,
                   keyboardType: TextInputType.number,
                   autofocus: true,
-                  style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.currency_rupee, color: Color(0xFF22C55E), size: 18),
+                    prefixIcon: const Icon(Icons.currency_rupee, color: Color(0xFF36251D), size: 18),
                     hintText: "Enter custom discount (₹)",
-                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                    hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 13),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                      borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF22C55E)),
+                      borderSide: const BorderSide(color: Color(0xFF36251D)),
                     ),
                   ),
                 ),
@@ -146,8 +199,8 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
-                      foregroundColor: Colors.black,
+                      backgroundColor: const Color(0xFF36251D),
+                      foregroundColor: const Color(0xFFF5ECE0),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () {
@@ -172,17 +225,17 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1B3822) : const Color(0xFF141815),
+          color: isSelected ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.1),
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.1),
             width: isSelected ? 1.2 : 1,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white70,
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -194,24 +247,24 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
         title: const Text(
           "Billing (POS)",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white70, size: 20),
+            icon: const Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF756257), size: 20),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("Barcode & QR Scanner active")),
@@ -219,7 +272,7 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.receipt_long_outlined, color: Color(0xFF22C55E), size: 21),
+            icon: const Icon(Icons.receipt_long_outlined, color: Color(0xFF36251D), size: 21),
             tooltip: "Today's Register & Payment Records",
             onPressed: () {
               Navigator.push(
@@ -253,16 +306,16 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF101311),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                      border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                     ),
                     child: Row(
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: const Color(0xFF1E2620),
-                          child: const Icon(Icons.person_outline, color: Color(0xFF22C55E), size: 18),
+                          backgroundColor: const Color(0xFFEFE2D1),
+                          child: const Icon(Icons.person_outline, color: Color(0xFF36251D), size: 18),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -273,25 +326,25 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                                 children: [
                                   Text(
                                     "Select Customer",
-                                    style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11),
+                                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.4), fontSize: 11),
                                   ),
                                   if (customer != null && customer.hasActiveMembership) ...[
                                     const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFFACC15).withValues(alpha: 0.15),
+                                        color: const Color(0xFF36251D).withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: const Color(0xFFFACC15).withValues(alpha: 0.4)),
+                                        border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.4)),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(Icons.stars_rounded, color: Color(0xFFFACC15), size: 10),
+                                          const Icon(Icons.stars_rounded, color: Color(0xFF36251D), size: 10),
                                           const SizedBox(width: 3),
                                           Text(
                                             "${customer.membership} (All Branches)",
-                                            style: const TextStyle(color: Color(0xFFFACC15), fontSize: 9, fontWeight: FontWeight.bold),
+                                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 9, fontWeight: FontWeight.bold),
                                           ),
                                         ],
                                       ),
@@ -302,7 +355,7 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 customerDisplayName,
-                                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                               ),
                               if (customer != null) ...[
                                 const SizedBox(height: 1),
@@ -311,7 +364,7 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                                       ? "${customer.phone.isNotEmpty ? customer.phone : 'Universal Client'} • ${customer.membershipDiscountPercent.toInt()}% Auto Discount"
                                       : (customer.phone.isNotEmpty ? customer.phone : "Registered Client"),
                                   style: TextStyle(
-                                    color: customer.hasActiveMembership ? const Color(0xFF22C55E) : Colors.white.withValues(alpha: 0.5),
+                                    color: customer.hasActiveMembership ? const Color(0xFF36251D) : Color(0xFF36251D).withValues(alpha: 0.5),
                                     fontSize: 11,
                                     fontWeight: customer.hasActiveMembership ? FontWeight.w500 : FontWeight.normal,
                                   ),
@@ -320,7 +373,7 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, color: Colors.white38, size: 20),
+                        const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 20),
                       ],
                     ),
                   ),
@@ -330,19 +383,24 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                 // Add Services Section Header
                 const Text(
                   "Add Services",
-                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
 
                 // Services in Cart
-                ...widget.appState.posCart.map((cartItem) {
+                ...widget.appState.posCart.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final cartItem = entry.value;
+                  final itemStylist = (cartItem.staffName != null && cartItem.staffName!.trim().isNotEmpty)
+                      ? cartItem.staffName!
+                      : "Assign Stylist";
                   return Container(
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF101311),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                      border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                     ),
                     child: Row(
                       children: [
@@ -350,10 +408,10 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF181D1A),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.content_cut, color: Color(0xFF22C55E), size: 18),
+                          child: const Icon(Icons.content_cut, color: Color(0xFF36251D), size: 18),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -362,12 +420,39 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                             children: [
                               Text(
                                 cartItem.service.name,
-                                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                "₹${cartItem.service.price.toInt()}",
-                                style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Text(
+                                    "₹${cartItem.service.price.toInt()}",
+                                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () => _showItemStylistPicker(idx),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF5ECE0),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: const Color(0xFF36251D).withOpacity(0.15)),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.person_outline, size: 11, color: Color(0xFF36251D)),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            itemStylist,
+                                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 10.5, fontWeight: FontWeight.w600),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -375,28 +460,28 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                         // Stepper [- 1 +]
                         Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFF141815),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.white.withOpacity(0.1)),
+                            border: Border.all(color: Color(0xFF36251D).withOpacity(0.1)),
                           ),
                           child: Row(
                             children: [
                               GestureDetector(
-                                onTap: () => widget.appState.updateCartQuantity(cartItem.service.id, -1),
+                                onTap: () => widget.appState.updateCartItemQuantityAt(idx, -1),
                                 child: const Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  child: Text("-", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                                  child: Text("-", style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
                                 ),
                               ),
                               Text(
                                 "${cartItem.quantity}",
-                                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                               ),
                               GestureDetector(
-                                onTap: () => widget.appState.updateCartQuantity(cartItem.service.id, 1),
+                                onTap: () => widget.appState.updateCartItemQuantityAt(idx, 1),
                                 child: const Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  child: Text("+", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                                  child: Text("+", style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
                                 ),
                               ),
                             ],
@@ -411,10 +496,10 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                 Center(
                   child: TextButton.icon(
                     onPressed: _showAddMoreServices,
-                    icon: const Icon(Icons.add, color: Color(0xFF22C55E), size: 16),
+                    icon: const Icon(Icons.add, color: Color(0xFF36251D), size: 16),
                     label: const Text(
                       "Add More Services",
-                      style: TextStyle(color: Color(0xFF22C55E), fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -424,9 +509,9 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF101311),
+                    color: const Color(0xFFE8D8C4),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                    border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                   ),
                   child: Column(
                     children: [
@@ -437,10 +522,10 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: widget.appState.discountAmount > 0 ? const Color(0xFF1B3822).withOpacity(0.4) : const Color(0xFF141815),
+                            color: widget.appState.discountAmount > 0 ? const Color(0xFFEFE2D1).withOpacity(0.4) : const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: widget.appState.discountAmount > 0 ? const Color(0xFF22C55E).withOpacity(0.5) : Colors.white.withOpacity(0.08),
+                              color: widget.appState.discountAmount > 0 ? const Color(0xFF36251D).withOpacity(0.5) : Color(0xFF36251D).withOpacity(0.08),
                             ),
                           ),
                           child: Row(
@@ -448,12 +533,12 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.local_offer_outlined, color: Color(0xFF22C55E), size: 14),
+                                  const Icon(Icons.local_offer_outlined, color: Color(0xFF36251D), size: 14),
                                   const SizedBox(width: 6),
                                   Text(
                                     widget.appState.discountAmount > 0 ? "Discount (Tap to edit)" : "Discount (Tap to set)",
                                     style: TextStyle(
-                                      color: widget.appState.discountAmount > 0 ? const Color(0xFF22C55E) : Colors.white70,
+                                      color: widget.appState.discountAmount > 0 ? const Color(0xFF36251D) : Color(0xFF756257),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -465,13 +550,13 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                                   Text(
                                     widget.appState.discountAmount > 0 ? "-₹${widget.appState.discountAmount.toInt()}" : "₹0",
                                     style: const TextStyle(
-                                      color: Color(0xFF22C55E),
+                                      color: Color(0xFF36251D),
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.edit_outlined, color: Color(0xFF22C55E), size: 13),
+                                  const Icon(Icons.edit_outlined, color: Color(0xFF36251D), size: 13),
                                 ],
                               ),
                             ],
@@ -480,19 +565,19 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(color: Color(0xFF1C221E), height: 1),
+                        child: Divider(color: Color(0xFFD9C8B3), height: 1),
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
                             "Total Payable",
-                            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                           ),
                           Text(
                             "₹${widget.appState.cartTotalPayable.toInt()}",
                             style: const TextStyle(
-                              color: Color(0xFF22C55E),
+                              color: Color(0xFF36251D),
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
@@ -518,7 +603,7 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
+                      backgroundColor: const Color(0xFF36251D),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       elevation: 0,
                     ),
@@ -527,10 +612,10 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
                       children: [
                         Text(
                           "Proceed to Payment",
-                          style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                         SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, color: Colors.black, size: 18),
+                        Icon(Icons.arrow_forward_rounded, color: Color(0xFFF5ECE0), size: 18),
                       ],
                     ),
                   ),
@@ -550,11 +635,11 @@ class _PosBillingScreenState extends State<PosBillingScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 13),
+          style: TextStyle(color: Color(0xFF36251D).withOpacity(0.65), fontSize: 13),
         ),
         Text(
           value,
-          style: TextStyle(color: valueColor ?? Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+          style: TextStyle(color: valueColor ?? Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ],
     );

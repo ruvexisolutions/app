@@ -81,18 +81,18 @@ class _InventoryIntelligenceScreenState
       if (widget.testLoader != null) {
         result = await widget.testLoader!(
           period: _selectedPeriod,
-          branchId: widget.appState.userBranchId.isNotEmpty
-              ? widget.appState.userBranchId
-              : null,
+          branchId: (widget.appState.activeBranch?.id.isNotEmpty == true)
+              ? widget.appState.activeBranch!.id
+              : (widget.appState.userBranchId.isNotEmpty ? widget.appState.userBranchId : null),
           horizonDays: _selectedHorizon,
           forceRefresh: forceRefresh,
         );
       } else {
         result = await widget.appState.api.generateInventoryIntelligence(
           period: _selectedPeriod,
-          branchId: widget.appState.userBranchId.isNotEmpty
-              ? widget.appState.userBranchId
-              : null,
+          branchId: (widget.appState.activeBranch?.id.isNotEmpty == true)
+              ? widget.appState.activeBranch!.id
+              : (widget.appState.userBranchId.isNotEmpty ? widget.appState.userBranchId : null),
           horizonDays: _selectedHorizon,
           forceRefresh: forceRefresh,
         );
@@ -127,7 +127,7 @@ class _InventoryIntelligenceScreenState
     if (!widget.appState.canSwitchRoles) {
       return Scaffold(
         backgroundColor: RuvexiTheme.background,
-        appBar: AppBar(title: const Text('Inventory Intelligence')),
+        appBar: AppBar(title: const Text('Salon Products Intelligence')),
         body: _buildAccessDenied(),
       );
     }
@@ -135,7 +135,7 @@ class _InventoryIntelligenceScreenState
     return Scaffold(
       backgroundColor: RuvexiTheme.background,
       appBar: AppBar(
-        title: const Text('Inventory Intelligence'),
+        title: const Text('Salon Products Intelligence'),
         actions: [
           if (!_isLoading)
             IconButton(
@@ -164,7 +164,7 @@ class _InventoryIntelligenceScreenState
       return _buildError();
     }
     if (_payload == null) {
-      return const Center(child: Text('No inventory data available.'));
+      return const Center(child: Text('No salon products data available.'));
     }
 
     return RefreshIndicator(
@@ -231,13 +231,13 @@ class _InventoryIntelligenceScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('Inventory Overview'),
+        _sectionTitle('Salon Products Overview'),
         const SizedBox(height: 4),
         Text(scopeNote,
             style: const TextStyle(fontSize: 11, color: Colors.grey)),
         const SizedBox(height: 8),
         if (totalItems == 0)
-          _infoBanner('No inventory items found for this salon.'),
+          _infoBanner('No salon products found for this salon.'),
         Row(children: [
           Expanded(
               child: _statCard(
@@ -436,7 +436,7 @@ class _InventoryIntelligenceScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('AI Inventory Summary'),
+        _sectionTitle('AI Salon Products Summary'),
         const SizedBox(height: 8),
         if (!aiAvailable || aiInsights == null)
           _infoBanner(
@@ -541,7 +541,7 @@ class _InventoryIntelligenceScreenState
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             SizedBox(height: 6),
             Text(
-              'Inventory Intelligence is restricted to salon owners and managers.',
+              'Salon Products Intelligence is restricted to salon owners and managers.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey),
             ),

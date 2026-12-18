@@ -57,9 +57,10 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
       _isLoading = false;
       return;
     }
-    _selectedBranchId = widget.appState.userBranchId.isNotEmpty
-        ? widget.appState.userBranchId
-        : null;
+    final activeId = widget.appState.activeBranch?.id ?? '';
+    _selectedBranchId = activeId.isNotEmpty
+        ? activeId
+        : (widget.appState.userBranchId.isNotEmpty ? widget.appState.userBranchId : null);
     _loadData(forceRefresh: false);
   }
 
@@ -245,7 +246,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
               Expanded(
                 child: Text(
                   '${widget.appState.salonName.isNotEmpty ? widget.appState.salonName : "RUVEXI Salon"} • $branchLabel',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                  style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600, fontSize: 13),
                 ),
               ),
             ],
@@ -366,7 +367,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
         children: [
           Icon(icon, size: 40, color: color),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+          Text(title, style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
             subtitle,
@@ -378,7 +379,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: RuvexiTheme.primaryAccent,
-                foregroundColor: Colors.black,
+                foregroundColor: const Color(0xFFF5ECE0),
               ),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -477,7 +478,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   formattedVal,
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 20, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -522,7 +523,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
               const Expanded(
                 child: Text(
                   'AI Executive Summary',
-                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
               Container(
@@ -552,7 +553,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
           else ...[
             Text(
               ai['executive_summary']?.toString() ?? '',
-              style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.45),
+              style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, height: 1.45),
             ),
             const SizedBox(height: 12),
             ...((ai['observations'] as List?) ?? []).whereType<Map>().map((obs) {
@@ -587,7 +588,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
             const Divider(color: RuvexiTheme.border, height: 20),
             const Text(
               'Recommended Actions',
-              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             ...((ai['recommendations'] as List?) ?? []).whereType<Map>().map((rec) => Padding(
@@ -597,7 +598,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
                     children: [
                       Text(
                         '• ${rec['action'] ?? ''}',
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                       if ((rec['rationale'] ?? '').toString().isNotEmpty)
                         Padding(
@@ -665,7 +666,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
                         child: Text(
                           '${_inr.format(net)} · ${bookings}b',
                           textAlign: TextAlign.right,
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -696,7 +697,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
                       Expanded(
                         child: Text(
                           s['service_name']?.toString() ?? '',
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                       ),
                       Text(
@@ -768,7 +769,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
                       Expanded(
                         child: Text(
                           b['branch_name']?.toString() ?? '',
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                       ),
                       Text(
@@ -802,7 +803,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(val, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(val, style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.w800)),
         Text(label, style: const TextStyle(color: RuvexiTheme.textMuted, fontSize: 11)),
       ],
     );
@@ -819,7 +820,7 @@ class _BusinessInsightsScreenState extends State<BusinessInsightsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+          Text(title, style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           child,
         ],

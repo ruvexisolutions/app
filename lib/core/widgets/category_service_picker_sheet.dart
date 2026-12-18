@@ -156,10 +156,10 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
       ),
       margin: EdgeInsets.only(bottom: bottomInset),
       decoration: const BoxDecoration(
-        color: Color(0xFF101311),
+        color: Color(0xFFE8D8C4),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
-          top: BorderSide(color: Color(0xFF22C55E), width: 1.5),
+          top: BorderSide(color: Color(0xFF36251D), width: 1.5),
         ),
       ),
       child: Column(
@@ -172,7 +172,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: Color(0xFF9A8678),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -191,7 +191,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                       Text(
                         widget.title,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF36251D),
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -200,7 +200,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                       Text(
                         "1. Choose Category  →  2. Pick Service (${widget.catalog.length} services)",
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
+                          color: Color(0xFF36251D).withOpacity(0.5),
                           fontSize: 11.5,
                         ),
                       ),
@@ -217,7 +217,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
+                      backgroundColor: const Color(0xFF36251D),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       minimumSize: Size.zero,
@@ -226,7 +226,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                     child: Text(
                       "Done (${_selectedIds.length})",
                       style: const TextStyle(
-                        color: Colors.black,
+                        color: Color(0xFFF5ECE0),
                         fontWeight: FontWeight.bold,
                         fontSize: 12.5,
                       ),
@@ -236,7 +236,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                   ElevatedButton(
                     onPressed: () => Navigator.pop(context),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
+                      backgroundColor: const Color(0xFF36251D),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       minimumSize: Size.zero,
@@ -245,7 +245,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                     child: Text(
                       _addedCount > 0 ? "Done ($_addedCount added)" : "Close",
                       style: const TextStyle(
-                        color: Colors.black,
+                        color: Color(0xFFF5ECE0),
                         fontWeight: FontWeight.bold,
                         fontSize: 12.5,
                       ),
@@ -253,7 +253,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                   )
                 else
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF9A8678), size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
               ],
@@ -266,21 +266,21 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
             child: Container(
               height: 42,
               decoration: BoxDecoration(
-                color: const Color(0xFF161A17),
+                color: const Color(0xFFE8D8C4),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
               ),
               child: TextField(
                 controller: _searchCtrl,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
                 onChanged: (val) => setState(() => _searchQuery = val),
                 decoration: InputDecoration(
                   hintText: "Search services in ${widget.catalog.length} items...",
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 13),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF22C55E), size: 18),
+                  hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.35), fontSize: 13),
+                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF36251D), size: 18),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, color: Colors.white38, size: 16),
+                          icon: const Icon(Icons.clear, color: Color(0xFF9A8678), size: 16),
                           onPressed: () {
                             _searchCtrl.clear();
                             setState(() => _searchQuery = "");
@@ -312,17 +312,17 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                   label: Text(
                     cat == "All" ? "All ($count)" : "$cat ($count)",
                     style: TextStyle(
-                      color: isSelected ? Colors.black : Colors.white.withOpacity(0.75),
+                      color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF36251D).withOpacity(0.75),
                       fontSize: 12,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     ),
                   ),
                   selected: isSelected,
-                  selectedColor: const Color(0xFF22C55E),
-                  backgroundColor: const Color(0xFF161A17),
+                  selectedColor: const Color(0xFF36251D),
+                  backgroundColor: const Color(0xFFE8D8C4),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   side: BorderSide(
-                    color: isSelected ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.1),
+                    color: isSelected ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.1),
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   showCheckmark: false,
@@ -336,7 +336,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
             ),
           ),
 
-          const Divider(color: Color(0xFF1E2420), height: 1),
+          const Divider(color: Color(0xFFD9C8B3), height: 1),
 
           // Service Items List
           Expanded(
@@ -347,16 +347,16 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.spa_outlined, color: Colors.white.withOpacity(0.2), size: 40),
+                          Icon(Icons.spa_outlined, color: Color(0xFF36251D).withOpacity(0.2), size: 40),
                           const SizedBox(height: 10),
                           Text(
                             "No services found",
-                            style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 14),
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 14),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             "Try choosing another category or clearing search filter.",
-                            style: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 12),
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.35), fontSize: 12),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -393,11 +393,11 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                 SnackBar(
                                   content: Text("Added ${item.name} to bill"),
                                   duration: const Duration(milliseconds: 900),
-                                  backgroundColor: const Color(0xFF161A17),
+                                  backgroundColor: const Color(0xFFE8D8C4),
                                   behavior: SnackBarBehavior.floating,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    side: const BorderSide(color: Color(0xFF22C55E)),
+                                    side: const BorderSide(color: Color(0xFF36251D)),
                                   ),
                                 ),
                               );
@@ -409,13 +409,13 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFF182A1D)
-                                : const Color(0xFF151916),
+                                ? const Color(0xFFEFE2D1)
+                                : const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFF22C55E)
-                                  : Colors.white.withOpacity(0.06),
+                                  ? const Color(0xFF36251D)
+                                  : Color(0xFF36251D).withOpacity(0.06),
                               width: isSelected ? 1.5 : 1.0,
                             ),
                           ),
@@ -427,14 +427,14 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                 height: 38,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFF22C55E).withOpacity(0.2)
-                                      : const Color(0xFF1E2420),
+                                      ? const Color(0xFF36251D).withOpacity(0.2)
+                                      : const Color(0xFFD9C8B3),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Center(
                                   child: Icon(
                                     _iconForCategory(item.category),
-                                    color: const Color(0xFF22C55E),
+                                    color: const Color(0xFF36251D),
                                     size: 18,
                                   ),
                                 ),
@@ -449,7 +449,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                     Text(
                                       item.name,
                                       style: TextStyle(
-                                        color: isSelected ? Colors.white : Colors.white.withOpacity(0.92),
+                                        color: isSelected ? Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.92),
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -460,13 +460,13 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF22C55E).withOpacity(0.12),
+                                            color: const Color(0xFF36251D).withOpacity(0.12),
                                             borderRadius: BorderRadius.circular(4),
                                           ),
                                           child: Text(
                                             item.category,
                                             style: const TextStyle(
-                                              color: Color(0xFF22C55E),
+                                              color: Color(0xFF36251D),
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -476,7 +476,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                         Text(
                                           "•  ${item.durationMinutes} min",
                                           style: TextStyle(
-                                            color: Colors.white.withOpacity(0.45),
+                                            color: Color(0xFF36251D).withOpacity(0.45),
                                             fontSize: 11,
                                           ),
                                         ),
@@ -493,7 +493,7 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                   Text(
                                     "₹${item.price.toInt()}",
                                     style: const TextStyle(
-                                      color: Color(0xFF22C55E),
+                                      color: Color(0xFF36251D),
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -505,15 +505,15 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                           ? Icons.check_circle_rounded
                                           : Icons.radio_button_unchecked_rounded,
                                       color: isSelected
-                                          ? const Color(0xFF22C55E)
-                                          : Colors.white24,
+                                          ? const Color(0xFF36251D)
+                                          : Color(0xFF9A8678),
                                       size: 18,
                                     )
                                   else if (widget.mode == ServicePickerMode.singleSelect)
                                     if (isSelected)
                                       const Icon(
                                         Icons.check_circle_rounded,
-                                        color: Color(0xFF22C55E),
+                                        color: Color(0xFF36251D),
                                         size: 18,
                                       )
                                     else
@@ -522,17 +522,17 @@ class _CategoryServicePickerSheetState extends State<CategoryServicePickerSheet>
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF22C55E),
+                                        color: const Color(0xFF36251D),
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: const Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.add, size: 12, color: Colors.black),
+                                          Icon(Icons.add, size: 12, color: Color(0xFFF5ECE0)),
                                           Text(
                                             "Add",
                                             style: TextStyle(
-                                              color: Colors.black,
+                                              color: Color(0xFFF5ECE0),
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
                                             ),

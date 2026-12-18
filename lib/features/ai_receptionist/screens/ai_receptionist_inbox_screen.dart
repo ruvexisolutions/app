@@ -52,7 +52,8 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
       _error = null;
     });
     try {
-      final rawBranch = widget.appState?.userBranchId ?? '';
+      final activeId = widget.appState?.activeBranch?.id ?? '';
+      final rawBranch = activeId.isNotEmpty ? activeId : (widget.appState?.userBranchId ?? '');
       final branchId = rawBranch.isNotEmpty ? rawBranch : null;
       final res = widget.fetchConversationsOverride != null
           ? await widget.fetchConversationsOverride!(branchId: branchId)
@@ -140,25 +141,25 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0C100D),
-        title: const Text('AI Receptionist Inbox', style: TextStyle(color: Colors.white, fontSize: 17)),
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: const Color(0xFFF5ECE0),
+        title: const Text('AI Receptionist Inbox', style: TextStyle(color: Color(0xFF36251D), fontSize: 17)),
+        iconTheme: const IconThemeData(color: Color(0xFF36251D)),
         actions: [
           if (_selectedDetail != null)
             TextButton(
               onPressed: () => setState(() => _selectedDetail = null),
-              child: const Text('All Chats', style: TextStyle(color: Color(0xFF22C55E))),
+              child: const Text('All Chats', style: TextStyle(color: Color(0xFF36251D))),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: const Icon(Icons.refresh, color: Color(0xFF756257)),
             onPressed: _loadInbox,
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF22C55E)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF36251D)))
           : _error != null
               ? Center(
                   child: Column(
@@ -179,7 +180,7 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
   Widget _buildInboxList() {
     if (_conversations.isEmpty) {
       return const Center(
-        child: Text('No customer receptionist conversations yet.', style: TextStyle(color: Colors.white60)),
+        child: Text('No customer receptionist conversations yet.', style: TextStyle(color: Color(0xFF756257))),
       );
     }
     return ListView.separated(
@@ -196,15 +197,15 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF101511),
+              color: const Color(0xFFE8D8C4),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isHuman ? Colors.amber.withOpacity(0.5) : Colors.white12),
+              border: Border.all(color: isHuman ? Colors.amber.withOpacity(0.5) : Color(0xFF9A8678)),
             ),
             child: Row(
               children: [
                 Icon(
                   channel == 'whatsapp' ? Icons.chat_rounded : Icons.language_rounded,
-                  color: channel == 'whatsapp' ? const Color(0xFF22C55E) : Colors.lightBlueAccent,
+                  color: channel == 'whatsapp' ? const Color(0xFF36251D) : Colors.lightBlueAccent,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -215,7 +216,7 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
                         children: [
                           Text(
                             (c['customerName'] ?? 'Guest Visitor').toString(),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                            style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(width: 8),
                           if (isHuman)
@@ -234,7 +235,7 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
                         (c['lastMessagePreview'] ?? '').toString(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white60, fontSize: 12),
+                        style: const TextStyle(color: Color(0xFF756257), fontSize: 12),
                       ),
                     ],
                   ),
@@ -242,8 +243,8 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
                 if (unread > 0)
                   CircleAvatar(
                     radius: 11,
-                    backgroundColor: const Color(0xFF22C55E),
-                    child: Text('$unread', style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+                    backgroundColor: const Color(0xFF36251D),
+                    child: Text('$unread', style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 11, fontWeight: FontWeight.bold)),
                   ),
               ],
             ),
@@ -264,22 +265,22 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: const Color(0xFF101511),
+          color: const Color(0xFFE8D8C4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text((conv['customerName'] ?? 'Guest Visitor').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  Text('${conv['channel']} • ${conv['state']}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                  Text((conv['customerName'] ?? 'Guest Visitor').toString(), style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
+                  Text('${conv['channel']} • ${conv['state']}', style: const TextStyle(color: Color(0xFF756257), fontSize: 12)),
                 ],
               ),
               ElevatedButton(
                 onPressed: _actionBusy ? null : () => _toggleTakeoverOrResume(convId, controlMode),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: controlMode == 'human' ? const Color(0xFF22C55E) : Colors.amber,
-                  foregroundColor: Colors.black,
+                  backgroundColor: controlMode == 'human' ? const Color(0xFF36251D) : Colors.amber,
+                  foregroundColor: const Color(0xFFF5ECE0),
                 ),
                 child: Text(controlMode == 'human' ? 'Resume AI' : 'Take Over'),
               ),
@@ -290,10 +291,10 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: const Color(0xFF141B16),
+            color: const Color(0xFFEFE2D1),
             child: Text(
               'Latest Appointment: ${appointments.first['serviceName']} (${appointments.first['date']} ${appointments.first['startTime']}) • ${appointments.first['status']}',
-              style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+              style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
             ),
           ),
         Expanded(
@@ -309,10 +310,10 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: isCustomer ? const Color(0xFF181D1A) : const Color(0xFF193524),
+                    color: isCustomer ? const Color(0xFFE8D8C4) : const Color(0xFFEFE2D1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text((m['content'] ?? '').toString(), style: const TextStyle(color: Colors.white)),
+                  child: Text((m['content'] ?? '').toString(), style: const TextStyle(color: Color(0xFF36251D))),
                 ),
               );
             },
@@ -325,12 +326,12 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
               Expanded(
                 child: TextField(
                   controller: _replyController,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: const InputDecoration(
                     hintText: 'Reply as salon staff...',
-                    hintStyle: TextStyle(color: Colors.white38),
+                    hintStyle: TextStyle(color: Color(0xFF9A8678)),
                     filled: true,
-                    fillColor: Color(0xFF101511),
+                    fillColor: Color(0xFFE8D8C4),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -338,7 +339,7 @@ class _AIReceptionistInboxScreenState extends State<AIReceptionistInboxScreen> {
               const SizedBox(width: 8),
               IconButton(
                 onPressed: _actionBusy ? null : () => _sendReply(convId),
-                icon: const Icon(Icons.send_rounded, color: Color(0xFF22C55E)),
+                icon: const Icon(Icons.send_rounded, color: Color(0xFF36251D)),
               ),
             ],
           ),

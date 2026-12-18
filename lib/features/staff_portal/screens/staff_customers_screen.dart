@@ -10,6 +10,7 @@ import 'package:ruvexi_mobile/shared/widgets/customer_avatar.dart';
 import 'package:ruvexi_mobile/shared/widgets/salon_notification_dialog.dart';
 import 'package:ruvexi_mobile/features/crm/screens/customer_profile_screen.dart';
 import 'package:ruvexi_mobile/features/staff_portal/screens/check_in_customer_screen.dart';
+import 'package:ruvexi_mobile/features/pos/widgets/edit_invoice_sheet.dart';
 import 'package:ruvexi_mobile/shared/widgets/whatsapp_campaign_dialog.dart';
 import 'package:ruvexi_mobile/shared/widgets/import_clients_dialog.dart';
 
@@ -47,6 +48,14 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
   int _clientFilter = 0; // 0: All, 1: In Salon
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.appState.isSalonStaff) {
+      _viewMode = 1;
+    }
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
@@ -58,16 +67,25 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
 
   DateTime? _extractInvoiceDate(Map<String, dynamic> inv) {
     final paidAt = inv['paidAt'] ?? inv['paid_at'] ?? inv['createdAt'] ?? inv['created_at'];
-    if (paidAt != null) {
-      try {
-        return DateTime.parse(paidAt.toString());
-      } catch (_) {}
-    }
+    final parsed = RuvexiAppState.parseBackendDate(paidAt);
+    if (parsed != null) return parsed;
     final dateStr = (inv['date'] ?? '').toString();
     if (dateStr.toLowerCase().contains('today')) {
       return DateTime.now();
     }
     return null;
+  }
+
+  Map<String, double> _extractSplitBreakdown(Map<String, dynamic> inv) {
+    final raw = inv['paymentBreakdown'] ?? inv['splitDetails'];
+    if (raw is Map) {
+      return {
+        'cash': ((raw['cash'] ?? 0) as num).toDouble(),
+        'upi': ((raw['upi'] ?? 0) as num).toDouble(),
+        'card': ((raw['card'] ?? 0) as num).toDouble(),
+      };
+    }
+    return const {'cash': 0.0, 'upi': 0.0, 'card': 0.0};
   }
 
   List<Map<String, dynamic>> _getInvoicesForSelectedDate() {
@@ -84,10 +102,16 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
 
       if (!isDateMatch) return false;
 
-      // Method filter
+      // Method filter (includes SPLIT portions when matching UPI/CASH)
       final method = (inv['paymentMethod'] ?? inv['payment_method'] ?? 'CASH').toString().toUpperCase();
-      if (_paymentFilter != "ALL" && !method.contains(_paymentFilter)) {
-        return false;
+      if (_paymentFilter != "ALL") {
+        if (method.contains('SPLIT')) {
+          final bd = _extractSplitBreakdown(inv);
+          if (_paymentFilter == "UPI" && (bd['upi'] ?? 0) <= 0) return false;
+          if (_paymentFilter == "CASH" && (bd['cash'] ?? 0) <= 0) return false;
+        } else if (!method.contains(_paymentFilter)) {
+          return false;
+        }
       }
 
       // Query filter
@@ -116,10 +140,10 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
         return Theme(
           data: ThemeData.dark().copyWith(
             colorScheme: const ColorScheme.dark(
-              primary: Color(0xFF22C55E),
+              primary: Color(0xFF36251D),
               onPrimary: Colors.black,
-              surface: Color(0xFF101311),
-              onSurface: Colors.white,
+              surface: Color(0xFFE8D8C4),
+              onSurface: Color(0xFF36251D),
             ),
           ),
           child: child!,
@@ -156,7 +180,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
         "💰 *Amount Paid:* ₹${amount.toInt()}\n"
         "💳 *Method:* $method\n\n"
         "Book your next appointment online anytime:\n"
-        "🔗 ${RuvexiApiConfig.webAppUrl}/book\n\n"
+        "🔗 ${widget.appState.publicBookingUrl}\n\n"
         "Have a wonderful day! ✨";
 
     final uri = Uri.parse("https://wa.me/$phoneParam?text=${Uri.encodeComponent(message)}");
@@ -178,7 +202,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
     final subtotal = ((inv['subtotal'] ?? grandTotal) as num).toDouble();
     final tax = ((inv['taxAmount'] ?? inv['tax_amount'] ?? 0) as num).toDouble();
     final discount = ((inv['discountAmount'] ?? inv['discount_amount'] ?? 0) as num).toDouble();
-    final custMatch = widget.appState.customers.firstWhere(
+    final custMatch = widget.appState.visibleCustomers.firstWhere(
       (c) => (phone.isNotEmpty && c.phone == phone) || c.name.toLowerCase() == name.toLowerCase(),
       orElse: () => Customer(
         id: '',
@@ -209,10 +233,10 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        side: BorderSide(color: Color(0xFF22C55E), width: 1),
+        side: BorderSide(color: Color(0xFF36251D), width: 1),
       ),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(22),
@@ -225,18 +249,18 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
               children: [
                 const Text(
                   "Official Payment Receipt",
-                  style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF142419),
+                    color: const Color(0xFFEFE2D1),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF22C55E)),
+                    border: Border.all(color: const Color(0xFF36251D)),
                   ),
                   child: Text(
                     invNum,
-                    style: const TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
                   ),
                 ),
               ],
@@ -244,15 +268,15 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
             const SizedBox(height: 6),
             Text(
               "${widget.appState.salonName} • ${widget.appState.salonLocation}",
-              style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
             ),
-            const Divider(color: Color(0xFF1C221E), height: 24),
+            const Divider(color: Color(0xFFD9C8B3), height: 24),
 
             // Customer & Stylist Details Box
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF141815),
+                color: const Color(0xFFE8D8C4),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -263,11 +287,11 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("CUSTOMER PROFILE", style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 9.5, letterSpacing: 0.8, fontWeight: FontWeight.bold)),
+                          Text("CUSTOMER PROFILE", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.4), fontSize: 9.5, letterSpacing: 0.8, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 3),
-                          Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text(name, style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 14)),
                           if (phone.isNotEmpty)
-                            Text(phone, style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11)),
+                            Text(phone, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 11)),
                         ],
                       ),
                       Column(
@@ -276,13 +300,13 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF142419),
+                              color: const Color(0xFFEFE2D1),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text("PAID", style: TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold, fontSize: 11)),
+                            child: const Text("PAID", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 11)),
                           ),
                           const SizedBox(height: 3),
-                          Text(dateStr, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 10)),
+                          Text(dateStr, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 10)),
                         ],
                       ),
                     ],
@@ -293,24 +317,24 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                       if (custMatch.gender.isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFF18221B), borderRadius: BorderRadius.circular(4)),
-                          child: Text("Gender: ${custMatch.gender}", style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+                          decoration: BoxDecoration(color: const Color(0xFFEFE2D1), borderRadius: BorderRadius.circular(4)),
+                          child: Text("Gender: ${custMatch.gender}", style: const TextStyle(color: Color(0xFF756257), fontSize: 10.5)),
                         ),
                         const SizedBox(width: 6),
                       ],
                       if (custMatch.dateOfBirth.isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFF18221B), borderRadius: BorderRadius.circular(4)),
-                          child: Text("DOB: ${custMatch.dateOfBirth}", style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+                          decoration: BoxDecoration(color: const Color(0xFFEFE2D1), borderRadius: BorderRadius.circular(4)),
+                          child: Text("DOB: ${custMatch.dateOfBirth}", style: const TextStyle(color: Color(0xFF756257), fontSize: 10.5)),
                         ),
                         const SizedBox(width: 6),
                       ],
                       if (stylistName.isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFF18221B), borderRadius: BorderRadius.circular(4)),
-                          child: Text("Stylist: $stylistName", style: const TextStyle(color: Color(0xFF22C55E), fontSize: 10.5, fontWeight: FontWeight.bold)),
+                          decoration: BoxDecoration(color: const Color(0xFFEFE2D1), borderRadius: BorderRadius.circular(4)),
+                          child: Text("Stylist: $stylistName", style: const TextStyle(color: Color(0xFF36251D), fontSize: 10.5, fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ],
@@ -318,11 +342,11 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                 ],
               ),
             ),
-            const Divider(color: Color(0xFF1C221E), height: 24),
+            const Divider(color: Color(0xFFD9C8B3), height: 24),
 
             // Services list
             if (items.isNotEmpty) ...[
-              const Text("Services Rendered", style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+              const Text("Services Rendered", style: TextStyle(color: Color(0xFF756257), fontSize: 12, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               ...items.map((itm) {
                 final itmName = (itm['name'] ?? 'Service').toString();
@@ -333,21 +357,21 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("$itmName × $qty", style: const TextStyle(color: Colors.white, fontSize: 13)),
-                      Text("₹${(price * qty).toInt()}", style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      Text("$itmName × $qty", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13)),
+                      Text("₹${(price * qty).toInt()}", style: const TextStyle(color: Color(0xFF756257), fontSize: 13)),
                     ],
                   ),
                 );
               }),
-              const Divider(color: Color(0xFF1C221E), height: 20),
+              const Divider(color: Color(0xFFD9C8B3), height: 20),
             ],
 
             // Financial Breakdown
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("Subtotal", style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12)),
-                Text("₹${subtotal.toInt()}", style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                Text("Subtotal", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12)),
+                Text("₹${subtotal.toInt()}", style: const TextStyle(color: Color(0xFF756257), fontSize: 12)),
               ],
             ),
             if (discount > 0) ...[
@@ -355,8 +379,8 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text("Discount", style: TextStyle(color: Color(0xFF22C55E), fontSize: 12)),
-                  Text("-₹${discount.toInt()}", style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12)),
+                  const Text("Discount", style: TextStyle(color: Color(0xFF36251D), fontSize: 12)),
+                  Text("-₹${discount.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 12)),
                 ],
               ),
             ],
@@ -365,17 +389,17 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text("Total Paid", style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                const Text("Total Paid", style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold)),
                 Text(
                   "₹${grandTotal.toInt()}",
-                  style: const TextStyle(color: Color(0xFF22C55E), fontSize: 19, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 19, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
               "Settled via $method ${txnRef.isNotEmpty ? '• Ref: $txnRef' : ''}",
-              style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 10),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.4), fontSize: 10),
             ),
             const SizedBox(height: 22),
 
@@ -385,8 +409,8 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
               height: 46,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF22C55E),
-                  foregroundColor: Colors.black,
+                  backgroundColor: const Color(0xFF36251D),
+                  foregroundColor: const Color(0xFFF5ECE0),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.share, size: 16),
@@ -404,15 +428,13 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
   }
 
   void _showShiftReconciliationModal(double dayTotal, double cashTotal, double upiTotal, int billsCount) {
-    double openingFloat = 1000.0;
-    double countedCash = cashTotal + openingFloat;
-    final floatController = TextEditingController(text: openingFloat.toInt().toString());
-    final cashController = TextEditingController(text: countedCash.toInt().toString());
+    final floatController = TextEditingController();
+    final cashController = TextEditingController(text: cashTotal.toInt().toString());
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -443,10 +465,10 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1B3822),
+                              color: const Color(0xFFEFE2D1),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.point_of_sale_rounded, color: Color(0xFF22C55E), size: 20),
+                            child: const Icon(Icons.point_of_sale_rounded, color: Color(0xFF36251D), size: 20),
                           ),
                           const SizedBox(width: 12),
                           Column(
@@ -454,18 +476,18 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                             children: [
                               const Text(
                                 "Daily Shift & Cash Drawer",
-                                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                               Text(
                                 "Reconciliation for ${DateFormat('EEE, dd MMM yyyy').format(_selectedDate)}",
-                                style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11),
                               ),
                             ],
                           ),
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                        icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -474,81 +496,81 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141815),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                      border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                     ),
                     child: Column(
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Total Day Revenue", style: TextStyle(color: Colors.white70, fontSize: 13)),
-                            Text("₹${dayTotal.toInt()}", style: const TextStyle(color: Color(0xFF22C55E), fontSize: 15, fontWeight: FontWeight.bold)),
+                            const Text("Total Day Revenue", style: TextStyle(color: Color(0xFF756257), fontSize: 13)),
+                            Text("₹${dayTotal.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold)),
                           ],
                         ),
                         const SizedBox(height: 8),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("UPI / Online Settled", style: TextStyle(color: Colors.white54, fontSize: 12)),
-                            Text("₹${upiTotal.toInt()}", style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                            const Text("UPI / Online Settled", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
+                            Text("₹${upiTotal.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600)),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Cash Sales Collected", style: TextStyle(color: Colors.white54, fontSize: 12)),
-                            Text("₹${cashTotal.toInt()}", style: const TextStyle(color: Color(0xFFFACC15), fontSize: 13, fontWeight: FontWeight.w600)),
+                            const Text("Cash Sales Collected", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
+                            Text("₹${cashTotal.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600)),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Total Closed Bills", style: TextStyle(color: Colors.white54, fontSize: 12)),
-                            Text("$billsCount Invoices", style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                            const Text("Total Closed Bills", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
+                            Text("$billsCount Invoices", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text("Opening Cash Float (₹)", style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                  const Text("Opening Cash Float (₹)", style: TextStyle(color: Color(0xFF756257), fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   TextField(
                     controller: floatController,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
                     decoration: InputDecoration(
                       hintText: "Enter opening float amount",
-                      hintStyle: const TextStyle(color: Colors.white38),
-                      prefixIcon: const Icon(Icons.currency_rupee, color: Colors.white54, size: 16),
+                      hintStyle: const TextStyle(color: Color(0xFF9A8678)),
+                      prefixIcon: const Icon(Icons.currency_rupee, color: Color(0xFF9A8678), size: 16),
                       filled: true,
-                      fillColor: const Color(0xFF141815),
+                      fillColor: const Color(0xFFE8D8C4),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1))),
                     ),
                     onChanged: (_) => setModalState(() {}),
                   ),
                   const SizedBox(height: 12),
-                  const Text("Counted Cash in Drawer (₹)", style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                  const Text("Counted Cash in Drawer (₹)", style: TextStyle(color: Color(0xFF756257), fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   TextField(
                     controller: cashController,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
                     decoration: InputDecoration(
                       hintText: "Enter physical cash counted",
-                      hintStyle: const TextStyle(color: Colors.white38),
-                      prefixIcon: const Icon(Icons.payments_outlined, color: Colors.white54, size: 16),
+                      hintStyle: const TextStyle(color: Color(0xFF9A8678)),
+                      prefixIcon: const Icon(Icons.payments_outlined, color: Color(0xFF9A8678), size: 16),
                       filled: true,
-                      fillColor: const Color(0xFF141815),
+                      fillColor: const Color(0xFFE8D8C4),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1))),
                     ),
                     onChanged: (_) => setModalState(() {}),
                   ),
@@ -557,11 +579,11 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: variance == 0
-                          ? const Color(0xFF1B3822).withOpacity(0.3)
+                          ? const Color(0xFFEFE2D1).withOpacity(0.3)
                           : (variance < 0 ? const Color(0xFF381B1B).withOpacity(0.4) : const Color(0xFF38311B).withOpacity(0.4)),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: variance == 0 ? const Color(0xFF22C55E) : (variance < 0 ? Colors.redAccent : Colors.amber),
+                        color: variance == 0 ? const Color(0xFF36251D) : (variance < 0 ? Colors.redAccent : Colors.amber),
                         width: 1,
                       ),
                     ),
@@ -573,7 +595,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                           children: [
                             Text(
                               "Expected in Drawer: ₹${expectedCashInDrawer.toInt()}",
-                              style: const TextStyle(color: Colors.white70, fontSize: 11),
+                              style: const TextStyle(color: Color(0xFF756257), fontSize: 11),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -581,7 +603,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                   ? "Drawer Balanced"
                                   : (variance < 0 ? "Short by ₹${(-variance).toInt()}" : "Surplus of ₹${variance.toInt()}"),
                               style: TextStyle(
-                                color: variance == 0 ? const Color(0xFF22C55E) : (variance < 0 ? Colors.redAccent : Colors.amber),
+                                color: variance == 0 ? const Color(0xFF36251D) : (variance < 0 ? Colors.redAccent : Colors.amber),
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -590,7 +612,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                         ),
                         Icon(
                           variance == 0 ? Icons.check_circle_rounded : (variance < 0 ? Icons.warning_rounded : Icons.info_rounded),
-                          color: variance == 0 ? const Color(0xFF22C55E) : (variance < 0 ? Colors.redAccent : Colors.amber),
+                          color: variance == 0 ? const Color(0xFF36251D) : (variance < 0 ? Colors.redAccent : Colors.amber),
                           size: 24,
                         ),
                       ],
@@ -602,8 +624,8 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     height: 48,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF22C55E),
-                        foregroundColor: Colors.black,
+                        backgroundColor: const Color(0xFF36251D),
+                        foregroundColor: const Color(0xFFF5ECE0),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(Icons.task_alt_rounded, size: 18),
@@ -615,11 +637,11 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                             content: Text(
                               "Shift closed! Day total: ₹${dayTotal.toInt()} • Drawer: ₹${curCounted.toInt()} (Variance: ₹${variance.toInt()})",
                             ),
-                            backgroundColor: const Color(0xFF141815),
+                            backgroundColor: const Color(0xFFE8D8C4),
                             behavior: SnackBarBehavior.floating,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
-                              side: const BorderSide(color: Color(0xFF22C55E)),
+                              side: const BorderSide(color: Color(0xFF36251D)),
                             ),
                           ),
                         );
@@ -638,7 +660,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: widget.appState,
@@ -653,19 +675,42 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
 
             for (final inv in dayInvoices) {
               final g = ((inv['grandTotal'] ?? inv['grand_total'] ?? 0) as num).toDouble();
-              dayTotal += g;
               final m = (inv['paymentMethod'] ?? inv['payment_method'] ?? '').toString().toUpperCase();
-              if (m.contains('UPI')) {
-                upiTotal += g;
-              } else if (m.contains('CASH')) {
-                cashTotal += g;
-              } else if (m.contains('CARD')) {
-                cardTotal += g;
+              if (m.contains('SPLIT')) {
+                final bd = _extractSplitBreakdown(inv);
+                final upiPart = bd['upi'] ?? 0.0;
+                final cashPart = bd['cash'] ?? 0.0;
+                final cardPart = bd['card'] ?? 0.0;
+                if (_paymentFilter == "UPI") {
+                  dayTotal += upiPart;
+                  upiTotal += upiPart;
+                } else if (_paymentFilter == "CASH") {
+                  dayTotal += cashPart;
+                  cashTotal += cashPart;
+                } else {
+                  dayTotal += g;
+                  upiTotal += upiPart;
+                  cashTotal += cashPart;
+                  cardTotal += cardPart;
+                }
+              } else {
+                dayTotal += g;
+                if (m.contains('UPI')) {
+                  upiTotal += g;
+                } else if (m.contains('CASH')) {
+                  cashTotal += g;
+                } else if (m.contains('CARD')) {
+                  cardTotal += g;
+                }
               }
             }
 
-            // Fallback for today if state has todayRevenue recorded
-            if (dayTotal == 0 && _isSameDay(_selectedDate, DateTime.now()) && widget.appState.todayRevenue > 0) {
+            // Fallback for today only on unfiltered view if state has todayRevenue recorded
+            if (dayTotal == 0 &&
+                _paymentFilter == "ALL" &&
+                _query.trim().isEmpty &&
+                _isSameDay(_selectedDate, DateTime.now()) &&
+                widget.appState.todayRevenue > 0) {
               dayTotal = widget.appState.todayRevenue;
             }
 
@@ -680,7 +725,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     children: [
                       const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                       IconButton(
-                        icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                        icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                         tooltip: "Salon Operations Alerts",
                         onPressed: () => showSalonNotificationModal(context, widget.appState),
                       ),
@@ -695,7 +740,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     children: [
                       if (widget.showBackButton)
                         IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                           onPressed: () {
                             if (widget.onBack != null) {
                               widget.onBack!();
@@ -710,26 +755,28 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _viewMode == 0 ? "Daily Register & Payments" : "Customers CRM",
-                            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                            _viewMode == 0
+                                ? (widget.appState.isSalonStaff ? "My Bills & Receipts" : "Daily Register & Payments")
+                                : (widget.appState.isSalonStaff ? "My Clients (CRM)" : "Customers CRM"),
+                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           Text(
                             _viewMode == 0
-                                ? "Settled customer bills for ${DateFormat('EEE, dd MMM').format(_selectedDate)}"
-                                : "${widget.appState.visibleCustomers.length} clients (${widget.appState.activeBranch?.name ?? 'This Branch'})",
-                            style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+                                ? "${widget.appState.isSalonStaff ? 'Your settled bills' : 'Settled customer bills'} for ${DateFormat('EEE, dd MMM').format(_selectedDate)}"
+                                : "${widget.appState.visibleCustomers.length} ${widget.appState.isSalonStaff ? 'personal clients' : 'clients'} (${widget.appState.activeBranch?.name ?? 'This Branch'})",
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11),
                           ),
                         ],
                       ),
                       const Spacer(),
-                      if (_viewMode == 1) ...[
+                      if (_viewMode == 1 && !widget.appState.isSalonStaff) ...[
                         IconButton(
-                          icon: const Icon(Icons.campaign_outlined, color: Color(0xFF22C55E), size: 20),
+                          icon: const Icon(Icons.campaign_outlined, color: Color(0xFF36251D), size: 20),
                           tooltip: "WhatsApp Campaign",
                           onPressed: () => showWhatsAppCampaignRunnerModal(context, widget.appState),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.file_upload_outlined, color: Color(0xFF22C55E), size: 20),
+                          icon: const Icon(Icons.file_upload_outlined, color: Color(0xFF36251D), size: 20),
                           tooltip: "Import Clients",
                           onPressed: () => showImportClientsModal(context, widget.appState),
                         ),
@@ -745,9 +792,9 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     height: 38,
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF101311),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                      border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                     ),
                     child: Row(
                       children: [
@@ -756,7 +803,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                             onTap: () => setState(() => _viewMode = 0),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: _viewMode == 0 ? const Color(0xFF1B3822) : Colors.transparent,
+                                color: _viewMode == 0 ? const Color(0xFFEFE2D1) : Colors.transparent,
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               alignment: Alignment.center,
@@ -766,13 +813,13 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                   Icon(
                                     Icons.receipt_long_rounded,
                                     size: 15,
-                                    color: _viewMode == 0 ? const Color(0xFF22C55E) : Colors.white60,
+                                    color: _viewMode == 0 ? const Color(0xFF36251D) : Color(0xFF756257),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    "Payment Records",
+                                    widget.appState.isSalonStaff ? "My Bills" : "Payment Records",
                                     style: TextStyle(
-                                      color: _viewMode == 0 ? const Color(0xFF22C55E) : Colors.white60,
+                                      color: _viewMode == 0 ? const Color(0xFF36251D) : Color(0xFF756257),
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -787,7 +834,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                             onTap: () => setState(() => _viewMode = 1),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: _viewMode == 1 ? const Color(0xFF1B3822) : Colors.transparent,
+                                color: _viewMode == 1 ? const Color(0xFFEFE2D1) : Colors.transparent,
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               alignment: Alignment.center,
@@ -797,13 +844,15 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                   Icon(
                                     Icons.people_alt_rounded,
                                     size: 15,
-                                    color: _viewMode == 1 ? const Color(0xFF22C55E) : Colors.white60,
+                                    color: _viewMode == 1 ? const Color(0xFF36251D) : Color(0xFF756257),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    "Clients CRM (${widget.appState.visibleCustomers.length})",
+                                    widget.appState.isSalonStaff
+                                        ? "My Clients (${widget.appState.visibleCustomers.length})"
+                                        : "Clients CRM (${widget.appState.visibleCustomers.length})",
                                     style: TextStyle(
-                                      color: _viewMode == 1 ? const Color(0xFF22C55E) : Colors.white60,
+                                      color: _viewMode == 1 ? const Color(0xFF36251D) : Color(0xFF756257),
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -844,15 +893,15 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF101311),
+                                color: const Color(0xFFE8D8C4),
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                border: Border.all(color: Color(0xFF36251D).withOpacity(0.12)),
                               ),
                               child: const Row(
                                 children: [
-                                  Icon(Icons.calendar_month_rounded, color: Color(0xFF22C55E), size: 14),
+                                  Icon(Icons.calendar_month_rounded, color: Color(0xFF36251D), size: 14),
                                   SizedBox(width: 4),
-                                  Text("Pick Date", style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                                  Text("Pick Date", style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                             ),
@@ -869,12 +918,12 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF101E14), Color(0xFF0F1411)],
+                          colors: [Color(0xFFEFE2D1), Color(0xFF0F1411)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.25)),
+                        border: Border.all(color: const Color(0xFF36251D).withOpacity(0.25)),
                       ),
                       child: Row(
                         children: [
@@ -886,45 +935,45 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                   _isSameDay(_selectedDate, DateTime.now())
                                       ? "TODAY'S TOTAL"
                                       : "DAY'S TOTAL (${DateFormat('dd MMM').format(_selectedDate).toUpperCase()})",
-                                  style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 10, letterSpacing: 1),
+                                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 10, letterSpacing: 1),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   "₹${dayTotal.toInt()}",
-                                  style: const TextStyle(color: Color(0xFF22C55E), fontSize: 22, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 22, fontWeight: FontWeight.bold),
                                 ),
                               ],
                             ),
                           ),
-                          Container(width: 1, height: 32, color: Colors.white.withOpacity(0.1)),
+                          Container(width: 1, height: 32, color: Color(0xFF36251D).withOpacity(0.1)),
                           const SizedBox(width: 14),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 "BILLS CLOSED",
-                                style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 10, letterSpacing: 1),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 10, letterSpacing: 1),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 "${dayInvoices.length} Paid",
-                                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
                           const SizedBox(width: 14),
-                          Container(width: 1, height: 32, color: Colors.white.withOpacity(0.1)),
+                          Container(width: 1, height: 32, color: Color(0xFF36251D).withOpacity(0.1)),
                           const SizedBox(width: 14),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 "UPI: ₹${upiTotal.toInt()}",
-                                style: const TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
                               ),
                               Text(
                                 "Cash: ₹${cashTotal.toInt()}",
-                                style: const TextStyle(color: Color(0xFFFACC15), fontSize: 11, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -933,34 +982,35 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     ),
                   ),
 
-                  // Shift Reconciliation Action Strip
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 38,
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF22C55E), width: 1.1),
-                          backgroundColor: const Color(0xFF101311),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                  // Shift Reconciliation Action Strip (hidden for stylists)
+                  if (!widget.appState.isSalonStaff)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 38,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFF36251D), width: 1.1),
+                            backgroundColor: const Color(0xFFE8D8C4),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                          ),
+                          icon: const Icon(Icons.point_of_sale_rounded, color: Color(0xFF36251D), size: 16),
+                          label: const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Shift Close & Cash Drawer Reconciliation",
+                                style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                              Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF36251D), size: 12),
+                            ],
+                          ),
+                          onPressed: () => _showShiftReconciliationModal(dayTotal, cashTotal, upiTotal, dayInvoices.length),
                         ),
-                        icon: const Icon(Icons.point_of_sale_rounded, color: Color(0xFF22C55E), size: 16),
-                        label: const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "Shift Close & Cash Drawer Reconciliation",
-                              style: TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                            Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF22C55E), size: 12),
-                          ],
-                        ),
-                        onPressed: () => _showShiftReconciliationModal(dayTotal, cashTotal, upiTotal, dayInvoices.length),
                       ),
                     ),
-                  ),
 
                   // Search + Method Filter Row
                   Padding(
@@ -971,18 +1021,18 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                           child: Container(
                             height: 38,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF101311),
+                              color: const Color(0xFFE8D8C4),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white.withOpacity(0.08)),
+                              border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                             ),
                             child: TextField(
                               controller: _searchCtrl,
                               onChanged: (v) => setState(() => _query = v),
-                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                              style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
                               decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 16),
+                                prefixIcon: const Icon(Icons.search, color: Color(0xFF9A8678), size: 16),
                                 hintText: "Search customer, mobile or invoice...",
-                                hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 11),
+                                hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.35), fontSize: 11),
                                 border: InputBorder.none,
                                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                               ),
@@ -1007,16 +1057,16 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.receipt_long_outlined, color: Colors.white.withOpacity(0.2), size: 48),
+                                Icon(Icons.receipt_long_outlined, color: Color(0xFF36251D).withOpacity(0.2), size: 48),
                                 const SizedBox(height: 10),
                                 Text(
                                   "No payment records for ${DateFormat('dd MMM yyyy').format(_selectedDate)}",
-                                  style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+                                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 13),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   "Bills confirmed at POS or Counter will automatically appear here.",
-                                  style: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 11),
+                                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.35), fontSize: 11),
                                 ),
                               ],
                             ),
@@ -1034,7 +1084,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                               final dateStr = (inv['date'] ?? inv['paidAt'] ?? 'Today').toString();
 
                               // Customer Profile Lookup (Gender, DOB)
-                              final custMatch = widget.appState.customers.firstWhere(
+                              final custMatch = widget.appState.visibleCustomers.firstWhere(
                                 (c) => (phone.isNotEmpty && c.phone == phone) || c.name.toLowerCase() == name.toLowerCase(),
                                 orElse: () => Customer(
                                   id: '',
@@ -1073,9 +1123,9 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                 margin: const EdgeInsets.only(bottom: 10),
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF101311),
+                                  color: const Color(0xFFE8D8C4),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                                  border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1092,23 +1142,23 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                                 children: [
                                                   Text(
                                                     name,
-                                                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                                                   ),
                                                   const SizedBox(width: 6),
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFF142419),
+                                                      color: const Color(0xFFEFE2D1),
                                                       borderRadius: BorderRadius.circular(4),
                                                     ),
-                                                    child: const Text("PAID", style: TextStyle(color: Color(0xFF22C55E), fontSize: 9, fontWeight: FontWeight.bold)),
+                                                    child: const Text("PAID", style: TextStyle(color: Color(0xFF36251D), fontSize: 9, fontWeight: FontWeight.bold)),
                                                   ),
                                                 ],
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
                                                 phone.isNotEmpty ? phone : "Walk-in Guest",
-                                                style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+                                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11),
                                               ),
                                             ],
                                           ),
@@ -1118,19 +1168,19 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                           children: [
                                             Text(
                                               "₹${grandTotal.toInt()}",
-                                              style: const TextStyle(color: Color(0xFF22C55E), fontSize: 16, fontWeight: FontWeight.bold),
+                                              style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                                             ),
                                             const SizedBox(height: 2),
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(
                                                 color: isGooglePay
-                                                    ? const Color(0xFF172B38)
+                                                    ? const Color(0xFFEFE2D1)
                                                     : (isPhonePe
                                                         ? const Color(0xFF2A1738)
                                                         : (isUpi
-                                                            ? const Color(0xFF1B3822)
-                                                            : (isCash ? const Color(0xFF2D2311) : const Color(0xFF152238)))),
+                                                            ? const Color(0xFFEFE2D1)
+                                                            : (isCash ? const Color(0xFF2D2311) : const Color(0xFFEFE2D1)))),
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: Text(
@@ -1141,8 +1191,8 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                                       : (isPhonePe
                                                           ? const Color(0xFFC084FC)
                                                           : (isUpi
-                                                              ? const Color(0xFF22C55E)
-                                                              : (isCash ? const Color(0xFFFACC15) : const Color(0xFF93C5FD)))),
+                                                              ? const Color(0xFF36251D)
+                                                              : (isCash ? const Color(0xFF36251D) : const Color(0xFF93C5FD)))),
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.bold,
                                                 ),
@@ -1162,26 +1212,26 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                         if (gender.isNotEmpty)
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(color: const Color(0xFF141815), borderRadius: BorderRadius.circular(4)),
-                                            child: Text("Gender: $gender", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 10)),
+                                            decoration: BoxDecoration(color: const Color(0xFFE8D8C4), borderRadius: BorderRadius.circular(4)),
+                                            child: Text("Gender: $gender", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 10)),
                                           ),
                                         if (dob.isNotEmpty)
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(color: const Color(0xFF141815), borderRadius: BorderRadius.circular(4)),
-                                            child: Text("DOB: $dob", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 10)),
+                                            decoration: BoxDecoration(color: const Color(0xFFE8D8C4), borderRadius: BorderRadius.circular(4)),
+                                            child: Text("DOB: $dob", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 10)),
                                           ),
                                         if (stylist.isNotEmpty)
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(color: const Color(0xFF142419), borderRadius: BorderRadius.circular(4)),
-                                            child: Text("Stylist: $stylist", style: const TextStyle(color: Color(0xFF22C55E), fontSize: 10, fontWeight: FontWeight.bold)),
+                                            decoration: BoxDecoration(color: const Color(0xFFEFE2D1), borderRadius: BorderRadius.circular(4)),
+                                            child: Text("Stylist: $stylist", style: const TextStyle(color: Color(0xFF36251D), fontSize: 10, fontWeight: FontWeight.bold)),
                                           ),
                                         if (discount > 0)
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                             decoration: BoxDecoration(color: const Color(0xFF2E2211), borderRadius: BorderRadius.circular(4)),
-                                            child: Text("Discount: -₹${discount.toInt()}", style: const TextStyle(color: Color(0xFFFACC15), fontSize: 10, fontWeight: FontWeight.bold)),
+                                            child: Text("Discount: -₹${discount.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 10, fontWeight: FontWeight.bold)),
                                           ),
                                       ],
                                     ),
@@ -1193,7 +1243,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                         margin: const EdgeInsets.only(bottom: 6),
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF141815),
+                                          color: const Color(0xFFE8D8C4),
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Column(
@@ -1208,18 +1258,18 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                                 padding: const EdgeInsets.symmetric(vertical: 2),
                                                 child: Row(
                                                   children: [
-                                                    const Icon(Icons.content_cut, color: Color(0xFF22C55E), size: 11),
+                                                    const Icon(Icons.content_cut, color: Color(0xFF36251D), size: 11),
                                                     const SizedBox(width: 6),
                                                     Expanded(
                                                       child: Text(
                                                         qty > 1 ? "$sName × $qty" : sName,
-                                                        style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 11.5),
+                                                        style: TextStyle(color: Color(0xFF36251D).withOpacity(0.85), fontSize: 11.5),
                                                       ),
                                                     ),
                                                     Text(
                                                       "₹$lineTotal",
                                                       style: const TextStyle(
-                                                        color: Color(0xFF22C55E),
+                                                        color: Color(0xFF36251D),
                                                         fontSize: 11.5,
                                                         fontWeight: FontWeight.bold,
                                                       ),
@@ -1238,7 +1288,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                         margin: const EdgeInsets.only(bottom: 6),
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF191612),
+                                          color: const Color(0xFFEFE2D1),
                                           borderRadius: BorderRadius.circular(8),
                                           border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.2)),
                                         ),
@@ -1248,7 +1298,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
-                                                "Products: ${productItems.map((i) => "${i['name']} × ${i['quantity'] ?? i['qty'] ?? 1}").join(', ')}",
+                                                "Homecare Products: ${productItems.map((i) => "${i['name']} × ${i['quantity'] ?? i['qty'] ?? 1}").join(', ')}",
                                                 style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 11),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
@@ -1263,7 +1313,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                       children: [
                                         Text(
                                           dateStr,
-                                          style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 10),
+                                          style: TextStyle(color: Color(0xFF36251D).withOpacity(0.4), fontSize: 10),
                                         ),
                                         Row(
                                           children: [
@@ -1273,28 +1323,52 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                                 minimumSize: Size.zero,
                                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                               ),
-                                              icon: const Icon(Icons.share, size: 13, color: Color(0xFF22C55E)),
+                                              icon: const Icon(Icons.share, size: 13, color: Color(0xFF36251D)),
                                               label: const Text(
                                                 "WhatsApp",
-                                                style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+                                                style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
                                               ),
                                               onPressed: () => _sendWhatsAppReceipt(inv),
                                             ),
                                             const SizedBox(width: 8),
                                             OutlinedButton.icon(
                                               style: OutlinedButton.styleFrom(
-                                                side: BorderSide(color: Colors.white.withOpacity(0.15)),
+                                                side: BorderSide(color: Color(0xFF36251D).withOpacity(0.15)),
                                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                                 minimumSize: Size.zero,
                                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                               ),
-                                              icon: const Icon(Icons.receipt_long, size: 13, color: Colors.white70),
+                                              icon: const Icon(Icons.receipt_long, size: 13, color: Color(0xFF756257)),
                                               label: const Text(
                                                 "Receipt",
-                                                style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+                                                style: TextStyle(color: Color(0xFF756257), fontSize: 11, fontWeight: FontWeight.w600),
                                               ),
                                               onPressed: () => _showReceiptModal(inv),
                                             ),
+                                            if (widget.appState.canEditInvoiceRecord(inv)) ...[
+                                              const SizedBox(width: 6),
+                                              OutlinedButton.icon(
+                                                style: OutlinedButton.styleFrom(
+                                                  side: const BorderSide(color: Color(0xFFA97843)),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                  minimumSize: Size.zero,
+                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                ),
+                                                icon: const Icon(Icons.edit_outlined, size: 13, color: Color(0xFF36251D)),
+                                                label: const Text(
+                                                  "Edit",
+                                                  style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
+                                                ),
+                                                onPressed: () async {
+                                                  await EditInvoiceSheet.show(
+                                                    context: context,
+                                                    appState: widget.appState,
+                                                    invoice: inv,
+                                                  );
+                                                  if (mounted) setState(() {});
+                                                },
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ],
@@ -1315,18 +1389,18 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                     child: Container(
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF101311),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                       ),
                       child: TextField(
                         controller: _searchCtrl,
                         onChanged: (v) => setState(() => _query = v.toLowerCase()),
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
                         decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18),
+                          prefixIcon: const Icon(Icons.search, color: Color(0xFF9A8678), size: 18),
                           hintText: "Search customer by name or phone",
-                          hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 13),
+                          hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.35), fontSize: 13),
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(vertical: 12),
                         ),
@@ -1352,7 +1426,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                   Expanded(
                     child: Builder(
                       builder: (context) {
-                        final inSalonNames = widget.appState.inSalonClients
+                        final inSalonNames = widget.appState.branchInSalonClients
                             .where((i) => i.status == "In Salon")
                             .map((i) => i.customerName.toLowerCase())
                             .toSet();
@@ -1406,7 +1480,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                   gradient: LinearGradient(
                                     colors: [
                                       const Color(0xFFF59E0B).withOpacity(0.18),
-                                      const Color(0xFF141815),
+                                      const Color(0xFFE8D8C4),
                                     ],
                                   ),
                                   borderRadius: BorderRadius.circular(16),
@@ -1445,7 +1519,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                             Expanded(
                                               child: Text(
                                                 "${bCust.name} • $whenLabel",
-                                                style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.w600),
                                               ),
                                             ),
                                             GestureDetector(
@@ -1453,15 +1527,15 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                               child: Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(0xFF22C55E),
+                                                  color: const Color(0xFF36251D),
                                                   borderRadius: BorderRadius.circular(20),
                                                 ),
                                                 child: const Row(
                                                   mainAxisSize: MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.chat_rounded, color: Colors.black, size: 12),
+                                                    Icon(Icons.chat_rounded, color: Color(0xFFF5ECE0), size: 12),
                                                     SizedBox(width: 4),
-                                                    Text("Send Offer", style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+                                                    Text("Send Offer", style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 11, fontWeight: FontWeight.bold)),
                                                   ],
                                                 ),
                                               ),
@@ -1496,12 +1570,12 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                 margin: const EdgeInsets.only(bottom: 10),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF101311),
+                                  color: const Color(0xFFE8D8C4),
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     color: isBdaySoon
                                         ? const Color(0xFFF59E0B).withOpacity(0.55)
-                                        : Colors.white.withOpacity(0.08),
+                                        : Color(0xFF36251D).withOpacity(0.08),
                                   ),
                                 ),
                                 child: Row(
@@ -1521,7 +1595,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                                 child: Text(
                                                   customer.name,
                                                   style: TextStyle(
-                                                    color: isBdaySoon ? const Color(0xFFFBBF24) : Colors.white,
+                                                    color: isBdaySoon ? const Color(0xFFFBBF24) : Color(0xFF36251D),
                                                     fontSize: 14,
                                                     fontWeight: FontWeight.bold,
                                                   ),
@@ -1545,7 +1619,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                             ],
                                           ),
                                           const SizedBox(height: 2),
-                                          Text(customer.phone, style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12)),
+                                          Text(customer.phone, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12)),
                                         ],
                                       ),
                                     ),
@@ -1559,15 +1633,15 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.all(8),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF22C55E).withOpacity(0.15),
+                                          color: const Color(0xFF36251D).withOpacity(0.15),
                                           shape: BoxShape.circle,
-                                          border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.4)),
+                                          border: Border.all(color: const Color(0xFF36251D).withOpacity(0.4)),
                                         ),
-                                        child: const Icon(Icons.chat_rounded, color: Color(0xFF22C55E), size: 16),
+                                        child: const Icon(Icons.chat_rounded, color: Color(0xFF36251D), size: 16),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+                                    const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 18),
                                   ],
                                 ),
                               ),
@@ -1584,7 +1658,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF22C55E),
+        backgroundColor: const Color(0xFF36251D),
         elevation: 4,
         onPressed: () {
           Navigator.push(
@@ -1592,7 +1666,7 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
             MaterialPageRoute(builder: (_) => CheckInCustomerScreen(appState: widget.appState)),
           );
         },
-        child: const Icon(Icons.add, color: Colors.black, size: 28),
+        child: const Icon(Icons.add, color: Color(0xFFF5ECE0), size: 28),
       ),
     );
   }
@@ -1603,14 +1677,14 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF22C55E) : const Color(0xFF101311),
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.08)),
+          border: Border.all(color: isSelected ? Colors.transparent : Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -1626,14 +1700,14 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1B3822) : const Color(0xFF101311),
+          color: isSelected ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isSelected ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.08)),
+          border: Border.all(color: isSelected ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Text(
           method,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white60,
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF756257),
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
@@ -1649,14 +1723,14 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF22C55E) : const Color(0xFF101311),
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.08)),
+          border: Border.all(color: isSelected ? Colors.transparent : Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),

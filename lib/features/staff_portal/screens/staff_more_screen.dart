@@ -18,7 +18,7 @@ class StaffMoreScreen extends StatelessWidget {
   void _showMyProfileSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -29,34 +29,45 @@ class StaffMoreScreen extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 34,
-              backgroundColor: const Color(0xFF1A2820),
-              child: Text(appState.userInitial, style: const TextStyle(color: Color(0xFF22C55E), fontSize: 26, fontWeight: FontWeight.bold)),
+              backgroundColor: const Color(0xFFEFE2D1),
+              child: Text(appState.userInitial, style: const TextStyle(color: Color(0xFF36251D), fontSize: 26, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 12),
-            Text(appState.displayName, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(appState.displayName, style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text("${appState.userRole == 'Owner' ? 'Salon Owner' : 'Front Desk Receptionist'} • ${appState.salonName}", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12)),
+            Text("${appState.userRole == 'Owner' ? 'Salon Owner' : 'Front Desk Receptionist'} • ${appState.salonName}", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12)),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF141815),
+                color: const Color(0xFFE8D8C4),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   Column(
                     children: [
-                      const Text("09:00 AM", style: TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold, fontSize: 14)),
-                      Text("Clock In", style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11)),
+                      Text(
+                        () {
+                          final matched = appState.branchStaff.where(
+                            (s) => s.name.toLowerCase() == appState.currentUserName.toLowerCase(),
+                          ).toList();
+                          if (matched.isNotEmpty && matched.first.checkInTime.isNotEmpty) {
+                            return matched.first.checkInTime;
+                          }
+                          return "--";
+                        }(),
+                        style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      Text("Clock In", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11)),
                     ],
                   ),
                   Column(
                     children: [
-                      Text("${appState.staffCompletedCount}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                      Text("Checkouts", style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11)),
+                      Text("${appState.staffCompletedCount}", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text("Checkouts", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11)),
                     ],
                   ),
                 ],
@@ -67,10 +78,10 @@ class StaffMoreScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF22C55E), size: 18),
-                  label: const Text("Switch to Owner Mode", style: TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
+                  icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF36251D), size: 18),
+                  label: const Text("Switch to Owner Mode", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF22C55E)),
+                    side: const BorderSide(color: Color(0xFF36251D)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () {
@@ -88,7 +99,7 @@ class StaffMoreScreen extends StatelessWidget {
   void _showNotificationsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -96,22 +107,29 @@ class StaffMoreScreen extends StatelessWidget {
         final inSalon = appState.inSalonClients.where((c) => c.status == "In Salon").toList();
         final waiting = appState.inSalonClients.where((c) => c.status == "Waiting").toList();
         final availableSeats = appState.seats.where((s) => !s.isInUse).toList();
+        final lowStock = appState.lowStockInventoryItems;
 
-        return Padding(
+        return SingleChildScrollView(
           padding: const EdgeInsets.all(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("Salon Floor Alerts", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text("Salon Floor Alerts", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 14),
-              if (inSalon.isEmpty && waiting.isEmpty && availableSeats.isEmpty)
+              if (inSalon.isEmpty && waiting.isEmpty && availableSeats.isEmpty && lowStock.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(16),
                   alignment: Alignment.center,
-                  child: Text("No active floor alerts at this time", style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13)),
+                  child: Text("No active floor alerts at this time", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 13)),
                 )
               else ...[
+                ...lowStock.take(4).map(
+                  (item) => _buildAlertItem(
+                    item.runningOutOfStockMessage,
+                    "Running out (<30%)",
+                  ),
+                ),
                 if (inSalon.isNotEmpty)
                   _buildAlertItem("${inSalon.first.customerName} checked into ${inSalon.first.seatId}", "${inSalon.first.elapsedMinutes} mins ago"),
                 if (waiting.isNotEmpty)
@@ -131,16 +149,16 @@ class StaffMoreScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF141815),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.06)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(child: Text(msg, style: const TextStyle(color: Colors.white, fontSize: 12.5))),
+          Expanded(child: Text(msg, style: const TextStyle(color: Color(0xFF36251D), fontSize: 12.5))),
           const SizedBox(width: 8),
-          Text(time, style: const TextStyle(color: Color(0xFF22C55E), fontSize: 10.5, fontWeight: FontWeight.bold)),
+          Text(time, style: const TextStyle(color: Color(0xFF36251D), fontSize: 10.5, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -149,7 +167,7 @@ class StaffMoreScreen extends StatelessWidget {
   void _showAboutSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -160,13 +178,13 @@ class StaffMoreScreen extends StatelessWidget {
           children: [
             const RuvexiLogoWidget(fontSize: 20, showSubtitle: true),
             const SizedBox(height: 10),
-            Text("Version 1.0.0 • Salon Operating System", style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12)),
+            Text("Version 1.0.0 • Salon Operating System", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12)),
             const SizedBox(height: 18),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.shield_outlined, color: Color(0xFF22C55E)),
-              title: const Text("Privacy Policy", style: TextStyle(color: Colors.white, fontSize: 14)),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+              leading: const Icon(Icons.shield_outlined, color: Color(0xFF36251D)),
+              title: const Text("Privacy Policy", style: TextStyle(color: Color(0xFF36251D), fontSize: 14)),
+              trailing: const Icon(Icons.chevron_right, color: Color(0xFF9A8678)),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
@@ -174,9 +192,9 @@ class StaffMoreScreen extends StatelessWidget {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.description_outlined, color: Color(0xFF22C55E)),
-              title: const Text("Terms & Conditions", style: TextStyle(color: Colors.white, fontSize: 14)),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+              leading: const Icon(Icons.description_outlined, color: Color(0xFF36251D)),
+              title: const Text("Terms & Conditions", style: TextStyle(color: Color(0xFF36251D), fontSize: 14)),
+              trailing: const Icon(Icons.chevron_right, color: Color(0xFF9A8678)),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsConditionsScreen()));
@@ -191,7 +209,7 @@ class StaffMoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,7 +222,7 @@ class StaffMoreScreen extends StatelessWidget {
                 children: [
                   const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                     onPressed: () => _showNotificationsSheet(context),
                   ),
                 ],
@@ -218,14 +236,14 @@ class StaffMoreScreen extends StatelessWidget {
                 children: [
                   if (onBack != null)
                     IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                      icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                       onPressed: onBack,
                     )
                   else
                     const SizedBox(width: 12),
                   const Text(
                     "More",
-                    style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -286,7 +304,7 @@ class StaffMoreScreen extends StatelessWidget {
                       ),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: const Color(0xFFEF4444).withOpacity(0.45)),
-                        backgroundColor: const Color(0xFF1A0E0E),
+                        backgroundColor: const Color(0xFFEFE2D1),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
@@ -311,18 +329,18 @@ class StaffMoreScreen extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFF101311),
+          color: const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white70, size: 20),
+            Icon(icon, color: Color(0xFF756257), size: 20),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500)),
+              child: Text(title, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.w500)),
             ),
-            const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+            const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 18),
           ],
         ),
       ),

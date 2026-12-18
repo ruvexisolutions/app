@@ -19,14 +19,18 @@ class AppointmentsCalendarScreen extends StatefulWidget {
 class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen> {
   int _selectedFilterTab = 0; // 0: Today, 1: Upcoming, 2: Completed
   int _selectedDayIndex = 0;
+  bool _filterByDay = false;
+  DateTime? _customSelectedDate;
   late final List<Map<String, String>> _days;
+  late final List<DateTime> _dayDates;
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
+    _dayDates = List.generate(7, (idx) => now.add(Duration(days: idx)));
     _days = List.generate(7, (idx) {
-      final d = now.add(Duration(days: idx));
+      final d = _dayDates[idx];
       final dayName = DateFormat('E').format(d);
       final dateStr = idx == 0 ? DateFormat('dd MMM').format(d) : DateFormat('dd').format(d);
       return {"day": dayName, "date": dateStr};
@@ -36,7 +40,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,7 +52,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                 children: [
                   if (Navigator.canPop(context)) ...[
                     IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                      icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => Navigator.pop(context),
@@ -63,7 +67,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                           const Text(
                             "RUVEXI",
                             style: TextStyle(
-                              color: Colors.white,
+                              color: Color(0xFF36251D),
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 2.0,
@@ -74,7 +78,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                             height: 7,
                             margin: const EdgeInsets.only(left: 2, bottom: 8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF22C55E),
+                              color: const Color(0xFF36251D),
                               borderRadius: BorderRadius.circular(1),
                             ),
                           ),
@@ -83,7 +87,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       const Text(
                         "SOLUTIONS",
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: Color(0xFF756257),
                           fontSize: 8,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 3.5,
@@ -96,28 +100,28 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141815),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(color: Color(0xFF36251D).withOpacity(0.1)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.storefront_rounded, size: 12, color: Color(0xFF22C55E)),
+                        const Icon(Icons.storefront_rounded, size: 12, color: Color(0xFF36251D)),
                         const SizedBox(width: 6),
                         Text(
                           widget.appState.salonName,
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF22C55E)),
+                        const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF36251D)),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   // Bell notification
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFF36251D), size: 22),
                     tooltip: "Salon Alerts",
                     onPressed: () => showSalonNotificationModal(context, widget.appState),
                   ),
@@ -134,14 +138,18 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                   const Text(
                     "Appointments",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF36251D),
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       letterSpacing: -0.3,
                     ),
                   ),
-                  if (widget.appState.branches.isNotEmpty)
-                    BranchTopDropdownPill(appState: widget.appState),
+                  ListenableBuilder(
+                    listenable: widget.appState,
+                    builder: (context, _) => widget.appState.branches.isNotEmpty
+                        ? BranchTopDropdownPill(appState: widget.appState)
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               ),
             ),
@@ -174,37 +182,51 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       width: 52,
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF101311),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.calendar_month_outlined, color: Colors.white70, size: 20),
+                        icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF756257), size: 20),
                         onPressed: () async {
-                          await showDatePicker(
+                          final picked = await showDatePicker(
                             context: context,
-                            initialDate: DateTime.now(),
+                            initialDate: _customSelectedDate ?? DateTime.now(),
                             firstDate: DateTime(2025),
                             lastDate: DateTime(2030),
                           );
+                          if (picked != null && mounted) {
+                            setState(() {
+                              _customSelectedDate = picked;
+                              _filterByDay = true;
+                            });
+                          }
                         },
                       ),
                     );
                   }
 
                   final item = _days[index];
-                  final isSelected = _selectedDayIndex == index;
+                  final isSelected = _filterByDay && _customSelectedDate == null && _selectedDayIndex == index;
 
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedDayIndex = index),
+                    onTap: () => setState(() {
+                      if (_filterByDay && _selectedDayIndex == index && _customSelectedDate == null) {
+                        _filterByDay = false;
+                      } else {
+                        _selectedDayIndex = index;
+                        _customSelectedDate = null;
+                        _filterByDay = true;
+                      }
+                    }),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF122C1A) : const Color(0xFF101311),
+                        color: isSelected ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF22C55E).withOpacity(0.4) : Colors.white.withOpacity(0.08),
+                          color: isSelected ? const Color(0xFF36251D).withOpacity(0.4) : Color(0xFF36251D).withOpacity(0.08),
                         ),
                       ),
                       child: Column(
@@ -213,7 +235,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                           Text(
                             item["day"]!,
                             style: TextStyle(
-                              color: isSelected ? const Color(0xFF22C55E) : Colors.white60,
+                              color: isSelected ? const Color(0xFF36251D) : Color(0xFF756257),
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
@@ -222,7 +244,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                           Text(
                             item["date"]!,
                             style: TextStyle(
-                              color: isSelected ? Colors.white : Colors.white70,
+                              color: isSelected ? Color(0xFF36251D) : Color(0xFF756257),
                               fontSize: 12,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                             ),
@@ -241,9 +263,16 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
               child: ListenableBuilder(
                 listenable: widget.appState,
                 builder: (context, _) {
+                  final targetDay = _customSelectedDate ?? _dayDates[_selectedDayIndex];
                   final list = widget.appState.branchAppointments.where((a) {
+                    if (_filterByDay) {
+                      final sameDay = a.time.year == targetDay.year &&
+                          a.time.month == targetDay.month &&
+                          a.time.day == targetDay.day;
+                      if (!sameDay) return false;
+                    }
                     if (_selectedFilterTab == 0) return a.status != "Completed" && a.status != "Cancelled";
-                    if (_selectedFilterTab == 1) return a.status == "Upcoming";
+                    if (_selectedFilterTab == 1) return a.status == "Upcoming" || a.status == "Confirmed";
                     if (_selectedFilterTab == 2) return a.status == "Completed";
                     return true;
                   }).toList();
@@ -252,7 +281,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                     return Center(
                       child: Text(
                         "No appointments in this view",
-                        style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 14),
+                        style: TextStyle(color: Color(0xFF36251D).withOpacity(0.4), fontSize: 14),
                       ),
                     );
                   }
@@ -272,7 +301,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF22C55E),
+        backgroundColor: const Color(0xFF36251D),
         elevation: 4,
         onPressed: () {
           Navigator.push(
@@ -282,7 +311,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
             ),
           );
         },
-        child: const Icon(Icons.add, color: Colors.black, size: 28),
+        child: const Icon(Icons.add, color: Color(0xFFF5ECE0), size: 28),
       ),
     );
   }
@@ -294,16 +323,16 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF22C55E) : const Color(0xFF101311),
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.08),
+            color: isSelected ? Colors.transparent : Color(0xFF36251D).withOpacity(0.08),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -316,13 +345,13 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
     final timeStr = "${appt.time.hour.toString().padLeft(2, '0')}:${appt.time.minute.toString().padLeft(2, '0')} ${appt.time.hour >= 12 ? 'PM' : 'AM'}";
     final initials = appt.customerName.split(' ').map((n) => n.isNotEmpty ? n[0] : '').take(2).join();
 
-    Color pillBg = const Color(0xFF1E293B);
+    Color pillBg = const Color(0xFFEFE2D1);
     Color pillText = const Color(0xFF38BDF8);
     if (appt.status == "In Service") {
-      pillBg = const Color(0xFF122C1A);
-      pillText = const Color(0xFF22C55E);
+      pillBg = const Color(0xFFEFE2D1);
+      pillText = const Color(0xFF36251D);
     } else if (appt.status == "Confirmed") {
-      pillBg = const Color(0xFF1E293B);
+      pillBg = const Color(0xFFEFE2D1);
       pillText = const Color(0xFF60A5FA);
     } else if (appt.status == "Upcoming") {
       pillBg = const Color(0xFF332306);
@@ -345,9 +374,9 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF101311),
+          color: const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Row(
           children: [
@@ -356,7 +385,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
               width: 3,
               height: 38,
               decoration: BoxDecoration(
-                color: const Color(0xFF22C55E),
+                color: const Color(0xFF36251D),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -366,7 +395,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
             Text(
               timeStr,
               style: const TextStyle(
-                color: Colors.white,
+                color: Color(0xFF36251D),
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
@@ -396,7 +425,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                   Text(
                     appt.customerName,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF36251D),
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -407,7 +436,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                   Text(
                     appt.serviceName,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.55),
+                      color: Color(0xFF36251D).withOpacity(0.55),
                       fontSize: 11,
                     ),
                     maxLines: 1,

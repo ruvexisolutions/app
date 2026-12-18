@@ -28,25 +28,22 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
   final _notesCtrl = TextEditingController();
 
   final List<ServiceItem> _selectedServices = [];
-  String _assignedStaff = "Manoj K";
+  String _assignedStaff = "";
   String? _selectedSeatId;
   String _selectedGender = "Female";
   DateTime? _selectedDob;
   Customer? _matchedCustomer;
+  bool _isSubmitting = false;
 
   void _onCustomerDetailsChanged() {
-    final rawPhone = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+    final rawPhone = RuvexiAppState.normalizePhoneDigits(_phoneCtrl.text);
     final rawName = _nameCtrl.text.trim().toLowerCase();
 
     Customer? match;
     if (rawPhone.length >= 7) {
-      match = widget.appState.customers.cast<Customer?>().firstWhere(
-        (c) => c != null && c.phone.replaceAll(RegExp(r'\D'), '').contains(rawPhone),
-        orElse: () => null,
-      );
-    }
-    if (match == null && rawName.length >= 3) {
-      match = widget.appState.customers.cast<Customer?>().firstWhere(
+      match = widget.appState.findCustomerByPhone(_phoneCtrl.text, pool: widget.appState.visibleCustomers);
+    } else if (rawPhone.isEmpty && rawName.length >= 3) {
+      match = widget.appState.visibleCustomers.cast<Customer?>().firstWhere(
         (c) => c != null && c.name.toLowerCase() == rawName,
         orElse: () => null,
       );
@@ -92,10 +89,10 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
         return Theme(
           data: ThemeData.dark().copyWith(
             colorScheme: const ColorScheme.dark(
-              primary: Color(0xFF22C55E),
+              primary: Color(0xFF36251D),
               onPrimary: Colors.black,
-              surface: Color(0xFF141815),
-              onSurface: Colors.white,
+              surface: Color(0xFFE8D8C4),
+              onSurface: Color(0xFF36251D),
             ),
           ),
           child: child!,
@@ -111,13 +108,18 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
   void initState() {
     super.initState();
     _selectedSeatId = widget.preselectedSeatId;
-    final stylists = widget.appState.branchStylists;
-    if (stylists.isNotEmpty) {
-      _assignedStaff = stylists.first.name;
-    } else if (widget.appState.branchStaff.isNotEmpty) {
-      _assignedStaff = widget.appState.branchStaff.first.name;
+    final linkedSelf = widget.appState.isSalonStaff ? widget.appState.linkedStaffProfile : null;
+    if (linkedSelf != null) {
+      _assignedStaff = linkedSelf.name;
     } else {
-      _assignedStaff = "";
+      final stylists = widget.appState.branchStylists;
+      if (stylists.isNotEmpty) {
+        _assignedStaff = stylists.first.name;
+      } else if (widget.appState.branchStaff.isNotEmpty) {
+        _assignedStaff = widget.appState.branchStaff.first.name;
+      } else {
+        _assignedStaff = "";
+      }
     }
     _nameCtrl.addListener(_onCustomerDetailsChanged);
     _phoneCtrl.addListener(_onCustomerDetailsChanged);
@@ -151,7 +153,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
   void _pickStaff() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -161,26 +163,26 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Assign Stylist", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Assign Stylist", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             if (widget.appState.branchStylists.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   "No stylists found for this branch. Add a stylist in Staff Management.",
-                  style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 13),
                 ),
               )
             else
               ...widget.appState.branchStylists.map((st) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(
-                      backgroundColor: const Color(0xFF18221B),
-                      child: Text(st.name.isNotEmpty ? st.name[0] : "S", style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
+                      backgroundColor: const Color(0xFFEFE2D1),
+                      child: Text(st.name.isNotEmpty ? st.name[0] : "S", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
                     ),
-                    title: Text(st.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                    subtitle: Text(st.role, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
-                    trailing: _assignedStaff == st.name ? const Icon(Icons.check_circle, color: Color(0xFF22C55E)) : null,
+                    title: Text(st.name, style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+                    subtitle: Text(st.role, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 12)),
+                    trailing: _assignedStaff == st.name ? const Icon(Icons.check_circle, color: Color(0xFF36251D)) : null,
                     onTap: () {
                       setState(() => _assignedStaff = st.name);
                       Navigator.pop(ctx);
@@ -207,7 +209,8 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
     }
   }
 
-  void _submitCheckIn() {
+  Future<void> _submitCheckIn() async {
+    if (_isSubmitting) return;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -215,6 +218,15 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
       );
       return;
     }
+
+    if (_selectedServices.isEmpty && widget.appState.catalog.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please add at least one service in Catalog before checking in.")),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
 
     final servicesToAssign = _selectedServices.isNotEmpty
         ? List<ServiceItem>.from(_selectedServices)
@@ -227,17 +239,28 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
       widget.appState.setPosCustomer(_matchedCustomer);
     }
 
-    widget.appState.checkInCustomer(
-      customerName: name,
-      phone: _phoneCtrl.text.trim(),
-      gender: _selectedGender,
-      dateOfBirth: dobStr,
-      services: servicesToAssign,
-      assignedStaff: _assignedStaff,
-      seatId: seatToAssign,
-      notes: _notesCtrl.text.trim(),
-    );
+    try {
+      await widget.appState.checkInCustomer(
+        customerName: name,
+        phone: _phoneCtrl.text.trim(),
+        gender: _selectedGender,
+        dateOfBirth: dobStr,
+        services: servicesToAssign,
+        assignedStaff: _assignedStaff,
+        seatId: seatToAssign,
+        notes: _notesCtrl.text.trim(),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Check-in notice: $e")),
+        );
+      }
+      return;
+    }
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text("$name checked in to $seatToAssign")),
     );
@@ -256,7 +279,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
         : _selectedServices.map((s) => s.name).join(" + ");
 
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,7 +292,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                 children: [
                   const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                     tooltip: "Salon Alerts",
                     onPressed: () => showSalonNotificationModal(context, widget.appState),
                   ),
@@ -283,12 +306,12 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                    icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                     onPressed: () => Navigator.pop(context),
                   ),
                   const Text(
                     "Check-in Customer",
-                    style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -306,17 +329,17 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                         margin: const EdgeInsets.only(bottom: 14),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF141815),
+                          color: const Color(0xFFE8D8C4),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _matchedCustomer != null
-                                ? const Color(0xFF22C55E).withValues(alpha: 0.5)
-                                : Colors.white.withValues(alpha: 0.08),
+                                ? const Color(0xFF36251D).withValues(alpha: 0.5)
+                                : Color(0xFF36251D).withValues(alpha: 0.08),
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.people_alt_outlined, color: Color(0xFF22C55E), size: 20),
+                            const Icon(Icons.people_alt_outlined, color: Color(0xFF36251D), size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -327,7 +350,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                                         ? "Client: ${_matchedCustomer!.name}"
                                         : "Search Existing / Universal Client",
                                     style: TextStyle(
-                                      color: _matchedCustomer != null ? Colors.white : Colors.white70,
+                                      color: _matchedCustomer != null ? Color(0xFF36251D) : Color(0xFF756257),
                                       fontSize: 13,
                                       fontWeight: _matchedCustomer != null ? FontWeight.bold : FontWeight.w500,
                                     ),
@@ -338,8 +361,8 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                                         : "Recognize client across all salon branches",
                                     style: TextStyle(
                                       color: _matchedCustomer != null
-                                          ? const Color(0xFF22C55E).withValues(alpha: 0.8)
-                                          : Colors.white.withValues(alpha: 0.4),
+                                          ? const Color(0xFF36251D).withValues(alpha: 0.8)
+                                          : Color(0xFF36251D).withValues(alpha: 0.4),
                                       fontSize: 10.5,
                                     ),
                                   ),
@@ -349,13 +372,13 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF22C55E).withValues(alpha: 0.12),
+                                color: const Color(0xFF36251D).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 _matchedCustomer != null ? "Change" : "Browse",
                                 style: const TextStyle(
-                                  color: Color(0xFF22C55E),
+                                  color: Color(0xFF36251D),
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -372,19 +395,19 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                         margin: const EdgeInsets.only(bottom: 14),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A12),
+                          color: const Color(0xFFEFE2D1),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFFACC15).withValues(alpha: 0.5)),
+                          border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.5)),
                         ),
                         child: Row(
                           children: [
                             Container(
                               padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFACC15).withValues(alpha: 0.18),
+                                color: const Color(0xFF36251D).withValues(alpha: 0.18),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.stars_rounded, color: Color(0xFFFACC15), size: 20),
+                              child: const Icon(Icons.stars_rounded, color: Color(0xFF36251D), size: 20),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -396,7 +419,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                                       Text(
                                         _matchedCustomer!.membership,
                                         style: const TextStyle(
-                                          color: Color(0xFFFACC15),
+                                          color: Color(0xFF36251D),
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13,
                                         ),
@@ -405,13 +428,13 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF22C55E).withValues(alpha: 0.2),
+                                          color: const Color(0xFF36251D).withValues(alpha: 0.2),
                                           borderRadius: BorderRadius.circular(4),
                                         ),
                                         child: const Text(
                                           "CROSS-BRANCH ACCESS",
                                           style: TextStyle(
-                                            color: Color(0xFF22C55E),
+                                            color: Color(0xFF36251D),
                                             fontSize: 9,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -423,7 +446,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                                   Text(
                                     "Membership recognized from salon network • ${_matchedCustomer!.membershipDiscountPercent.toInt()}% Member privilege will apply automatically at checkout!",
                                     style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.75),
+                                      color: Color(0xFF36251D).withValues(alpha: 0.75),
                                       fontSize: 11,
                                     ),
                                   ),
@@ -457,18 +480,18 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF101311),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.transgender_rounded, color: Colors.white38, size: 18),
+                              const Icon(Icons.transgender_rounded, color: Color(0xFF9A8678), size: 18),
                               const SizedBox(width: 8),
-                              Text("Gender", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                              Text("Gender", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12)),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -482,17 +505,17 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                                     margin: const EdgeInsets.symmetric(horizontal: 3),
                                     padding: const EdgeInsets.symmetric(vertical: 8),
                                     decoration: BoxDecoration(
-                                      color: isSel ? const Color(0xFF1B3822) : const Color(0xFF161A17),
+                                      color: isSel ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: isSel ? const Color(0xFF22C55E) : Colors.transparent,
+                                        color: isSel ? const Color(0xFF36251D) : Colors.transparent,
                                       ),
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
                                       g,
                                       style: TextStyle(
-                                        color: isSel ? const Color(0xFF22C55E) : Colors.white70,
+                                        color: isSel ? const Color(0xFF36251D) : Color(0xFF756257),
                                         fontSize: 12,
                                         fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                                       ),
@@ -530,9 +553,11 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                     // Assign Staff (Optional)
                     _buildPickerTile(
                       icon: Icons.badge_outlined,
-                      label: "Staff: $_assignedStaff",
+                      label: widget.appState.isSalonStaff
+                          ? "Staff: $_assignedStaff (Locked to You)"
+                          : "Staff: $_assignedStaff",
                       hasValue: true,
-                      onTap: _pickStaff,
+                      onTap: widget.appState.isSalonStaff ? () {} : _pickStaff,
                     ),
                     const SizedBox(height: 12),
 
@@ -561,7 +586,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                       child: ElevatedButton(
                         onPressed: _submitCheckIn,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF22C55E),
+                          backgroundColor: const Color(0xFF36251D),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
@@ -570,10 +595,10 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                           children: [
                             Text(
                               "Check-in Customer",
-                              style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                             ),
                             SizedBox(width: 8),
-                            Icon(Icons.arrow_forward_rounded, color: Colors.black, size: 18),
+                            Icon(Icons.arrow_forward_rounded, color: Color(0xFFF5ECE0), size: 18),
                           ],
                         ),
                       ),
@@ -598,19 +623,19 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF101311),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
         maxLines: maxLines,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(color: Color(0xFF36251D), fontSize: 14),
         decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: Colors.white54, size: 20),
+          prefixIcon: Icon(icon, color: Color(0xFF9A8678), size: 20),
           hintText: hint,
-          hintStyle: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 13.5),
+          hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.45), fontSize: 13.5),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         ),
@@ -629,19 +654,19 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFF101311),
+          color: const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white54, size: 20),
+            Icon(icon, color: Color(0xFF9A8678), size: 20),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
-                  color: hasValue ? Colors.white : Colors.white.withOpacity(0.45),
+                  color: hasValue ? Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.45),
                   fontSize: 13.5,
                   fontWeight: hasValue ? FontWeight.w600 : FontWeight.normal,
                 ),
@@ -649,7 +674,7 @@ class _CheckInCustomerScreenState extends State<CheckInCustomerScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.white38, size: 20),
+            const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 20),
           ],
         ),
       ),

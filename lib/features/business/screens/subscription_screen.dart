@@ -35,7 +35,7 @@ class SubscriptionScreen extends StatelessWidget {
     final upi = appState.conciergeUpiId;
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -47,21 +47,21 @@ class SubscriptionScreen extends StatelessWidget {
           children: [
             const Text(
               "Activate / Manage Subscription",
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
               "Pay via UPI and share your payment screenshot on WhatsApp for instant manual activation.",
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13, height: 1.4),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.7), fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 16),
             if (upi.isNotEmpty)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF22C55E)),
-                title: Text("UPI ID: $upi", style: const TextStyle(color: Colors.white, fontSize: 13)),
-                subtitle: const Text("Tap to copy UPI ID", style: TextStyle(color: Colors.white54, fontSize: 11)),
-                trailing: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF22C55E)),
+                leading: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF36251D)),
+                title: Text("UPI ID: $upi", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13)),
+                subtitle: const Text("Tap to copy UPI ID", style: TextStyle(color: Color(0xFF9A8678), fontSize: 11)),
+                trailing: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF36251D)),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: upi));
                   Navigator.pop(ctx);
@@ -72,9 +72,9 @@ class SubscriptionScreen extends StatelessWidget {
               ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF22C55E)),
-              title: const Text("Send Screenshot on WhatsApp", style: TextStyle(color: Colors.white, fontSize: 13)),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.white38),
+              leading: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF36251D)),
+              title: const Text("Send Screenshot on WhatsApp", style: TextStyle(color: Color(0xFF36251D), fontSize: 13)),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF9A8678)),
               onTap: () {
                 Navigator.pop(ctx);
                 _openWhatsAppActivation(context);
@@ -82,9 +82,9 @@ class SubscriptionScreen extends StatelessWidget {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.refresh_rounded, color: Color(0xFFFACC15)),
-              title: const Text("Refresh Subscription Status", style: TextStyle(color: Colors.white, fontSize: 13)),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.white38),
+              leading: const Icon(Icons.refresh_rounded, color: Color(0xFF36251D)),
+              title: const Text("Refresh Subscription Status", style: TextStyle(color: Color(0xFF36251D), fontSize: 13)),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF9A8678)),
               onTap: () async {
                 Navigator.pop(ctx);
                 await appState.syncWorkspace();
@@ -107,17 +107,17 @@ class SubscriptionScreen extends StatelessWidget {
     final planLabel = appState.subscriptionPlan.replaceAll('_', ' ').toUpperCase();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Subscription",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: ListenableBuilder(
@@ -131,9 +131,9 @@ class SubscriptionScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF101311),
+                  color: const Color(0xFFE8D8C4),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                  border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,9 +145,9 @@ class SubscriptionScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: const Color(0xFF2E2408),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFACC15).withOpacity(0.3)),
+                            border: Border.all(color: const Color(0xFF36251D).withOpacity(0.3)),
                           ),
-                          child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFACC15), size: 24),
+                          child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFF36251D), size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -156,14 +156,14 @@ class SubscriptionScreen extends StatelessWidget {
                             children: [
                               Text(
                                 planLabel.isNotEmpty ? planLabel : "RUVEXI PLAN",
-                                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 isPaidActive
                                     ? "Full salon OS access active"
                                     : "Active workspace subscription",
-                                style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                               ),
                             ],
                           ),
@@ -171,13 +171,13 @@ class SubscriptionScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: isPaidActive ? const Color(0xFF122C1A) : const Color(0xFF2E2408),
+                            color: isPaidActive ? const Color(0xFFEFE2D1) : const Color(0xFF2E2408),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             statusUpper,
                             style: TextStyle(
-                              color: isPaidActive ? const Color(0xFF22C55E) : const Color(0xFFFACC15),
+                              color: isPaidActive ? const Color(0xFF36251D) : const Color(0xFF36251D),
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -187,7 +187,7 @@ class SubscriptionScreen extends StatelessWidget {
                     ),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Divider(color: Color(0xFF1C221E), height: 1),
+                      child: Divider(color: Color(0xFFD9C8B3), height: 1),
                     ),
                     _buildDetailRow(Icons.storefront_outlined, "Workspace", appState.salonName),
                     const SizedBox(height: 12),
@@ -207,12 +207,12 @@ class SubscriptionScreen extends StatelessWidget {
                       child: OutlinedButton(
                         onPressed: () => _manageSubscription(context),
                         style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                          side: BorderSide(color: Color(0xFF36251D).withOpacity(0.2)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         child: Text(
                           isPaidActive ? "Manage Subscription" : "Activate via UPI / WhatsApp",
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -222,13 +222,13 @@ class SubscriptionScreen extends StatelessWidget {
               const SizedBox(height: 24),
               const Text(
                 "Plan Features",
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 14),
               _buildFeatureCheck("Unlimited Appointments & Walk-ins"),
               _buildFeatureCheck("Billing & POS with Dynamic UPI QR"),
               _buildFeatureCheck("Staff Management & Commission Ledgers"),
-              _buildFeatureCheck("Inventory & Low Stock Push Alerts"),
+              _buildFeatureCheck("Salon Products & Low Stock Push Alerts"),
               _buildFeatureCheck("Full Financial Analytics & Profit Ledger"),
               _buildFeatureCheck("Meta WhatsApp Cloud Integration"),
               _buildFeatureCheck("Instant Digital WhatsApp Receipts"),
@@ -243,17 +243,17 @@ class SubscriptionScreen extends StatelessWidget {
   Widget _buildDetailRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, color: Colors.white54, size: 18),
+        Icon(icon, color: Color(0xFF9A8678), size: 18),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 13),
           ),
         ),
         Text(
           value,
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -267,15 +267,15 @@ class SubscriptionScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: const BoxDecoration(
-              color: Color(0xFF122C1A),
+              color: Color(0xFFEFE2D1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.check, color: Color(0xFF22C55E), size: 14),
+            child: const Icon(Icons.check, color: Color(0xFF36251D), size: 14),
           ),
           const SizedBox(width: 12),
           Text(
             title,
-            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13, fontWeight: FontWeight.w500),
+            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.85), fontSize: 13, fontWeight: FontWeight.w500),
           ),
         ],
       ),

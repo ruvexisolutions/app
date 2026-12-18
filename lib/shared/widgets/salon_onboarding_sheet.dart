@@ -20,10 +20,10 @@ class SalonOnboardingSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101211),
+      backgroundColor: const Color(0xFFEFE2D1),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        side: BorderSide(color: Color(0xFFFACC15), width: 1.2),
+        side: BorderSide(color: Color(0xFF36251D), width: 1.2),
       ),
       builder: (_) => SalonOnboardingSheet(
         appState: appState,
@@ -202,14 +202,14 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
                   Text(
                     "Step $_step of 3: ${_step == 1 ? "Salon & First Branch" : _step == 2 ? "Billing & Direct UPI" : "Add First Service"}",
                     style: const TextStyle(
-                      color: Color(0xFFFACC15),
+                      color: Color(0xFF36251D),
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'monospace',
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF9A8678), size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -217,8 +217,8 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
               const SizedBox(height: 6),
               LinearProgressIndicator(
                 value: _step / 3.0,
-                backgroundColor: const Color(0xFF1F2220),
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFACC15)),
+                backgroundColor: const Color(0xFFEFE2D1),
+                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF36251D)),
                 minHeight: 4,
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -265,12 +265,12 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
       children: [
         const Text(
           "Set Up Your Studio & First Branch",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 4),
         Text(
           "Enter your core salon details and primary branch location.",
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12.5),
+          style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.6), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -287,19 +287,19 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF141715),
+                color: const Color(0xFFEFE2D1),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFF272B28)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.chair_alt_rounded, color: Color(0xFFFACC15), size: 18),
+                  const Icon(Icons.chair_alt_rounded, color: Color(0xFF36251D), size: 18),
                   const SizedBox(width: 6),
                   DropdownButton<int>(
                     value: _chairs,
-                    dropdownColor: const Color(0xFF141715),
+                    dropdownColor: const Color(0xFFEFE2D1),
                     underline: const SizedBox(),
-                    items: [4, 6, 8, 12, 16].map((c) => DropdownMenuItem(value: c, child: Text("$c Chairs", style: const TextStyle(color: Colors.white, fontSize: 12.5)))).toList(),
+                    items: [4, 6, 8, 12, 16].map((c) => DropdownMenuItem(value: c, child: Text("$c Chairs", style: const TextStyle(color: Color(0xFF36251D), fontSize: 12.5)))).toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _chairs = v);
                     },
@@ -310,7 +310,7 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           ],
         ),
         const SizedBox(height: 12),
-        _buildTextField(_addressCtrl, "Street Address / Area *", Icons.map_rounded, hint: "100ft Road, Basavanahalli"),
+        _buildTextField(_addressCtrl, "Street Address / Area *", Icons.map_rounded, hint: "Street address, area & landmark"),
         const SizedBox(height: 22),
 
         SizedBox(
@@ -318,11 +318,11 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           height: 48,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFACC15),
+              backgroundColor: const Color(0xFF36251D),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
             ),
             onPressed: _validateAndProceedToStep2,
-            child: const Text("Continue to Billing Setup →", style: TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold)),
+            child: const Text("Continue to Billing Setup →", style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold)),
           ),
         ),
       ],
@@ -335,12 +335,12 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
       children: [
         const Text(
           "Billing & Direct Settlement",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 4),
         Text(
           "Enter your UPI ID so customer billing QR codes credit 100% directly to your salon bank account.",
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12.5),
+          style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.6), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -348,11 +348,11 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           _upiIdCtrl,
           "Salon UPI ID (Required for QR Billing) *",
           Icons.qr_code_rounded,
-          hint: "e.g. salonname@okaxis or 8296294666@ybl",
+          hint: "e.g. salonname@okaxis",
           isAccent: true,
         ),
         const SizedBox(height: 12),
-        _buildTextField(_payeeNameCtrl, "Payee / Account Name", Icons.account_balance_rounded, hint: "e.g. OLG Unisex Salon"),
+        _buildTextField(_payeeNameCtrl, "Payee / Account Name", Icons.account_balance_rounded, hint: "e.g. Velvet Crown Salon"),
         const SizedBox(height: 22),
 
         Row(
@@ -364,18 +364,18 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               ),
               onPressed: () => setState(() => _step = 1),
-              child: const Text("← Back", style: TextStyle(color: Colors.white70)),
+              child: const Text("← Back", style: TextStyle(color: Color(0xFF756257))),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFACC15),
+                  backgroundColor: const Color(0xFF36251D),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: _validateAndProceedToStep3,
-                child: const Text("Add First Service →", style: TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold)),
+                child: const Text("Add First Service →", style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -392,12 +392,12 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
       children: [
         const Text(
           "Add Your First Service",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 4),
         Text(
           "Add at least one service so your front desk can immediately bill walk-in clients.",
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12.5),
+          style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.6), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -405,7 +405,7 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
         const SizedBox(height: 12),
 
         // Category selection
-        const Text("Category", style: TextStyle(color: Colors.white70, fontSize: 12)),
+        const Text("Category", style: TextStyle(color: Color(0xFF756257), fontSize: 12)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -413,11 +413,11 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           children: categories.map((cat) {
             final isSelected = _serviceCategory == cat;
             return ChoiceChip(
-              label: Text(cat, style: TextStyle(color: isSelected ? Colors.black : Colors.white70, fontSize: 11.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+              label: Text(cat, style: TextStyle(color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257), fontSize: 11.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
               selected: isSelected,
-              selectedColor: const Color(0xFFFACC15),
-              backgroundColor: const Color(0xFF141715),
-              side: BorderSide(color: isSelected ? const Color(0xFFFACC15) : const Color(0xFF272B28)),
+              selectedColor: const Color(0xFF36251D),
+              backgroundColor: const Color(0xFFEFE2D1),
+              side: BorderSide(color: isSelected ? const Color(0xFF36251D) : const Color(0xFF272B28)),
               onSelected: (val) {
                 if (val) setState(() => _serviceCategory = cat);
               },
@@ -448,20 +448,20 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               ),
               onPressed: () => setState(() => _step = 2),
-              child: const Text("← Back", style: TextStyle(color: Colors.white70)),
+              child: const Text("← Back", style: TextStyle(color: Color(0xFF756257))),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFACC15),
+                  backgroundColor: const Color(0xFF36251D),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: _isSaving ? null : _handleCompleteOnboarding,
                 child: _isSaving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                    : const Text("Complete & Launch Studio", style: TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold)),
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)))
+                    : const Text("Complete & Launch Studio", style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -479,22 +479,22 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           width: 76,
           height: 76,
           decoration: BoxDecoration(
-            color: const Color(0xFF22C55E).withValues(alpha: 0.14),
+            color: const Color(0xFF36251D).withValues(alpha: 0.14),
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFF22C55E), width: 2),
+            border: Border.all(color: const Color(0xFF36251D), width: 2),
           ),
-          child: const Icon(Icons.celebration_rounded, color: Color(0xFF22C55E), size: 38),
+          child: const Icon(Icons.celebration_rounded, color: Color(0xFF36251D), size: 38),
         ),
         const SizedBox(height: 16),
         const Text(
           "You're Ready for Billing!",
-          style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 22, fontWeight: FontWeight.bold),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
         Text(
           "Your first branch, direct UPI settlements, and initial service catalog are successfully linked. Register your first customer on Ruvexi to create your first invoice!",
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13, height: 1.4),
+          style: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.65), fontSize: 13, height: 1.4),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
@@ -504,7 +504,7 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF141715),
+            color: const Color(0xFFEFE2D1),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF272B28)),
           ),
@@ -525,17 +525,17 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
           height: 50,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFACC15),
+              backgroundColor: const Color(0xFF36251D),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
             ),
             onPressed: () {
               Navigator.pop(context);
               widget.onComplete?.call(2); // Navigates to POS billing & registering customer
             },
-            icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.black, size: 20),
+            icon: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFFF5ECE0), size: 20),
             label: const Text(
               "Register Your First Customer",
-              style: TextStyle(color: Colors.black, fontSize: 14.5, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14.5, fontWeight: FontWeight.bold),
             ),
           ),
         ),
@@ -545,7 +545,7 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
             Navigator.pop(context);
             widget.onComplete?.call(0);
           },
-          child: const Text("Go to Overview Dashboard", style: TextStyle(color: Colors.white54, fontSize: 12.5)),
+          child: const Text("Go to Overview Dashboard", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12.5)),
         ),
       ],
     );
@@ -555,12 +555,12 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+        Text(label, style: const TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
         Flexible(
           child: Text(
             value,
             style: TextStyle(
-              color: isEmerald ? const Color(0xFF22C55E) : (isGold ? const Color(0xFFFACC15) : Colors.white),
+              color: isEmerald ? const Color(0xFF36251D) : (isGold ? const Color(0xFF36251D) : Color(0xFF36251D)),
               fontSize: 12.5,
               fontWeight: FontWeight.bold,
               fontFamily: isEmerald ? 'monospace' : null,
@@ -583,22 +583,22 @@ class _SalonOnboardingSheetState extends State<SalonOnboardingSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: isAccent ? const Color(0xFF22C55E) : Colors.white70, fontSize: 11.5, fontWeight: isAccent ? FontWeight.bold : FontWeight.w500)),
+        Text(label, style: TextStyle(color: isAccent ? const Color(0xFF36251D) : Color(0xFF756257), fontSize: 11.5, fontWeight: isAccent ? FontWeight.bold : FontWeight.w500)),
         const SizedBox(height: 5),
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF141715),
+            color: const Color(0xFFEFE2D1),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: isAccent ? const Color(0xFF22C55E).withValues(alpha: 0.6) : const Color(0xFF272B28), width: 1.2),
+            border: Border.all(color: isAccent ? const Color(0xFF36251D).withValues(alpha: 0.6) : const Color(0xFF272B28), width: 1.2),
           ),
           child: TextField(
             controller: controller,
             keyboardType: keyboardType,
-            style: TextStyle(color: isAccent ? const Color(0xFF22C55E) : Colors.white, fontSize: 13.5, fontFamily: isAccent ? 'monospace' : null, fontWeight: isAccent ? FontWeight.bold : FontWeight.normal),
+            style: TextStyle(color: isAccent ? const Color(0xFF36251D) : Color(0xFF36251D), fontSize: 13.5, fontFamily: isAccent ? 'monospace' : null, fontWeight: isAccent ? FontWeight.bold : FontWeight.normal),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 12.5),
-              prefixIcon: Icon(icon, color: isAccent ? const Color(0xFF22C55E) : Colors.white54, size: 18),
+              hintStyle: TextStyle(color: Color(0xFF36251D).withValues(alpha: 0.35), fontSize: 12.5),
+              prefixIcon: Icon(icon, color: isAccent ? const Color(0xFF36251D) : Color(0xFF9A8678), size: 18),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),

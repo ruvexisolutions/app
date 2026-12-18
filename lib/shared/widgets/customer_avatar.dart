@@ -48,7 +48,7 @@ class CustomerAvatarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = borderColor ?? const Color(0xFF22C55E).withOpacity(0.35);
+    final border = borderColor ?? const Color(0xFF36251D).withOpacity(0.35);
 
     return Container(
       width: radius * 2,
@@ -59,7 +59,7 @@ class CustomerAvatarWidget extends StatelessWidget {
         boxShadow: showBorder
             ? [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.4),
+                  color: Color(0xFFF5ECE0).withOpacity(0.4),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 )
@@ -74,7 +74,7 @@ class CustomerAvatarWidget extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) {
             return Container(
-              color: _isMale ? const Color(0xFF1B2A38) : const Color(0xFF2E1B2D),
+              color: _isMale ? const Color(0xFFEFE2D1) : const Color(0xFF2E1B2D),
               alignment: Alignment.center,
               child: Text(
                 _initials,

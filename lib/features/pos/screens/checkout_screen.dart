@@ -14,42 +14,57 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  // Local checkout items if cart was empty or customized
-  List<Map<String, dynamic>> _items = [];
-
   double _customDiscountAmount = 0.0;
   double _selectedDiscountPercent = 0.0;
   bool _isPercentDiscount = false;
+  bool _redeemLoyalty = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.appState.posCart.isNotEmpty) {
-      _items = widget.appState.posCart.map((c) => {
-        "name": c.service.name,
-        "price": c.service.price,
-        "qty": c.quantity,
-      }).toList();
-    } else {
-      _items = [];
-    }
     final customer = widget.appState.posSelectedCustomer;
-    if (customer != null && customer.hasActiveMembership && customer.membershipDiscountPercent > 0) {
+    final memPct = widget.appState.membershipDiscountPercentFor(customer);
+    if (customer != null && memPct > 0) {
       _isPercentDiscount = true;
-      _selectedDiscountPercent = customer.membershipDiscountPercent;
+      _selectedDiscountPercent = memPct;
     } else if (widget.appState.discountAmount > 0) {
       _customDiscountAmount = widget.appState.discountAmount;
     }
   }
 
-  double get _subtotal => _items.fold(0.0, (sum, i) => sum + ((i["price"] as double) * (i["qty"] as int)));
+  double get _subtotal => widget.appState.cartSubtotal;
   double get _discount {
     if (_isPercentDiscount) {
       return ((_subtotal * _selectedDiscountPercent) / 100.0).clamp(0.0, _subtotal);
     }
     return _customDiscountAmount.clamp(0.0, _subtotal);
   }
-  double get _totalPayable => (_subtotal - _discount).clamp(0.0, double.infinity);
+
+  int get _maxRedeemablePoints {
+    final customer = widget.appState.posSelectedCustomer;
+    if (customer == null) return 0;
+    final cfg = widget.appState.loyaltyConfig;
+    if (cfg['isEnabled'] == false) return 0;
+    final minPts = (cfg['minRedeemPoints'] is num) ? (cfg['minRedeemPoints'] as num).toInt() : 100;
+    if (customer.loyaltyPoints < minPts) return 0;
+    final ptValRaw = (cfg['pointValueInr'] is num) ? (cfg['pointValueInr'] as num).toDouble() : 1.0;
+    final ptVal = ptValRaw > 0 ? ptValRaw : 1.0;
+    final maxPct = (cfg['maxRedeemPercent'] is num) ? (cfg['maxRedeemPercent'] as num).toDouble() : 50.0;
+    final taxable = (_subtotal - _discount).clamp(0.0, double.infinity);
+    final maxInr = (taxable * (maxPct / 100.0)).clamp(0.0, taxable);
+    final byCap = (maxInr / ptVal).floor();
+    return customer.loyaltyPoints < byCap ? customer.loyaltyPoints : byCap;
+  }
+
+  int get _redeemedPointsCount => _redeemLoyalty ? _maxRedeemablePoints : 0;
+  double get _loyaltyDiscountInr {
+    final cfg = widget.appState.loyaltyConfig;
+    final ptValRaw = (cfg['pointValueInr'] is num) ? (cfg['pointValueInr'] as num).toDouble() : 1.0;
+    final ptVal = ptValRaw > 0 ? ptValRaw : 1.0;
+    return (_redeemedPointsCount * ptVal).clamp(0.0, (_subtotal - _discount).clamp(0.0, double.infinity));
+  }
+
+  double get _totalPayable => (_subtotal - _discount - _loyaltyDiscountInr).clamp(0.0, double.infinity);
 
   void _openDiscountDialog() {
     int mode = _isPercentDiscount ? 1 : 0; // 0: Rupees (₹), 1: Percent (%)
@@ -62,7 +77,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -84,17 +99,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: [
                     const Text(
                       "Set Salon Discount",
-                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                      icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 Text(
                   "Decide custom discount for this bill (Subtotal: ₹${_subtotal.toInt()})",
-                  style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                 ),
                 const SizedBox(height: 16),
 
@@ -103,9 +118,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   height: 40,
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141815),
+                    color: const Color(0xFFE8D8C4),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                    border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                   ),
                   child: Row(
                     children: [
@@ -114,14 +129,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           onTap: () => setSheetState(() => mode = 0),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: mode == 0 ? const Color(0xFF22C55E) : Colors.transparent,
+                              color: mode == 0 ? const Color(0xFF36251D) : Colors.transparent,
                               borderRadius: BorderRadius.circular(9),
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               "Flat Amount (₹)",
                               style: TextStyle(
-                                color: mode == 0 ? Colors.black : Colors.white70,
+                                color: mode == 0 ? Color(0xFFF5ECE0) : Color(0xFF756257),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -134,14 +149,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           onTap: () => setSheetState(() => mode = 1),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: mode == 1 ? const Color(0xFF22C55E) : Colors.transparent,
+                              color: mode == 1 ? const Color(0xFF36251D) : Colors.transparent,
                               borderRadius: BorderRadius.circular(9),
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               "Percentage (%)",
                               style: TextStyle(
-                                color: mode == 1 ? Colors.black : Colors.white70,
+                                color: mode == 1 ? Color(0xFFF5ECE0) : Color(0xFF756257),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -218,24 +233,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   controller: ctrl,
                   keyboardType: TextInputType.number,
                   autofocus: true,
-                  style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
                     prefixIcon: Icon(
                       mode == 0 ? Icons.currency_rupee : Icons.percent,
-                      color: const Color(0xFF22C55E),
+                      color: const Color(0xFF36251D),
                       size: 18,
                     ),
                     hintText: mode == 0 ? "Enter discount in ₹ (e.g. 100)" : "Enter discount % (e.g. 12)",
-                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                    hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 13),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                      borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF22C55E)),
+                      borderSide: const BorderSide(color: Color(0xFF36251D)),
                     ),
                   ),
                 ),
@@ -247,8 +262,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
-                      foregroundColor: Colors.black,
+                      backgroundColor: const Color(0xFF36251D),
+                      foregroundColor: const Color(0xFFF5ECE0),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () {
@@ -284,17 +299,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1B3822) : const Color(0xFF141815),
+          color: isSelected ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.1),
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.1),
             width: isSelected ? 1.2 : 1,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white70,
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -306,7 +321,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _addMoreServices() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -318,24 +333,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             const Text(
               "Add Service to Bill",
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 14),
             ...widget.appState.catalog.map(
               (s) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.content_cut, color: Color(0xFF22C55E)),
-                title: Text(s.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                subtitle: Text("₹${s.price.toInt()}", style: TextStyle(color: Colors.white.withOpacity(0.5))),
-                trailing: const Icon(Icons.add_circle_outline, color: Color(0xFF22C55E)),
+                leading: const Icon(Icons.content_cut, color: Color(0xFF36251D)),
+                title: Text(s.name, style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+                subtitle: Text("₹${s.price.toInt()}", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5))),
+                trailing: const Icon(Icons.add_circle_outline, color: Color(0xFF36251D)),
                 onTap: () {
                   setState(() {
-                    final existingIdx = _items.indexWhere((i) => i["name"] == s.name);
-                    if (existingIdx >= 0) {
-                      _items[existingIdx]["qty"] = (_items[existingIdx]["qty"] as int) + 1;
-                    } else {
-                      _items.add({"name": s.name, "price": s.price, "qty": 1});
-                    }
+                    widget.appState.addServiceToCart(s);
                   });
                   Navigator.pop(ctx);
                 },
@@ -360,17 +370,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
 
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Checkout",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -386,9 +396,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   appState: widget.appState,
                   onSelected: (selCustomer) {
                     setState(() {
-                      if (selCustomer != null && selCustomer.hasActiveMembership && selCustomer.membershipDiscountPercent > 0) {
+                      _redeemLoyalty = false;
+                      final memPct = widget.appState.membershipDiscountPercentFor(selCustomer);
+                      if (selCustomer != null && memPct > 0) {
                         _isPercentDiscount = true;
-                        _selectedDiscountPercent = selCustomer.membershipDiscountPercent;
+                        _selectedDiscountPercent = memPct;
                       }
                     });
                   },
@@ -397,14 +409,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF101311),
+                  color: const Color(0xFFE8D8C4),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: widget.appState.posSelectedCustomer != null
                         ? (customer.hasActiveMembership
-                            ? const Color(0xFFFACC15).withValues(alpha: 0.5)
-                            : const Color(0xFF22C55E).withOpacity(0.5))
-                        : Colors.white.withOpacity(0.08),
+                            ? const Color(0xFF36251D).withValues(alpha: 0.5)
+                            : const Color(0xFF36251D).withOpacity(0.5))
+                        : Color(0xFF36251D).withOpacity(0.08),
                   ),
                 ),
                 child: Column(
@@ -414,14 +426,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         CircleAvatar(
                           radius: 18,
                           backgroundColor: widget.appState.posSelectedCustomer != null
-                              ? (customer.hasActiveMembership ? const Color(0xFF2B2612) : const Color(0xFF1B3822))
-                              : const Color(0xFF1F2420),
+                              ? (customer.hasActiveMembership ? const Color(0xFF2B2612) : const Color(0xFFEFE2D1))
+                              : const Color(0xFFE8D8C4),
                           child: Text(
                             customer.name.isNotEmpty ? customer.name.substring(0, 1).toUpperCase() : "W",
                             style: TextStyle(
                               color: widget.appState.posSelectedCustomer != null
-                                  ? (customer.hasActiveMembership ? const Color(0xFFFACC15) : const Color(0xFF22C55E))
-                                  : Colors.white70,
+                                  ? (customer.hasActiveMembership ? const Color(0xFF36251D) : const Color(0xFF36251D))
+                                  : Color(0xFF756257),
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -436,21 +448,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 children: [
                                   Text(
                                     customer.name,
-                                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
                                   ),
                                   if (widget.appState.posSelectedCustomer != null) ...[
                                     const SizedBox(width: 6),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: customer.hasActiveMembership ? const Color(0xFF2B2612) : const Color(0xFF122C1A),
+                                        color: customer.hasActiveMembership ? const Color(0xFF2B2612) : const Color(0xFFEFE2D1),
                                         borderRadius: BorderRadius.circular(4),
-                                        border: customer.hasActiveMembership ? Border.all(color: const Color(0xFFFACC15).withValues(alpha: 0.5)) : null,
+                                        border: customer.hasActiveMembership ? Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.5)) : null,
                                       ),
                                       child: Text(
                                         customer.hasActiveMembership ? customer.membership : "Selected",
                                         style: TextStyle(
-                                          color: customer.hasActiveMembership ? const Color(0xFFFACC15) : const Color(0xFF22C55E),
+                                          color: customer.hasActiveMembership ? const Color(0xFF36251D) : const Color(0xFF36251D),
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -462,7 +474,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 customer.phone.isNotEmpty ? customer.phone : "Tap to link or add new customer",
-                                style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                               ),
                             ],
                           ),
@@ -470,18 +482,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF141815),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.35)),
+                            border: Border.all(color: const Color(0xFF36251D).withOpacity(0.35)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.person_add_alt, size: 14, color: Color(0xFF22C55E)),
+                              Icon(Icons.person_add_alt, size: 14, color: Color(0xFF36251D)),
                               SizedBox(width: 4),
                               Text(
                                 "Change / Add",
-                                style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -493,19 +505,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A12),
+                          color: const Color(0xFFEFE2D1),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFACC15).withValues(alpha: 0.3)),
+                          border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.stars_rounded, color: Color(0xFFFACC15), size: 15),
+                            const Icon(Icons.stars_rounded, color: Color(0xFF36251D), size: 15),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 "Universal Cross-Branch Access • Auto ${customer.membershipDiscountPercent.toInt()}% Member Privilege Applied",
                                 style: const TextStyle(
-                                  color: Color(0xFFFACC15),
+                                  color: Color(0xFF36251D),
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -526,14 +538,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  "Services (${_items.length})",
-                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                  "Services (${widget.appState.posCart.length})",
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 GestureDetector(
                   onTap: _addMoreServices,
                   child: const Text(
                     "Add More",
-                    style: TextStyle(color: Color(0xFF22C55E), fontSize: 13, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -541,32 +553,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 12),
 
             // Items List
-            ...List.generate(_items.length, (index) {
-              final item = _items[index];
+            ...widget.appState.posCart.map((cartItem) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF101311),
+                  color: const Color(0xFFE8D8C4),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                  border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.content_cut, color: Color(0xFF22C55E), size: 18),
+                    Icon(cartItem.isProduct ? Icons.shopping_bag_rounded : Icons.content_cut, color: const Color(0xFF36251D), size: 18),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item["name"] as String,
-                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                            cartItem.name,
+                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            "₹${(item["price"] as double).toInt()}",
-                            style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                            "₹${cartItem.price.toInt()}",
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12),
                           ),
                         ],
                       ),
@@ -574,40 +585,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     // Stepper
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141815),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.white.withOpacity(0.1)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.1)),
                       ),
                       child: Row(
                         children: [
                           GestureDetector(
                             onTap: () {
                               setState(() {
-                                if ((item["qty"] as int) > 1) {
-                                  item["qty"] = (item["qty"] as int) - 1;
-                                } else {
-                                  _items.removeAt(index);
-                                }
+                                widget.appState.updateCartQuantity(cartItem.id, -1);
                               });
                             },
                             child: const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              child: Text("-", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                              child: Text("-", style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
                             ),
                           ),
                           Text(
-                            "${item["qty"]}",
-                            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                            "${cartItem.quantity}",
+                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                           ),
                           GestureDetector(
                             onTap: () {
                               setState(() {
-                                item["qty"] = (item["qty"] as int) + 1;
+                                widget.appState.updateCartQuantity(cartItem.id, 1);
                               });
                             },
                             child: const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              child: Text("+", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                              child: Text("+", style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
                             ),
                           ),
                         ],
@@ -623,9 +630,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFF101311),
+                color: const Color(0xFFE8D8C4),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
               ),
               child: Column(
                 children: [
@@ -636,10 +643,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: _discount > 0 ? const Color(0xFF1B3822).withOpacity(0.4) : const Color(0xFF141815),
+                        color: _discount > 0 ? const Color(0xFFEFE2D1).withOpacity(0.4) : const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: _discount > 0 ? const Color(0xFF22C55E).withOpacity(0.5) : Colors.white.withOpacity(0.1),
+                          color: _discount > 0 ? const Color(0xFF36251D).withOpacity(0.5) : Color(0xFF36251D).withOpacity(0.1),
                         ),
                       ),
                       child: Row(
@@ -647,14 +654,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.local_offer_outlined, color: Color(0xFF22C55E), size: 15),
+                              const Icon(Icons.local_offer_outlined, color: Color(0xFF36251D), size: 15),
                               const SizedBox(width: 8),
                               Text(
                                 _discount > 0
                                     ? "Discount (${_isPercentDiscount ? '${_selectedDiscountPercent.toInt()}%' : '₹${_discount.toInt()}'})"
                                     : "Discount (Tap to set)",
                                 style: TextStyle(
-                                  color: _discount > 0 ? const Color(0xFF22C55E) : Colors.white70,
+                                  color: _discount > 0 ? const Color(0xFF36251D) : Color(0xFF756257),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -666,34 +673,52 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               Text(
                                 _discount > 0 ? "-₹${_discount.toInt()}" : "₹0",
                                 style: const TextStyle(
-                                  color: Color(0xFF22C55E),
+                                  color: Color(0xFF36251D),
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(Icons.edit_outlined, color: Color(0xFF22C55E), size: 14),
+                              const Icon(Icons.edit_outlined, color: Color(0xFF36251D), size: 14),
                             ],
                           ),
                         ],
                       ),
                     ),
                   ),
+                  if (_maxRedeemablePoints > 0) ...[
+                    const SizedBox(height: 10),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      activeColor: const Color(0xFF36251D),
+                      value: _redeemLoyalty,
+                      onChanged: (v) => setState(() => _redeemLoyalty = v ?? false),
+                      title: Text(
+                        "Redeem $_maxRedeemablePoints loyalty pts",
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        "-₹${(_maxRedeemablePoints * ((widget.appState.loyaltyConfig['pointValueInr'] is num && (widget.appState.loyaltyConfig['pointValueInr'] as num) > 0) ? (widget.appState.loyaltyConfig['pointValueInr'] as num).toDouble() : 1.0)).toStringAsFixed(0)} off",
+                        style: const TextStyle(color: Color(0xFFA97843), fontSize: 11.5, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Divider(color: Color(0xFF1C221E), height: 1),
+                    child: Divider(color: Color(0xFFD9C8B3), height: 1),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         "Total Payable",
-                        style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                       Text(
                         "₹${_totalPayable.toInt()}",
                         style: const TextStyle(
-                          color: Color(0xFF22C55E),
+                          color: Color(0xFF36251D),
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -711,6 +736,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               height: 52,
               child: ElevatedButton(
                 onPressed: () {
+                  if (widget.appState.posCart.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Cart is empty. Add a service first.")),
+                    );
+                    return;
+                  }
                   widget.appState.discountAmount = _discount;
                   Navigator.push(
                     context,
@@ -719,12 +750,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         appState: widget.appState,
                         amount: _totalPayable,
                         customerName: customer.name,
+                        loyaltyPointsRedeemed: _redeemedPointsCount,
                       ),
                     ),
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF22C55E),
+                  backgroundColor: const Color(0xFF36251D),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 0,
                 ),
@@ -733,10 +765,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: [
                     Text(
                       "Proceed to Payment",
-                      style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                     SizedBox(width: 8),
-                    Icon(Icons.arrow_forward_rounded, color: Colors.black, size: 18),
+                    Icon(Icons.arrow_forward_rounded, color: Color(0xFFF5ECE0), size: 18),
                   ],
                 ),
               ),
@@ -753,11 +785,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 13),
+          style: TextStyle(color: Color(0xFF36251D).withOpacity(0.65), fontSize: 13),
         ),
         Text(
           value,
-          style: TextStyle(color: valueColor ?? Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+          style: TextStyle(color: valueColor ?? Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ],
     );

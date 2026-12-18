@@ -96,12 +96,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
-        final isStaff = widget.appState.userRole == "Receptionist";
+        final isStaff = widget.appState.userRole == "Receptionist" ||
+            widget.appState.userRole == "Staff";
 
         if (isStaff) {
           final staffIndex = _currentNavIndex > 3 ? 0 : _currentNavIndex;
           return Scaffold(
-            backgroundColor: const Color(0xFF060706),
+            backgroundColor: const Color(0xFFF5ECE0),
             body: IndexedStack(
               index: staffIndex,
               children: _staffScreens,
@@ -113,7 +114,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
         // Owner Role Shell (5 tabs)
         final ownerIndex = _currentNavIndex > 4 ? 0 : _currentNavIndex;
         return Scaffold(
-          backgroundColor: const Color(0xFF060706),
+          backgroundColor: const Color(0xFFF5ECE0),
           body: IndexedStack(
             index: ownerIndex,
             children: _ownerScreens,
@@ -127,10 +128,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget _buildStaffBottomBar(int selectedIndex) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF070908),
+        color: const Color(0xFFE8D8C4),
         border: Border(
           top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.10),
+            color: Color(0xFF36251D).withValues(alpha: 0.10),
             width: 0.9,
           ),
         ),
@@ -149,9 +150,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
           _buildNavItem(
             index: 1,
             selectedIndex: selectedIndex,
-            iconOutline: Icons.receipt_long_outlined,
-            iconFilled: Icons.receipt_long_rounded,
-            label: "Register",
+            iconOutline: widget.appState.isSalonStaff
+                ? Icons.people_outline_rounded
+                : Icons.receipt_long_outlined,
+            iconFilled: widget.appState.isSalonStaff
+                ? Icons.people_rounded
+                : Icons.receipt_long_rounded,
+            label: widget.appState.isSalonStaff ? "My Clients" : "Register",
           ),
           _buildNavItem(
             index: 2,
@@ -175,10 +180,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget _buildOwnerBottomBar(int selectedIndex) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF070908),
+        color: const Color(0xFFE8D8C4),
         border: Border(
           top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.10),
+            color: Color(0xFF36251D).withValues(alpha: 0.10),
             width: 0.9,
           ),
         ),
@@ -242,13 +247,19 @@ class _MainShellScreenState extends State<MainShellScreen> {
         setState(() {
           _currentNavIndex = index;
         });
+        if (widget.appState.userRole != "Receptionist" &&
+            widget.appState.userRole != "Staff" &&
+            (index == 0 || index == 2) &&
+            !widget.appState.isSyncing) {
+          widget.appState.syncWorkspace();
+        }
       },
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             isSelected ? iconFilled : iconOutline,
-            color: isSelected ? const Color(0xFF22C55E) : const Color(0xFFD4D4D8),
+            color: isSelected ? const Color(0xFF36251D) : const Color(0xFF756257),
             size: 22,
           ),
           const SizedBox(height: 5),
@@ -256,8 +267,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
             label,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: isSelected ? const Color(0xFF22C55E) : const Color(0xFFA1A1AA),
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? const Color(0xFF36251D) : const Color(0xFF756257),
               letterSpacing: 0.2,
             ),
           ),

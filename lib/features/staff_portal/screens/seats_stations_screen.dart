@@ -18,7 +18,7 @@ class SeatsStationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: appState,
@@ -34,7 +34,7 @@ class SeatsStationsScreen extends StatelessWidget {
                     children: [
                       const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                       IconButton(
-                        icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                        icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                         tooltip: "Salon Alerts",
                         onPressed: () => showSalonNotificationModal(context, appState),
                       ),
@@ -48,12 +48,12 @@ class SeatsStationsScreen extends StatelessWidget {
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                        icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                         onPressed: () => Navigator.pop(context),
                       ),
                       Text(
                         selectionMode ? "Select Seat / Station" : "Seats / Stations",
-                        style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 19, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -117,10 +117,10 @@ class SeatsStationsScreen extends StatelessWidget {
                                 },
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: inUse ? const Color(0xFF0C2214) : const Color(0xFF101311),
+                                    color: inUse ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color: inUse ? const Color(0xFF22C55E).withOpacity(0.55) : Colors.white.withOpacity(0.08),
+                                      color: inUse ? const Color(0xFF36251D).withOpacity(0.55) : Color(0xFF36251D).withOpacity(0.08),
                                       width: inUse ? 1.4 : 1,
                                     ),
                                   ),
@@ -129,14 +129,14 @@ class SeatsStationsScreen extends StatelessWidget {
                                     children: [
                                       Icon(
                                         Icons.chair_alt_rounded,
-                                        color: inUse ? const Color(0xFF22C55E) : Colors.white38,
+                                        color: inUse ? const Color(0xFF36251D) : Color(0xFF9A8678),
                                         size: 30,
                                       ),
                                       const SizedBox(height: 10),
                                       Text(
                                         seat.id,
                                         style: const TextStyle(
-                                          color: Colors.white,
+                                          color: Color(0xFF36251D),
                                           fontSize: 17,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -145,7 +145,7 @@ class SeatsStationsScreen extends StatelessWidget {
                                       Text(
                                         inUse ? "In Use" : "Available",
                                         style: TextStyle(
-                                          color: inUse ? const Color(0xFF22C55E) : Colors.white54,
+                                          color: inUse ? const Color(0xFF36251D) : Color(0xFF9A8678),
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -154,7 +154,7 @@ class SeatsStationsScreen extends StatelessWidget {
                                         const SizedBox(height: 2),
                                         Text(
                                           seat.currentClientName!,
-                                          style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 10.5),
+                                          style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 10.5),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -176,23 +176,23 @@ class SeatsStationsScreen extends StatelessWidget {
                               Container(
                                 width: 8,
                                 height: 8,
-                                decoration: const BoxDecoration(color: Color(0xFF22C55E), shape: BoxShape.circle),
+                                decoration: const BoxDecoration(color: Color(0xFF36251D), shape: BoxShape.circle),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 "In Use (${appState.seatsInUseCount})",
-                                style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 12.5, fontWeight: FontWeight.w500),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.75), fontSize: 12.5, fontWeight: FontWeight.w500),
                               ),
                               const SizedBox(width: 24),
                               Container(
                                 width: 8,
                                 height: 8,
-                                decoration: const BoxDecoration(color: Colors.white38, shape: BoxShape.circle),
+                                decoration: const BoxDecoration(color: Color(0xFF9A8678), shape: BoxShape.circle),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 "Available (${appState.seatsAvailableCount})",
-                                style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12.5, fontWeight: FontWeight.w500),
+                                style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12.5, fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),

@@ -16,7 +16,7 @@ class AttendanceStaffScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
-          final staffList = appState.staff;
+          final staffList = appState.branchStaff;
 
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -57,7 +57,7 @@ class AttendanceStaffScreen extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(member.staffName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),
+                                Text(member.staffName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF36251D))),
                                 Text(member.role, style: TextStyle(color: RuvexiTheme.textMuted, fontSize: 12)),
                               ],
                             ),
@@ -67,7 +67,7 @@ class AttendanceStaffScreen extends StatelessWidget {
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: member.isClockedIn ? Colors.redAccent.withOpacity(0.15) : RuvexiTheme.primaryAccent,
-                            foregroundColor: member.isClockedIn ? Colors.redAccent : Colors.black,
+                            foregroundColor: member.isClockedIn ? Colors.redAccent : const Color(0xFFF5ECE0),
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -110,7 +110,7 @@ class AttendanceStaffScreen extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
-            color: isHighlight ? RuvexiTheme.goldAccent : Colors.white,
+            color: isHighlight ? RuvexiTheme.goldAccent : Color(0xFF36251D),
           ),
         ),
       ],

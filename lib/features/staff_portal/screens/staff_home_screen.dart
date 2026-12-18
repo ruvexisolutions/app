@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
 import 'package:ruvexi_mobile/shared/widgets/ruvexi_logo.dart';
 import 'package:ruvexi_mobile/shared/widgets/branch_switcher_sheet.dart';
@@ -19,9 +20,10 @@ class StaffHomeScreen extends StatelessWidget {
   });
 
   void _showRoleSwitcher(BuildContext context) {
+    if (!appState.canSwitchRoles) return;
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -31,14 +33,14 @@ class StaffHomeScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Switch Workspace Role", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Switch Workspace Role", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFACC15)),
-              title: const Text("Owner Dashboard", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: const Text("Full financials, analytics, staff & settings", style: TextStyle(color: Colors.white54, fontSize: 12)),
-              trailing: appState.userRole == "Owner" ? const Icon(Icons.check_circle, color: Color(0xFF22C55E)) : null,
+              leading: const Icon(Icons.workspace_premium_rounded, color: Color(0xFF36251D)),
+              title: const Text("Owner Dashboard", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+              subtitle: const Text("Full financials, analytics, staff & settings", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
+              trailing: appState.userRole == "Owner" ? const Icon(Icons.check_circle, color: Color(0xFF36251D)) : null,
               onTap: () {
                 Navigator.pop(ctx);
                 appState.switchRole("Owner");
@@ -46,10 +48,10 @@ class StaffHomeScreen extends StatelessWidget {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.support_agent_rounded, color: Color(0xFF22C55E)),
-              title: const Text("Receptionist / Staff Desk", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: const Text("Check-in queue, seats, and rapid billing", style: TextStyle(color: Colors.white54, fontSize: 12)),
-              trailing: appState.userRole == "Receptionist" ? const Icon(Icons.check_circle, color: Color(0xFF22C55E)) : null,
+              leading: const Icon(Icons.support_agent_rounded, color: Color(0xFF36251D)),
+              title: const Text("Receptionist / Staff Desk", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+              subtitle: const Text("Check-in queue, seats, and rapid billing", style: TextStyle(color: Color(0xFF9A8678), fontSize: 12)),
+              trailing: appState.userRole == "Receptionist" ? const Icon(Icons.check_circle, color: Color(0xFF36251D)) : null,
               onTap: () {
                 Navigator.pop(ctx);
                 appState.switchRole("Receptionist");
@@ -64,7 +66,7 @@ class StaffHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: Stack(
         children: [
           // Top right ambient glow
@@ -78,7 +80,7 @@ class StaffHomeScreen extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    const Color(0xFF22C55E).withOpacity(0.14),
+                    const Color(0xFF36251D).withOpacity(0.14),
                     Colors.transparent,
                   ],
                 ),
@@ -114,11 +116,11 @@ class StaffHomeScreen extends StatelessWidget {
                                     child: Container(
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF101311),
+                                        color: const Color(0xFFE8D8C4),
                                         shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.12)),
                                       ),
-                                      child: const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 20),
+                                      child: const Icon(Icons.notifications_none_rounded, color: Color(0xFF36251D), size: 20),
                                     ),
                                   ),
                                   Positioned(
@@ -127,7 +129,7 @@ class StaffHomeScreen extends StatelessWidget {
                                     child: Container(
                                       width: 7.5,
                                       height: 7.5,
-                                      decoration: const BoxDecoration(color: Color(0xFF22C55E), shape: BoxShape.circle),
+                                      decoration: const BoxDecoration(color: Color(0xFF36251D), shape: BoxShape.circle),
                                     ),
                                   ),
                                 ],
@@ -146,10 +148,10 @@ class StaffHomeScreen extends StatelessWidget {
                             children: [
                               CircleAvatar(
                                 radius: 22,
-                                backgroundColor: const Color(0xFF1B241E),
+                                backgroundColor: const Color(0xFFEFE2D1),
                                 child: Text(
                                   appState.userInitial,
-                                  style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold, fontSize: 18),
+                                  style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 18),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -158,13 +160,13 @@ class StaffHomeScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     appState.getTimeBasedGreeting(),
-                                    style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 12.5),
+                                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.65), fontSize: 12.5),
                                   ),
                                   Row(
                                     children: [
                                       Text(
                                         appState.displayFirstName,
-                                        style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 21, fontWeight: FontWeight.bold),
                                       ),
                                       const SizedBox(width: 6),
                                       const Text("👋", style: TextStyle(fontSize: 17)),
@@ -175,25 +177,31 @@ class StaffHomeScreen extends StatelessWidget {
                             ],
                           ),
 
-                          // Receptionist Role Badge Pill
+                          // Role Badge Pill
                           GestureDetector(
-                            onTap: () => _showRoleSwitcher(context),
+                            onTap: appState.canSwitchRoles ? () => _showRoleSwitcher(context) : null,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF111A14),
+                                color: const Color(0xFFEFE2D1),
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.4)),
+                                border: Border.all(color: const Color(0xFF36251D).withOpacity(0.4)),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    "Receptionist",
-                                    style: TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                                    appState.isSalonStaff
+                                        ? (appState.isStaffSelfBillingMode
+                                            ? "Stylist (Self-Bill)"
+                                            : "Stylist (Desk Bill)")
+                                        : "Receptionist",
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
                                   ),
-                                  SizedBox(width: 4),
-                                  Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF22C55E)),
+                                  if (appState.canSwitchRoles) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF36251D)),
+                                  ],
                                 ],
                               ),
                             ),
@@ -238,16 +246,29 @@ class StaffHomeScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: _buildActionGridTile(
-                              icon: Icons.point_of_sale_outlined,
-                              label: "Billing (POS)",
-                              onTap: () => onNavigateToTab?.call(2),
+                              icon: appState.canCurrentUserBill
+                                  ? Icons.point_of_sale_outlined
+                                  : Icons.lock_outline_rounded,
+                              label: appState.canCurrentUserBill
+                                  ? "Billing (POS)"
+                                  : "Billing\n(Front Desk)",
+                              onTap: appState.canCurrentUserBill
+                                  ? () => onNavigateToTab?.call(2)
+                                  : () {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text("Front Desk Receptionist handles checkout at this branch."),
+                                          backgroundColor: Color(0xFF36251D),
+                                        ),
+                                      );
+                                    },
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: _buildActionGridTile(
                               icon: Icons.people_outline_rounded,
-                              label: "Customers",
+                              label: appState.isSalonStaff ? "My Clients" : "Customers",
                               onTap: () => onNavigateToTab?.call(1),
                             ),
                           ),
@@ -259,21 +280,21 @@ class StaffHomeScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF101311),
+                          color: const Color(0xFFE8D8C4),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white.withOpacity(0.10)),
+                          border: Border.all(color: Color(0xFF36251D).withOpacity(0.10)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
                               "Today at Salon",
-                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              "Tue, 09 Nov 2026",
-                              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11.5),
+                              DateFormat('EEE, dd MMM yyyy').format(DateTime.now()),
+                              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11.5),
                             ),
                             const SizedBox(height: 16),
 
@@ -297,7 +318,7 @@ class StaffHomeScreen extends StatelessWidget {
                                 Expanded(
                                   child: _buildStatSubCard(
                                     icon: Icons.calendar_month_outlined,
-                                    count: "${appState.appointments.length + 6}",
+                                    count: "${appState.branchAppointments.where((a) => a.status != 'Completed' && a.status != 'Cancelled').length}",
                                     label: "Scheduled",
                                     onTap: () {
                                       Navigator.push(
@@ -339,35 +360,35 @@ class StaffHomeScreen extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101311),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white.withOpacity(0.08)),
+                            border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                           ),
                           child: Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF122C1A),
+                                  color: const Color(0xFFEFE2D1),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(Icons.chair_alt_rounded, color: Color(0xFF22C55E), size: 18),
+                                child: const Icon(Icons.chair_alt_rounded, color: Color(0xFF36251D), size: 18),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text("Seats / Stations Floor", style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                                    const Text("Seats / Stations Floor", style: TextStyle(color: Color(0xFF36251D), fontSize: 13.5, fontWeight: FontWeight.bold)),
                                     const SizedBox(height: 2),
                                     Text(
                                       "${appState.seatsInUseCount} In Use • ${appState.seatsAvailableCount} Available",
-                                      style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 11.5),
+                                      style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 11.5),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+                              const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 18),
                             ],
                           ),
                         ),
@@ -384,35 +405,35 @@ class StaffHomeScreen extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101311),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white.withOpacity(0.08)),
+                            border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                           ),
                           child: Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF122C1A),
+                                  color: const Color(0xFFEFE2D1),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(Icons.people_alt_outlined, color: Color(0xFF22C55E), size: 18),
+                                child: const Icon(Icons.people_alt_outlined, color: Color(0xFF36251D), size: 18),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text("In Salon Queue", style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                                    const Text("In Salon Queue", style: TextStyle(color: Color(0xFF36251D), fontSize: 13.5, fontWeight: FontWeight.bold)),
                                     const SizedBox(height: 2),
                                     Text(
                                       "${appState.inSalonActiveCount} Active • ${appState.waitingClientsCount} Waiting",
-                                      style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 11.5),
+                                      style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 11.5),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+                              const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 18),
                             ],
                           ),
                         ),
@@ -441,22 +462,22 @@ class StaffHomeScreen extends StatelessWidget {
         height: 92,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: isHighlighted ? const Color(0xFF0E1D13) : const Color(0xFF101311),
+          color: isHighlighted ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isHighlighted ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.10),
+            color: isHighlighted ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.10),
             width: isHighlighted ? 1.5 : 1.0,
           ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: const Color(0xFF22C55E), size: 24),
+            Icon(icon, color: const Color(0xFF36251D), size: 24),
             const SizedBox(height: 8),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2),
+              style: const TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2),
             ),
           ],
         ),
@@ -475,24 +496,24 @@ class StaffHomeScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF141815),
+          color: const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: const Color(0xFF22C55E), size: 17),
+                Icon(icon, color: const Color(0xFF36251D), size: 17),
                 const SizedBox(width: 6),
-                Text(count, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(count, style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 4),
             Text(
               label,
-              style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 11),
+              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 11),
             ),
           ],
         ),

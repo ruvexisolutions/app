@@ -88,9 +88,13 @@ class _RuvexiAIAssistantScreenState extends State<RuvexiAIAssistantScreen> {
     super.dispose();
   }
 
-  String? get _branchId => widget.appState.userBranchId.isNotEmpty
-      ? widget.appState.userBranchId
-      : null;
+  String? get _branchId {
+    final activeId = widget.appState.activeBranch?.id ?? '';
+    if (activeId.isNotEmpty) return activeId;
+    return widget.appState.userBranchId.isNotEmpty
+        ? widget.appState.userBranchId
+        : null;
+  }
 
   Future<void> _loadCapabilities() async {
     try {
@@ -115,7 +119,7 @@ class _RuvexiAIAssistantScreenState extends State<RuvexiAIAssistantScreen> {
           'How is my salon performing this month?',
           'Which customer segments need retention attention?',
           'What is the appointment forecast for next week?',
-          'Which products are low on stock?',
+          'Which salon products are low on stock?',
         ];
       });
     }
@@ -311,7 +315,7 @@ class _RuvexiAIAssistantScreenState extends State<RuvexiAIAssistantScreen> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Evidence-backed business, customer, appointment, and inventory intelligence — read-only and grounded in your live salon records.',
+          'Evidence-backed business, customer, appointment, and salon products intelligence — read-only and grounded in your live salon records.',
           style: TextStyle(fontSize: 13, color: Colors.grey),
         ),
         const SizedBox(height: 16),

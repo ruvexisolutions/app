@@ -31,7 +31,7 @@ class SettingsStaffScreen extends StatelessWidget {
                   children: [
                     const Text("Active Organization", style: TextStyle(color: RuvexiTheme.textMuted, fontSize: 12)),
                     const SizedBox(height: 4),
-                    Text(appState.salonName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                    Text(appState.salonName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF36251D))),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -47,9 +47,9 @@ class SettingsStaffScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text("Team Stylists & Roster", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
+              const Text("Team Stylists & Roster", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF36251D))),
               const SizedBox(height: 10),
-              if (appState.staff.isEmpty)
+              if (appState.branchStaff.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -62,14 +62,20 @@ class SettingsStaffScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...appState.staff.map((s) => _buildStaffTile(
-                      s.name,
-                      s.role,
-                      s.phone.isNotEmpty ? s.phone : "Active Staff",
-                      s.isClockedIn ? "Clocked In" : "Offline",
-                    )),
+                ...appState.branchStaff.map((s) {
+                      final contactParts = [
+                        if (s.phone.isNotEmpty) s.phone,
+                        if (s.email.isNotEmpty) s.email,
+                      ];
+                      return _buildStaffTile(
+                        s.name,
+                        s.role,
+                        contactParts.isNotEmpty ? contactParts.join(' • ') : "Active Staff",
+                        s.isClockedIn ? "Clocked In" : "Offline",
+                      );
+                    }),
               const SizedBox(height: 20),
-              const Text("Salon Integrations", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
+              const Text("Salon Integrations", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF36251D))),
               const SizedBox(height: 10),
               _buildIntegrationTile(Icons.phone_android, "1-Click WhatsApp Messaging", "Pre-typed wa.me bills & reminders", RuvexiTheme.primaryAccent),
               _buildIntegrationTile(Icons.account_balance, "Direct Salon UPI & Cash", "Zero-fee direct counter settlement", Colors.blueAccent),
@@ -95,7 +101,7 @@ class SettingsStaffScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 14)),
+              Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF36251D), fontSize: 14)),
               Text(role, style: TextStyle(color: RuvexiTheme.textMuted, fontSize: 12)),
             ],
           ),
@@ -128,7 +134,7 @@ class SettingsStaffScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13)),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF36251D), fontSize: 13)),
                 Text(subtitle, style: TextStyle(color: RuvexiTheme.textMuted, fontSize: 11)),
               ],
             ),

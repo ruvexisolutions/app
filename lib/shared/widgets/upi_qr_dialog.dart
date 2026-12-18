@@ -28,8 +28,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
   String get _upiId {
     final branchUpi = (widget.appState.activeBranch?.upiId ?? '').trim();
     if (branchUpi.isNotEmpty) return branchUpi;
-    if (widget.appState.salonUpiId.isNotEmpty) return widget.appState.salonUpiId;
-    return "ruvexi.${widget.appState.salonName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}@upi";
+    return widget.appState.salonUpiId.trim();
   }
 
   String get _upiPayeeName {
@@ -61,17 +60,17 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
         width: double.infinity,
         constraints: const BoxConstraints(maxWidth: 400),
         decoration: BoxDecoration(
-          color: const Color(0xFF0C0E0D),
+          color: const Color(0xFFEFE2D1),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.4), width: 1.5),
+          border: Border.all(color: const Color(0xFF36251D).withOpacity(0.4), width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF22C55E).withOpacity(0.15),
+              color: const Color(0xFF36251D).withOpacity(0.15),
               blurRadius: 30,
               spreadRadius: 2,
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.9),
+              color: Color(0xFFF5ECE0).withOpacity(0.9),
               blurRadius: 20,
             ),
           ],
@@ -83,19 +82,19 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
             Container(
               padding: const EdgeInsets.fromLTRB(20, 18, 14, 16),
               decoration: BoxDecoration(
-                color: const Color(0xFF141715),
+                color: const Color(0xFFEFE2D1),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                border: Border(bottom: BorderSide(color: Colors.white.withOpacity(0.08))),
+                border: Border(bottom: BorderSide(color: Color(0xFF36251D).withOpacity(0.08))),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF22C55E).withOpacity(0.15),
+                      color: const Color(0xFF36251D).withOpacity(0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.storefront_rounded, color: Color(0xFF22C55E), size: 18),
+                    child: const Icon(Icons.storefront_rounded, color: Color(0xFF36251D), size: 18),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -105,7 +104,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                         Text(
                           widget.appState.salonName.toUpperCase(),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Color(0xFF36251D),
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.8,
@@ -120,7 +119,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                               width: 6,
                               height: 6,
                               decoration: const BoxDecoration(
-                                color: Color(0xFF22C55E),
+                                color: Color(0xFF36251D),
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -128,7 +127,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                             const Text(
                               "Instant Counter UPI Settlement",
                               style: TextStyle(
-                                color: Color(0xFF22C55E),
+                                color: Color(0xFF36251D),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -139,7 +138,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white60, size: 20),
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF756257), size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -155,16 +154,16 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF131A15),
+                      color: const Color(0xFFEFE2D1),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.35)),
+                      border: Border.all(color: const Color(0xFF36251D).withOpacity(0.35)),
                     ),
                     child: Column(
                       children: [
                         Text(
                           "TOTAL PAYABLE AMOUNT",
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: Color(0xFF36251D).withOpacity(0.6),
                             fontSize: 10,
                             letterSpacing: 1.5,
                             fontWeight: FontWeight.w600,
@@ -174,7 +173,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                         Text(
                           "₹${widget.amount.toStringAsFixed(0)}",
                           style: const TextStyle(
-                            color: Color(0xFF22C55E),
+                            color: Color(0xFF36251D),
                             fontSize: 32,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.5,
@@ -184,7 +183,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                         Text(
                           "Client: ${widget.customerName} • ${widget.invoiceNumber}",
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.65),
+                            color: Color(0xFF36251D).withOpacity(0.65),
                             fontSize: 11,
                           ),
                         ),
@@ -198,17 +197,36 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Color(0xFF36251D),
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.6),
+                          color: Color(0xFFF5ECE0).withOpacity(0.6),
                           blurRadius: 16,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: ClipRRect(
+                    child: _upiId.isEmpty
+                        ? Container(
+                            width: 200,
+                            height: 200,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: const [
+                                Icon(Icons.qr_code_2_rounded, size: 64, color: Color(0xFFF5ECE0)),
+                                SizedBox(height: 10),
+                                Text(
+                                  "UPI ID not configured.\nSet Salon or Branch UPI ID in Business Settings.",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 11.5, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Image.network(
                         _qrCodeImageUrl,
@@ -220,11 +238,11 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                           return Container(
                             width: 200,
                             height: 200,
-                            color: Colors.white,
+                            color: Color(0xFF36251D),
                             child: const Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Color(0xFF22C55E),
+                                color: Color(0xFF36251D),
                               ),
                             ),
                           );
@@ -234,12 +252,12 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                           return Container(
                             width: 200,
                             height: 200,
-                            color: Colors.white,
+                            color: Color(0xFF36251D),
                             padding: const EdgeInsets.all(16),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.qr_code_2_rounded, size: 84, color: Colors.black),
+                                const Icon(Icons.qr_code_2_rounded, size: 84, color: Color(0xFFF5ECE0)),
                                 const SizedBox(height: 8),
                                 Text(
                                   _upiId,
@@ -260,6 +278,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
 
                   const SizedBox(height: 14),
 
+                  if (_upiId.isNotEmpty)
                   // UPI ID display and Copy Button
                   GestureDetector(
                     onTap: () {
@@ -267,11 +286,11 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text("UPI ID copied: $_upiId"),
-                          backgroundColor: const Color(0xFF141815),
+                          backgroundColor: const Color(0xFFE8D8C4),
                           behavior: SnackBarBehavior.floating,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
-                            side: const BorderSide(color: Color(0xFF22C55E)),
+                            side: const BorderSide(color: Color(0xFF36251D)),
                           ),
                           duration: const Duration(seconds: 1),
                         ),
@@ -280,20 +299,20 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF151816),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white.withOpacity(0.1)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.1)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.alternate_email, color: Color(0xFF22C55E), size: 14),
+                          const Icon(Icons.alternate_email, color: Color(0xFF36251D), size: 14),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               _upiId,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF36251D),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'monospace',
@@ -302,7 +321,7 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(Icons.copy_rounded, color: Colors.white54, size: 14),
+                          const Icon(Icons.copy_rounded, color: Color(0xFF9A8678), size: 14),
                         ],
                       ),
                     ),
@@ -332,8 +351,8 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                     height: 48,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF22C55E),
-                        foregroundColor: Colors.black,
+                        backgroundColor: const Color(0xFF36251D),
+                        foregroundColor: const Color(0xFFF5ECE0),
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
@@ -341,9 +360,9 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                             )
-                          : const Icon(Icons.check_circle_rounded, size: 20, color: Colors.black),
+                          : const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFFF5ECE0)),
                       label: Text(
                         _isConfirming ? "Processing..." : "Confirm Payment Received",
                         style: const TextStyle(
@@ -374,14 +393,14 @@ class _UpiQrModalDialogState extends State<UpiQrModalDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFF141715),
+        color: const Color(0xFFEFE2D1),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
       ),
       child: Text(
         title,
         style: TextStyle(
-          color: Colors.white.withOpacity(0.6),
+          color: Color(0xFF36251D).withOpacity(0.6),
           fontSize: 10,
           fontWeight: FontWeight.w600,
         ),

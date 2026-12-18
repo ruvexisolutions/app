@@ -14,7 +14,7 @@ class RuvexiLogoWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -24,7 +24,7 @@ class RuvexiLogoWidget extends StatelessWidget {
             Text(
               'RUVEX',
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF36251D),
                 fontSize: fontSize,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 3.5,
@@ -35,19 +35,20 @@ class RuvexiLogoWidget extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Positioned(
-                  top: -(fontSize * 0.35),
+                  top: -(fontSize * 0.34),
+                  left: -(fontSize * 0.04),
                   child: CustomPaint(
-                    size: Size(fontSize * 0.28, fontSize * 0.4),
-                    painter: _GreenAccentPainter(),
+                    size: Size(fontSize * 0.42, fontSize * 0.34),
+                    painter: _BronzeAccentPainter(),
                   ),
                 ),
                 Text(
                   'I',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF36251D),
                     fontSize: fontSize,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 3.5,
+                    letterSpacing: 0,
                   ),
                 ),
               ],
@@ -59,10 +60,10 @@ class RuvexiLogoWidget extends StatelessWidget {
           Text(
             'SOLUTIONS',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.65),
+              color: const Color(0xFF36251D).withValues(alpha: 0.7),
               fontSize: fontSize * 0.38,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 5.5,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 4.5,
             ),
           ),
         ],
@@ -71,21 +72,22 @@ class RuvexiLogoWidget extends StatelessWidget {
   }
 }
 
-class _GreenAccentPainter extends CustomPainter {
+class _BronzeAccentPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF22C55E)
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
+      ..color = const Color(0xFFB58450)
+      ..style = PaintingStyle.fill;
 
-    // Acute accent stroke pointing up-right
-    canvas.drawLine(
-      Offset(1, size.height - 1),
-      Offset(size.width - 1, 1),
-      paint,
-    );
+    // Signature slanted bronze parallelogram directly above the I
+    final path = Path()
+      ..moveTo(size.width * 0.56, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width * 0.44, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(path, paint);
   }
 
   @override

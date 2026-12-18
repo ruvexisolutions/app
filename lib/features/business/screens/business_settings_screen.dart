@@ -19,7 +19,7 @@ class BusinessSettingsScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -33,28 +33,28 @@ class BusinessSettingsScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text("Edit Salon Atelier Info", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Edit Salon Atelier Info", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
             TextField(
               controller: nameCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF36251D)),
               decoration: InputDecoration(
                 labelText: "Salon Name",
-                labelStyle: const TextStyle(color: Color(0xFF22C55E)),
+                labelStyle: const TextStyle(color: Color(0xFF36251D)),
                 filled: true,
-                fillColor: const Color(0xFF141815),
+                fillColor: const Color(0xFFE8D8C4),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: locCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF36251D)),
               decoration: InputDecoration(
                 labelText: "Location / City",
-                labelStyle: const TextStyle(color: Color(0xFF22C55E)),
+                labelStyle: const TextStyle(color: Color(0xFF36251D)),
                 filled: true,
-                fillColor: const Color(0xFF141815),
+                fillColor: const Color(0xFFE8D8C4),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
@@ -62,12 +62,12 @@ class BusinessSettingsScreen extends StatelessWidget {
             TextField(
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF36251D)),
               decoration: InputDecoration(
                 labelText: "Salon Phone / Contact",
-                labelStyle: const TextStyle(color: Color(0xFF22C55E)),
+                labelStyle: const TextStyle(color: Color(0xFF36251D)),
                 filled: true,
-                fillColor: const Color(0xFF141815),
+                fillColor: const Color(0xFFE8D8C4),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
@@ -75,7 +75,7 @@ class BusinessSettingsScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E)),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D)),
                 onPressed: () async {
                   final newName = nameCtrl.text.trim();
                   final newLoc = locCtrl.text.trim();
@@ -94,7 +94,7 @@ class BusinessSettingsScreen extends StatelessWidget {
                     );
                   }
                 },
-                child: const Text("Save Changes", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                child: const Text("Save Changes", style: TextStyle(color: Color(0xFFF5ECE0), fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -103,10 +103,187 @@ class BusinessSettingsScreen extends StatelessWidget {
     );
   }
 
+  void _showBillingModeSheet(BuildContext context) {
+    String selectedMode = appState.billingMode == 'staff_self_billing'
+        ? 'staff_self_billing'
+        : 'receptionist';
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFE8D8C4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          Widget buildOption({
+            required String value,
+            required IconData icon,
+            required String title,
+            required String subtitle,
+          }) {
+            final isSelected = selectedMode == value;
+            return GestureDetector(
+              onTap: isSaving
+                  ? null
+                  : () => setSheetState(() => selectedMode = value),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF36251D).withOpacity(0.1)
+                      : const Color(0xFFF5ECE0),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFF36251D)
+                        : const Color(0xFF36251D).withOpacity(0.15),
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(icon, color: const Color(0xFF36251D), size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: Color(0xFF36251D),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              color: const Color(0xFF36251D).withOpacity(0.65),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isSelected)
+                      const Icon(
+                        Icons.check_circle,
+                        color: Color(0xFF36251D),
+                        size: 20,
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Billing Workflow Mode",
+                  style: TextStyle(
+                    color: Color(0xFF36251D),
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  "Default workflow across branches (can be overridden per branch).",
+                  style: TextStyle(
+                    color: const Color(0xFF36251D).withOpacity(0.6),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                buildOption(
+                  value: 'receptionist',
+                  icon: Icons.support_agent_rounded,
+                  title: "Front Desk Receptionist Bills",
+                  subtitle: "Receptionists & managers collect payments at the desk. Staff focus on services.",
+                ),
+                const SizedBox(height: 10),
+                buildOption(
+                  value: 'staff_self_billing',
+                  icon: Icons.content_cut_rounded,
+                  title: "Staff Self-Billing Mode",
+                  subtitle: "Stylists bill their own clients directly without requiring a front desk manager.",
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF36251D),
+                      foregroundColor: const Color(0xFFF5ECE0),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            setSheetState(() => isSaving = true);
+                            try {
+                              await appState.updateSalonBillingMode(selectedMode);
+                              if (!context.mounted) return;
+                              Navigator.pop(ctx);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    selectedMode == 'staff_self_billing'
+                                        ? "Updated to Staff Self-Billing Mode"
+                                        : "Updated to Front Desk Receptionist Billing",
+                                  ),
+                                ),
+                              );
+                            } catch (e) {
+                              setSheetState(() => isSaving = false);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text("Failed to update billing mode: $e"),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                            }
+                          },
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFFF5ECE0),
+                            ),
+                          )
+                        : const Text(
+                            "Save Workflow Mode",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   void _showOperatingHoursSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -116,18 +293,27 @@ class BusinessSettingsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Operating Hours", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Operating Hours", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
-            _buildHourRow("Monday – Saturday", "09:00 AM – 09:00 PM", "Open"),
+            _buildHourRow(
+              appState.activeBranch != null ? appState.activeBranch!.name : appState.salonName,
+              appState.activeBranch != null && appState.activeBranch!.city.isNotEmpty
+                  ? appState.activeBranch!.city
+                  : "Configured in Web Portal",
+              "Active",
+            ),
             const SizedBox(height: 10),
-            _buildHourRow("Sunday", "10:00 AM – 08:00 PM", "Open"),
+            const Text(
+              "Manage opening/closing hours for online bookings from Business Settings on web.",
+              style: TextStyle(color: Color(0xFF756257), fontSize: 12),
+            ),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E)),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D)),
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text("Done", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                child: const Text("Done", style: TextStyle(color: Color(0xFFF5ECE0), fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -140,8 +326,8 @@ class BusinessSettingsScreen extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(days, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-        Text(hours, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(days, style: const TextStyle(color: Color(0xFF756257), fontSize: 13)),
+        Text(hours, style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold)),
       ],
     );
   }
@@ -154,7 +340,7 @@ class BusinessSettingsScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -171,36 +357,36 @@ class BusinessSettingsScreen extends StatelessWidget {
           children: [
             const Text(
               "Direct UPI Settings",
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
               "Configure your merchant UPI ID. Customer counter QR settlements go straight to your salon account with zero fees.",
-              style: TextStyle(color: Colors.white60, fontSize: 12),
+              style: TextStyle(color: Color(0xFF756257), fontSize: 12),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: upiCtrl,
-              style: const TextStyle(color: Colors.white, fontFamily: 'monospace'),
+              style: const TextStyle(color: Color(0xFF36251D), fontFamily: 'monospace'),
               decoration: InputDecoration(
                 labelText: "Salon Merchant UPI ID (VPA)",
-                hintText: "e.g. salon@okhdfcbank or 9845011223@paytm",
-                labelStyle: const TextStyle(color: Color(0xFF22C55E)),
-                hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 12),
+                hintText: "e.g. yoursalon@okhdfcbank",
+                labelStyle: const TextStyle(color: Color(0xFF36251D)),
+                hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 12),
                 filled: true,
-                fillColor: const Color(0xFF141815),
+                fillColor: const Color(0xFFE8D8C4),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: payeeCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF36251D)),
               decoration: InputDecoration(
                 labelText: "UPI Payee Display Name",
-                labelStyle: const TextStyle(color: Color(0xFF22C55E)),
+                labelStyle: const TextStyle(color: Color(0xFF36251D)),
                 filled: true,
-                fillColor: const Color(0xFF141815),
+                fillColor: const Color(0xFFE8D8C4),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
@@ -208,7 +394,7 @@ class BusinessSettingsScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E)),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D)),
                 onPressed: () async {
                   final newUpi = upiCtrl.text.trim();
                   final newPayee = payeeCtrl.text.trim();
@@ -226,7 +412,7 @@ class BusinessSettingsScreen extends StatelessWidget {
                     );
                   }
                 },
-                child: const Text("Save Payment Settings", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                child: const Text("Save Payment Settings", style: TextStyle(color: Color(0xFFF5ECE0), fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -238,24 +424,24 @@ class BusinessSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF060706),
+        backgroundColor: const Color(0xFFF5ECE0),
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
         title: const Text(
           "Business",
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 20),
+            icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 20),
             tooltip: "Salon Alerts",
             onPressed: () => showSalonNotificationModal(context, appState),
           ),
@@ -269,9 +455,9 @@ class BusinessSettingsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF101311),
+                color: const Color(0xFFE8D8C4),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
               ),
               child: Row(
                 children: [
@@ -279,10 +465,10 @@ class BusinessSettingsScreen extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF181D1A),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.storefront_rounded, color: Color(0xFF22C55E), size: 24),
+                    child: const Icon(Icons.storefront_rounded, color: Color(0xFF36251D), size: 24),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -291,18 +477,18 @@ class BusinessSettingsScreen extends StatelessWidget {
                       children: [
                         Text(
                           appState.salonName,
-                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           appState.salonLocation,
-                          style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                          style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: Colors.white70, size: 18),
+                    icon: const Icon(Icons.edit_outlined, color: Color(0xFF756257), size: 18),
                     onPressed: () => _showEditProfileSheet(context),
                   ),
                 ],
@@ -335,9 +521,17 @@ class BusinessSettingsScreen extends StatelessWidget {
               },
             ),
             _buildSettingTile(
+              icon: Icons.point_of_sale_outlined,
+              title: "Billing Workflow Mode",
+              trailingBadge: appState.billingMode == 'staff_self_billing'
+                  ? "SELF-BILLING"
+                  : "RECEPTIONIST",
+              onTap: () => _showBillingModeSheet(context),
+            ),
+            _buildSettingTile(
               icon: Icons.person_add_alt_1_outlined,
-              title: "Invite Receptionist",
-              trailingBadge: "FRONT DESK",
+              title: "Invite Staff / Front Desk",
+              trailingBadge: "TEAM INVITE",
               onTap: () => showInviteReceptionistSheet(context, appState),
             ),
             _buildSettingTile(
@@ -383,35 +577,35 @@ class BusinessSettingsScreen extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF101311),
+          color: const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white60, size: 20),
+            Icon(icon, color: Color(0xFF756257), size: 20),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+                style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.w500),
               ),
             ),
             if (trailingBadge != null) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF122C1A),
+                  color: const Color(0xFFEFE2D1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   trailingBadge,
-                  style: const TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
               const SizedBox(width: 8),
             ],
-            const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+            const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 18),
           ],
         ),
       ),

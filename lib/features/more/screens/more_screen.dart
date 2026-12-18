@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
+import 'package:ruvexi_mobile/core/theme/ruvexi_theme.dart';
 import 'package:ruvexi_mobile/features/staff/screens/staff_management_screen.dart';
 import 'package:ruvexi_mobile/features/services/screens/services_screen.dart';
 import 'package:ruvexi_mobile/features/inventory/screens/inventory_screen.dart';
 import 'package:ruvexi_mobile/features/reports/screens/reports_analytics_screen.dart';
-import 'package:ruvexi_mobile/features/insights/screens/business_insights_screen.dart';
-import 'package:ruvexi_mobile/features/customer_intelligence/screens/customer_intelligence_screen.dart';
-import 'package:ruvexi_mobile/features/appointment_intelligence/screens/appointment_intelligence_screen.dart';
-import 'package:ruvexi_mobile/features/inventory_intelligence/screens/inventory_intelligence_screen.dart';
-import 'package:ruvexi_mobile/features/ai_assistant/screens/ruvexi_ai_assistant_screen.dart';
-import 'package:ruvexi_mobile/features/ai_receptionist/screens/ai_receptionist_inbox_screen.dart';
-import 'package:ruvexi_mobile/features/ai_marketing/screens/marketing_campaign_dashboard_screen.dart';
+import 'package:ruvexi_mobile/features/ai_hub/screens/ruvexi_ai_hub_screen.dart';
 import 'package:ruvexi_mobile/features/offers/screens/offers_packages_screen.dart';
 import 'package:ruvexi_mobile/features/expenses/screens/expenses_screen.dart';
 import 'package:ruvexi_mobile/features/business/screens/business_settings_screen.dart';
@@ -25,7 +20,7 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final modules = [
+    final opsModules = [
       {
         "title": "Staff",
         "icon": Icons.people_outline_rounded,
@@ -37,49 +32,9 @@ class MoreScreen extends StatelessWidget {
         "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPricingScreen(appState: appState))),
       },
       {
-        "title": "Inventory",
+        "title": "Salon Products",
         "icon": Icons.inventory_2_outlined,
         "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => InventoryScreen(appState: appState))),
-      },
-      {
-        "title": "AI Insights",
-        "icon": Icons.auto_awesome_rounded,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessInsightsScreen(appState: appState))),
-      },
-      {
-        "title": "Customer\nIntelligence",
-        "icon": Icons.people_alt_outlined,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerIntelligenceScreen(appState: appState))),
-      },
-      {
-        "title": "Appointment\nIntelligence",
-        "icon": Icons.event_available_rounded,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppointmentIntelligenceScreen(appState: appState))),
-      },
-      {
-        "title": "Inventory\nIntelligence",
-        "icon": Icons.analytics_outlined,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => InventoryIntelligenceScreen(appState: appState))),
-      },
-      {
-        "title": "AI Assistant",
-        "icon": Icons.assistant_rounded,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => RuvexiAIAssistantScreen(appState: appState))),
-      },
-      {
-        "title": "AI Receptionist",
-        "icon": Icons.support_agent_rounded,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => AIReceptionistInboxScreen(appState: appState))),
-      },
-      {
-        "title": "AI Marketing",
-        "icon": Icons.campaign_rounded,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => MarketingCampaignDashboardScreen(appState: appState))),
-      },
-      {
-        "title": "Reports",
-        "icon": Icons.bar_chart_rounded,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReportsAnalyticsScreen(appState: appState))),
       },
       {
         "title": "Offers &\nCoupons",
@@ -92,22 +47,23 @@ class MoreScreen extends StatelessWidget {
         "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => OffersPackagesScreen(appState: appState))),
       },
       {
-        "title": "Expense",
+        "title": "Expenses",
         "icon": Icons.receipt_long_outlined,
         "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExpensesScreen(appState: appState))),
       },
-      {
-        "title": "Settings",
-        "icon": Icons.settings_outlined,
-        "onTap": () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessSettingsScreen(appState: appState))),
-      },
     ];
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+    final salonTitle = appState.salonName.isNotEmpty ? appState.salonName : "RUVEXI Studio";
+
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final branchLabel = appState.activeBranchName.isNotEmpty ? appState.activeBranchName : "Main Branch";
+        return Scaffold(
+      backgroundColor: RuvexiTheme.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 80),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 88),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -118,93 +74,180 @@ class MoreScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          const Text(
-                            "RUVEXI",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                          Container(
-                            width: 3.5,
-                            height: 7,
-                            margin: const EdgeInsets.only(left: 2, bottom: 8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF22C55E),
-                              borderRadius: BorderRadius.circular(1),
-                            ),
-                          ),
-                        ],
-                      ),
                       const Text(
-                        "SOLUTIONS",
+                        "Workspace Hub",
                         style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 3.5,
+                          color: RuvexiTheme.primary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Manage operations, AI tools & settings",
+                        style: TextStyle(
+                          color: RuvexiTheme.textMuted.withValues(alpha: 0.9),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
-                    tooltip: "Salon Notifications",
-                    onPressed: () => showSalonNotificationModal(context, appState),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: RuvexiTheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: RuvexiTheme.border),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.notifications_outlined, color: RuvexiTheme.primary, size: 20),
+                      tooltip: "Salon Notifications",
+                      onPressed: () => showSalonNotificationModal(context, appState),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-              // Title: More
-              const Text(
-                "More",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.3,
+              // Editorial Espresso Salon Identity Banner
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: RuvexiTheme.primary,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: RuvexiTheme.primary.withValues(alpha: 0.14),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: RuvexiTheme.background,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        salonTitle.substring(0, 1).toUpperCase(),
+                        style: const TextStyle(
+                          color: RuvexiTheme.primary,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            salonTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: RuvexiTheme.background,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(Icons.storefront_rounded, color: Color(0xFFD9C8B3), size: 13),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  branchLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD9C8B3),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: RuvexiTheme.background.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: RuvexiTheme.background.withValues(alpha: 0.22)),
+                      ),
+                      child: Text(
+                        appState.canSwitchBranch ? "OWNER" : "BRANCH",
+                        style: const TextStyle(
+                          color: RuvexiTheme.background,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
 
-              // 8-Card Grid
+              // Section 1: Operations & Catalog
+              _buildSectionHeader("OPERATIONS & CATALOG"),
+              const SizedBox(height: 10),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: modules.length,
+                itemCount: opsModules.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.95,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.96,
                 ),
                 itemBuilder: (context, index) {
-                  final mod = modules[index];
+                  final mod = opsModules[index];
                   return GestureDetector(
                     onTap: mod["onTap"] as VoidCallback,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF101311),
+                        color: RuvexiTheme.surface,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        border: Border.all(color: RuvexiTheme.border),
                       ),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(mod["icon"] as IconData, color: const Color(0xFF22C55E), size: 24),
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFE2D1),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Icon(mod["icon"] as IconData, color: RuvexiTheme.primary, size: 20),
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             mod["title"] as String,
                             textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
+                              color: RuvexiTheme.primary,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               height: 1.2,
                             ),
@@ -215,31 +258,102 @@ class MoreScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // Legal & Support Links
+              // Section 2: Unified RUVEXI AI Suite Entry
+              _buildSectionHeader("RUVEXI AI SUITE"),
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => RuvexiAiHubScreen(appState: appState)),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFE2D1),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: RuvexiTheme.primary.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: RuvexiTheme.primary,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.auto_awesome_rounded, color: RuvexiTheme.background, size: 22),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Open RUVEXI AI Suite",
+                              style: TextStyle(
+                                color: RuvexiTheme.primary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              "Assistant, Receptionist, Marketing, Insights & Intelligence",
+                              style: TextStyle(
+                                color: RuvexiTheme.textMuted,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, color: RuvexiTheme.primary, size: 22),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+
+              // Section 3: Analytics & Configuration
+              _buildSectionHeader("ANALYTICS & BUSINESS"),
+              const SizedBox(height: 10),
+              _buildMenuRow(
+                icon: Icons.bar_chart_rounded,
+                title: "Reports & Analytics",
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReportsAnalyticsScreen(appState: appState))),
+              ),
+              _buildMenuRow(
+                icon: Icons.settings_outlined,
+                title: "Business Settings",
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessSettingsScreen(appState: appState))),
+              ),
+              const SizedBox(height: 14),
+
+              // Section 4: Support & Legal
+              _buildSectionHeader("SUPPORT & LEGAL"),
+              const SizedBox(height: 10),
               _buildMenuRow(
                 icon: Icons.help_outline_rounded,
                 title: "Help & Support",
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen()));
-                },
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
               ),
               _buildMenuRow(
                 icon: Icons.shield_outlined,
                 title: "Privacy Policy",
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
-                },
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen())),
               ),
               _buildMenuRow(
                 icon: Icons.description_outlined,
                 title: "Terms & Conditions",
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsConditionsScreen()));
-                },
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsConditionsScreen())),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+
+              // Log Out
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -252,69 +366,58 @@ class MoreScreen extends StatelessWidget {
                       (route) => false,
                     );
                   },
-                  icon: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 18),
+                  icon: const Icon(Icons.logout_rounded, color: Color(0xFFB91C1C), size: 18),
                   label: const Text(
                     "Log Out",
-                    style: TextStyle(color: Color(0xFFEF4444), fontSize: 15, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Color(0xFFB91C1C), fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: const Color(0xFFEF4444).withOpacity(0.45)),
-                    backgroundColor: const Color(0xFF1A0E0E),
+                    side: BorderSide(color: const Color(0xFFB91C1C).withValues(alpha: 0.35)),
+                    backgroundColor: const Color(0xFFFDF2F2),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
               // Footer branding
               Center(
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          "RUVEXI",
-                          style: TextStyle(
-                            color: Colors.white38,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 2.0,
-                          ),
-                        ),
-                        Container(
-                          width: 2.5,
-                          height: 5,
-                          margin: const EdgeInsets.only(left: 2, bottom: 6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF22C55E).withOpacity(0.5),
-                            borderRadius: BorderRadius.circular(1),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
                     const Text(
-                      "SOLUTIONS",
+                      "RUVEXI SOLUTIONS",
                       style: TextStyle(
-                        color: Colors.white24,
-                        fontSize: 8,
+                        color: RuvexiTheme.textSecondary,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 3.0,
+                        letterSpacing: 2.8,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       "v1.0.0",
-                      style: TextStyle(color: Colors.white.withOpacity(0.2), fontSize: 11),
+                      style: TextStyle(color: RuvexiTheme.primary.withValues(alpha: 0.35), fontSize: 11),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
             ],
           ),
         ),
+      ),
+    );
+      },
+    );
+  }
+
+  Widget _buildSectionHeader(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        color: RuvexiTheme.textMuted,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.4,
       ),
     );
   }
@@ -330,25 +433,24 @@ class MoreScreen extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF101311),
+          color: RuvexiTheme.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: RuvexiTheme.border),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white60, size: 20),
+            Icon(icon, color: RuvexiTheme.primary, size: 20),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+                style: const TextStyle(color: RuvexiTheme.primary, fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+            const Icon(Icons.chevron_right, color: RuvexiTheme.textSecondary, size: 18),
           ],
         ),
       ),
     );
   }
 }
-

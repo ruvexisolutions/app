@@ -24,23 +24,39 @@ class StaffBillingScreen extends StatefulWidget {
 
 class _StaffBillingScreenState extends State<StaffBillingScreen> {
   double _discount = 0.0;
-  String _selectedStylist = "Manoj K";
+  String _selectedStylist = "";
+  bool _redeemLoyalty = false;
 
   @override
   void initState() {
     super.initState();
+    final linkedSelf = widget.appState.isSalonStaff ? widget.appState.linkedStaffProfile : null;
+    if (linkedSelf != null) {
+      _selectedStylist = linkedSelf.name;
+    } else {
+      final stylists = widget.appState.branchStylists;
+      if (stylists.isNotEmpty) {
+        _selectedStylist = stylists.first.name;
+      } else if (widget.appState.branchStaff.isNotEmpty) {
+        _selectedStylist = widget.appState.branchStaff.first.name;
+      }
+    }
     final customer = widget.appState.posSelectedCustomer;
-    if (customer != null && customer.hasActiveMembership && customer.membershipDiscountPercent > 0) {
+    final memPct = widget.appState.membershipDiscountPercentFor(customer);
+    if (customer != null && memPct > 0) {
       final subtotal = widget.appState.cartSubtotal;
-      _discount = ((subtotal * customer.membershipDiscountPercent) / 100.0).roundToDouble();
-      widget.appState.discountAmount = _discount;
+      _discount = ((subtotal * memPct) / 100.0).roundToDouble();
+      widget.appState.setDiscountAmount(_discount);
+    } else {
+      _discount = widget.appState.discountAmount;
     }
   }
 
   void _showStylistPickerSheet() {
+    if (widget.appState.isSalonStaff) return;
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -50,21 +66,92 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Select Stylist in Charge", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Select Stylist in Charge", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            ...widget.appState.branchStylists.map((st) {
-              final isSel = _selectedStylist == st.name;
+            if (widget.appState.branchStylists.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  "No stylists found for this branch. Add a stylist in Staff Management.",
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 13),
+                ),
+              )
+            else
+              ...widget.appState.branchStylists.map((st) {
+                final isSel = _selectedStylist == st.name;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xFFEFE2D1),
+                    child: Text(st.name.isNotEmpty ? st.name[0] : "S", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
+                  ),
+                  title: Text(st.name, style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+                  subtitle: Text(st.role, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 12)),
+                  trailing: isSel ? const Icon(Icons.check_circle, color: Color(0xFF36251D)) : null,
+                  onTap: () {
+                    setState(() => _selectedStylist = st.name);
+                    Navigator.pop(ctx);
+                  },
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String get _selectedStylistId {
+    final pool = widget.appState.branchStylists.isNotEmpty
+        ? widget.appState.branchStylists
+        : widget.appState.branchStaff;
+    for (final st in pool) {
+      if (st.name.trim().toLowerCase() == _selectedStylist.trim().toLowerCase()) {
+        return st.id;
+      }
+    }
+    return '';
+  }
+
+  void _showItemStylistPicker(int cartIndex) {
+    if (widget.appState.isSalonStaff) return;
+    final pool = widget.appState.branchStylists.isNotEmpty
+        ? widget.appState.branchStylists
+        : widget.appState.branchStaff;
+    if (pool.isEmpty) {
+      _showStylistPickerSheet();
+      return;
+    }
+    final currentName = widget.appState.posCart[cartIndex].staffName ?? _selectedStylist;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFE8D8C4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Stylist for ${widget.appState.posCart[cartIndex].name}",
+              style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...pool.map((st) {
+              final isSel = currentName.trim().toLowerCase() == st.name.trim().toLowerCase();
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(
-                  backgroundColor: const Color(0xFF18221B),
-                  child: Text(st.name[0], style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
+                  backgroundColor: const Color(0xFFEFE2D1),
+                  child: Text(st.name.isNotEmpty ? st.name[0] : "S", style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold)),
                 ),
-                title: Text(st.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                subtitle: Text(st.role, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
-                trailing: isSel ? const Icon(Icons.check_circle, color: Color(0xFF22C55E)) : null,
+                title: Text(st.name, style: const TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.w600)),
+                subtitle: Text(st.role, style: TextStyle(color: const Color(0xFF36251D).withOpacity(0.5), fontSize: 12)),
+                trailing: isSel ? const Icon(Icons.check_circle, color: Color(0xFF36251D)) : null,
                 onTap: () {
-                  setState(() => _selectedStylist = st.name);
+                  widget.appState.updateCartItemStylist(cartIndex, staffId: st.id, staffName: st.name);
                   Navigator.pop(ctx);
                 },
               );
@@ -80,7 +167,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -100,13 +187,13 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.shopping_bag_outlined, color: Color(0xFF22C55E), size: 20),
+                    Icon(Icons.shopping_bag_outlined, color: Color(0xFF36251D), size: 20),
                     SizedBox(width: 8),
-                    Text("Add Retail Product to Bill", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text("Add Homecare Product to Bill", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                  icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
@@ -117,8 +204,8 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    "No retail products found. Add products in Services -> Products tab.",
-                    style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13),
+                    "No homecare products found. Add items in Services -> Homecare Products tab.",
+                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 13),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -135,7 +222,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141815),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -144,26 +231,30 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(p.name, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                                Text(p.name, style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 2),
                                 Text(
                                   "₹${p.price.toInt()} • ${p.category} • ${p.stock} in stock",
-                                  style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+                                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11),
                                 ),
                               ],
                             ),
                           ),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF22C55E),
-                              foregroundColor: Colors.black,
+                              backgroundColor: const Color(0xFF36251D),
+                              foregroundColor: const Color(0xFFF5ECE0),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                             onPressed: () {
-                              widget.appState.addProductToCart(p, staffName: _selectedStylist);
+                              widget.appState.addProductToCart(
+                                p,
+                                staffId: _selectedStylistId,
+                                staffName: _selectedStylist,
+                              );
                               Navigator.pop(ctx);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text("Added ${p.name} to bill")),
@@ -188,16 +279,40 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
       context: context,
       appState: widget.appState,
       onSelected: (c) {
-        if (c != null && c.hasActiveMembership && c.membershipDiscountPercent > 0) {
+        final memPct = widget.appState.membershipDiscountPercentFor(c);
+        if (c != null && memPct > 0) {
           final subtotal = widget.appState.cartSubtotal;
           setState(() {
-            _discount = ((subtotal * c.membershipDiscountPercent) / 100.0).roundToDouble();
-            widget.appState.discountAmount = _discount;
+            _redeemLoyalty = false;
+            _discount = ((subtotal * memPct) / 100.0).roundToDouble();
+            widget.appState.setDiscountAmount(_discount);
           });
+          return;
         }
-        setState(() {});
+        setState(() => _redeemLoyalty = false);
       },
     );
+  }
+
+  int _calcMaxRedeemablePoints(Customer? customer, double subtotal, double appliedDiscount) {
+    if (customer == null) return 0;
+    final cfg = widget.appState.loyaltyConfig;
+    if (cfg['isEnabled'] == false) return 0;
+    final minPts = (cfg['minRedeemPoints'] is num) ? (cfg['minRedeemPoints'] as num).toInt() : 100;
+    if (customer.loyaltyPoints < minPts) return 0;
+    final ptValRaw = (cfg['pointValueInr'] is num) ? (cfg['pointValueInr'] as num).toDouble() : 1.0;
+    final ptVal = ptValRaw > 0 ? ptValRaw : 1.0;
+    final maxPct = (cfg['maxRedeemPercent'] is num) ? (cfg['maxRedeemPercent'] as num).toDouble() : 50.0;
+    final taxable = (subtotal - appliedDiscount).clamp(0.0, double.infinity);
+    final maxInr = (taxable * (maxPct / 100.0)).clamp(0.0, taxable);
+    final capPts = (maxInr / ptVal).floor();
+    return customer.loyaltyPoints < capPts ? customer.loyaltyPoints : capPts;
+  }
+
+  double _pointValueInr() {
+    final v = widget.appState.loyaltyConfig['pointValueInr'];
+    final d = (v is num) ? v.toDouble() : 1.0;
+    return d > 0 ? d : 1.0;
   }
 
   void _showAddServiceSheet() {
@@ -206,7 +321,11 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
       catalog: widget.appState.catalog,
       title: "Add Service to Bill",
       onAdd: (s) {
-        widget.appState.addServiceToCart(s);
+        widget.appState.addServiceToCart(
+          s,
+          staffId: _selectedStylistId,
+          staffName: _selectedStylist,
+        );
       },
     );
   }
@@ -217,7 +336,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -239,17 +358,17 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                   children: [
                     const Text(
                       "Apply Salon Discount",
-                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                      icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 Text(
                   "Owner discount for this bill (Subtotal: ₹${subtotal.toInt()})",
-                  style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                 ),
                 const SizedBox(height: 14),
                 SingleChildScrollView(
@@ -303,20 +422,20 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                   controller: ctrl,
                   keyboardType: TextInputType.number,
                   autofocus: true,
-                  style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.currency_rupee, color: Color(0xFF22C55E), size: 18),
+                    prefixIcon: const Icon(Icons.currency_rupee, color: Color(0xFF36251D), size: 18),
                     hintText: "Enter custom discount (₹)",
-                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                    hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 13),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                      borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF22C55E)),
+                      borderSide: const BorderSide(color: Color(0xFF36251D)),
                     ),
                   ),
                 ),
@@ -326,8 +445,8 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
-                      foregroundColor: Colors.black,
+                      backgroundColor: const Color(0xFF36251D),
+                      foregroundColor: const Color(0xFFF5ECE0),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () {
@@ -355,17 +474,17 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1B3822) : const Color(0xFF141815),
+          color: isSelected ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.1),
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF36251D).withOpacity(0.1),
             width: isSelected ? 1.2 : 1,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF22C55E) : Colors.white70,
+            color: isSelected ? const Color(0xFF36251D) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -377,7 +496,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: widget.appState,
@@ -387,8 +506,13 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
             final customerPhone = customer?.phone ?? "Tap to link customer";
 
             final subtotal = widget.appState.cartSubtotal;
-            final appliedDiscount = _discount > subtotal ? subtotal : _discount;
-            final totalPayable = (subtotal - appliedDiscount).clamp(0.0, double.infinity);
+            _discount = widget.appState.discountAmount.clamp(0.0, subtotal);
+            final appliedDiscount = _discount;
+            final maxPts = _calcMaxRedeemablePoints(customer, subtotal, appliedDiscount);
+            final redeemedPts = _redeemLoyalty ? maxPts : 0;
+            final ptVal = _pointValueInr();
+            final loyaltyOff = (redeemedPts * ptVal).clamp(0.0, (subtotal - appliedDiscount).clamp(0.0, double.infinity));
+            final totalPayable = (subtotal - appliedDiscount - loyaltyOff).clamp(0.0, double.infinity);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,7 +525,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                     children: [
                       const RuvexiLogoWidget(fontSize: 16, showSubtitle: true),
                       IconButton(
-                        icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                        icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                         tooltip: "Salon Alerts",
                         onPressed: () => showSalonNotificationModal(context, widget.appState),
                       ),
@@ -416,7 +540,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                     children: [
                       if (widget.showBackButton)
                         IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
+                          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF36251D), size: 18),
                           onPressed: () {
                             if (widget.onBack != null) {
                               widget.onBack!();
@@ -429,11 +553,34 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                         const SizedBox(width: 12),
                       const Text(
                         "Billing (POS)",
-                        style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Color(0xFF36251D), fontSize: 19, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                 ),
+
+                if (!widget.appState.canCurrentUserBill)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8D8C4),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF36251D).withOpacity(0.3)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.lock_outline_rounded, color: Color(0xFF36251D), size: 18),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            "Front Desk Receptionist handles checkout at this branch. Stylist self-billing is disabled.",
+                            style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
                 Expanded(
                   child: SingleChildScrollView(
@@ -447,12 +594,12 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF101311),
+                              color: const Color(0xFFE8D8C4),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: customer != null && customer.hasActiveMembership
-                                    ? const Color(0xFFFACC15).withValues(alpha: 0.5)
-                                    : Colors.white.withOpacity(0.08),
+                                    ? const Color(0xFF36251D).withValues(alpha: 0.5)
+                                    : Color(0xFF36251D).withOpacity(0.08),
                               ),
                             ),
                             child: Column(
@@ -468,7 +615,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                         customerName[0],
                                         style: TextStyle(
                                           color: customer != null && customer.hasActiveMembership
-                                              ? const Color(0xFFFACC15)
+                                              ? const Color(0xFF36251D)
                                               : const Color(0xFFA5B4FC),
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
@@ -482,7 +629,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                         children: [
                                           Row(
                                             children: [
-                                              Text(customerName, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                                              Text(customerName, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
                                               if (customer != null && customer.hasActiveMembership) ...[
                                                 const SizedBox(width: 6),
                                                 Container(
@@ -490,23 +637,23 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                                   decoration: BoxDecoration(
                                                     color: const Color(0xFF2B2612),
                                                     borderRadius: BorderRadius.circular(4),
-                                                    border: Border.all(color: const Color(0xFFFACC15).withValues(alpha: 0.4)),
+                                                    border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.4)),
                                                   ),
                                                   child: Text(
                                                     customer.membership,
-                                                    style: const TextStyle(color: Color(0xFFFACC15), fontSize: 9.5, fontWeight: FontWeight.bold),
+                                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 9.5, fontWeight: FontWeight.bold),
                                                   ),
                                                 ),
                                               ],
                                             ],
                                           ),
                                           const SizedBox(height: 2),
-                                          Text(customerPhone, style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12)),
+                                          Text(customerPhone, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12)),
                                         ],
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.close, color: Colors.white54, size: 18),
+                                      icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 18),
                                       onPressed: () => widget.appState.setPosCustomer(null),
                                     ),
                                   ],
@@ -516,19 +663,19 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF1A1A12),
+                                      color: const Color(0xFFEFE2D1),
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: const Color(0xFFFACC15).withValues(alpha: 0.25)),
+                                      border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.25)),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.stars_rounded, color: Color(0xFFFACC15), size: 14),
+                                        const Icon(Icons.stars_rounded, color: Color(0xFF36251D), size: 14),
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
                                             "Universal All-Branches Member: Auto ${customer.membershipDiscountPercent.toInt()}% discount active",
                                             style: const TextStyle(
-                                              color: Color(0xFFFACC15),
+                                              color: Color(0xFF36251D),
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -549,27 +696,32 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101311),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withOpacity(0.08)),
+                            border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.badge_outlined, color: Color(0xFF22C55E), size: 18),
+                              const Icon(Icons.badge_outlined, color: Color(0xFF36251D), size: 18),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  "Stylist: $_selectedStylist",
-                                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                                  _selectedStylist.isNotEmpty
+                                      ? (widget.appState.isSalonStaff
+                                          ? "Stylist: $_selectedStylist (Self-Attributed)"
+                                          : "Stylist: $_selectedStylist")
+                                      : "Stylist: Tap to assign",
+                                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
                                 ),
                               ),
-                              GestureDetector(
-                                onTap: _showStylistPickerSheet,
-                                child: const Text(
-                                  "Change",
-                                  style: TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                              if (!widget.appState.isSalonStaff)
+                                GestureDetector(
+                                  onTap: _showStylistPickerSheet,
+                                  child: const Text(
+                                    "Change",
+                                    style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -579,7 +731,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Services & Products", style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                            const Text("Services & Homecare Products", style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold)),
                             Row(
                               children: [
                                 GestureDetector(
@@ -587,15 +739,15 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF142419),
+                                      color: const Color(0xFFEFE2D1),
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.5)),
+                                      border: Border.all(color: const Color(0xFF36251D).withOpacity(0.5)),
                                     ),
                                     child: const Row(
                                       children: [
-                                        Icon(Icons.content_cut, color: Color(0xFF22C55E), size: 11),
+                                        Icon(Icons.content_cut, color: Color(0xFF36251D), size: 11),
                                         SizedBox(width: 4),
-                                        Text("+ Service", style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold)),
+                                        Text("+ Service", style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold)),
                                       ],
                                     ),
                                   ),
@@ -606,15 +758,15 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF142419),
+                                      color: const Color(0xFFEFE2D1),
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.5)),
+                                      border: Border.all(color: const Color(0xFF36251D).withOpacity(0.5)),
                                     ),
                                     child: const Row(
                                       children: [
-                                        Icon(Icons.shopping_bag_outlined, color: Color(0xFF22C55E), size: 11),
+                                        Icon(Icons.shopping_bag_outlined, color: Color(0xFF36251D), size: 11),
                                         SizedBox(width: 4),
-                                        Text("+ Product", style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold)),
+                                        Text("+ Homecare", style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold)),
                                       ],
                                     ),
                                   ),
@@ -631,37 +783,42 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF101311),
+                              color: const Color(0xFFE8D8C4),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.white.withOpacity(0.08)),
+                              border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                             ),
                             child: Center(
                               child: Text("No services added. Tap 'Add Service' above.",
-                                  style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
+                                  style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 12)),
                             ),
                           ),
 
-                        ...widget.appState.posCart.map((cartItem) {
+                        ...widget.appState.posCart.asMap().entries.map((entry) {
+                          final idx = entry.key;
+                          final cartItem = entry.value;
                           final isProd = cartItem.isProduct;
+                          final itemStylistLabel = (cartItem.staffName != null && cartItem.staffName!.trim().isNotEmpty)
+                              ? cartItem.staffName!
+                              : (_selectedStylist.isNotEmpty ? _selectedStylist : "Assign Stylist");
                           return Container(
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF101311),
+                              color: const Color(0xFFE8D8C4),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.white.withOpacity(0.08)),
+                              border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                             ),
                             child: Row(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(7),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF141815),
+                                    color: const Color(0xFFE8D8C4),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
                                     isProd ? Icons.shopping_bag_rounded : Icons.content_cut,
-                                    color: const Color(0xFF22C55E),
+                                    color: const Color(0xFF36251D),
                                     size: 16,
                                   ),
                                 ),
@@ -673,48 +830,75 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                       Row(
                                         children: [
                                           Expanded(
-                                            child: Text(cartItem.name, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                            child: Text(cartItem.name, style: const TextStyle(color: Color(0xFF36251D), fontSize: 13.5, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                                           ),
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                             decoration: BoxDecoration(
-                                              color: isProd ? const Color(0xFF251A10) : const Color(0xFF142419),
+                                              color: isProd ? const Color(0xFF251A10) : const Color(0xFFEFE2D1),
                                               borderRadius: BorderRadius.circular(4),
                                             ),
                                             child: Text(
-                                              isProd ? "PRODUCT" : "SERVICE",
-                                              style: TextStyle(color: isProd ? const Color(0xFFF59E0B) : const Color(0xFF22C55E), fontSize: 8.5, fontWeight: FontWeight.bold),
+                                              isProd ? "HOMECARE" : "SERVICE",
+                                              style: TextStyle(color: isProd ? const Color(0xFFF59E0B) : const Color(0xFF36251D), fontSize: 8.5, fontWeight: FontWeight.bold),
                                             ),
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text("₹${cartItem.price.toInt()}", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          Text("₹${cartItem.price.toInt()}", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12)),
+                                          const SizedBox(width: 8),
+                                          GestureDetector(
+                                            onTap: widget.appState.isSalonStaff ? null : () => _showItemStylistPicker(idx),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF5ECE0),
+                                                borderRadius: BorderRadius.circular(6),
+                                                border: Border.all(color: const Color(0xFF36251D).withOpacity(0.15)),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(Icons.person_outline, size: 11, color: Color(0xFF36251D)),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    itemStylistLabel,
+                                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 10.5, fontWeight: FontWeight.w600),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF141815),
+                                    color: const Color(0xFFE8D8C4),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                                    border: Border.all(color: Color(0xFF36251D).withOpacity(0.1)),
                                   ),
                                   child: Row(
                                     children: [
                                       GestureDetector(
-                                        onTap: () => widget.appState.updateCartQuantity(cartItem.id, -1),
+                                        onTap: () => widget.appState.updateCartItemQuantityAt(idx, -1),
                                         child: const Padding(
                                           padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                          child: Text("−", style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                                          child: Text("−", style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold)),
                                         ),
                                       ),
-                                      Text("${cartItem.quantity}", style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                      Text("${cartItem.quantity}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold)),
                                       GestureDetector(
-                                        onTap: () => widget.appState.updateCartQuantity(cartItem.id, 1),
+                                        onTap: () => widget.appState.updateCartItemQuantityAt(idx, 1),
                                         child: const Padding(
                                           padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                          child: Text("+", style: TextStyle(color: Color(0xFF22C55E), fontSize: 13, fontWeight: FontWeight.bold)),
+                                          child: Text("+", style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold)),
                                         ),
                                       ),
                                     ],
@@ -730,9 +914,9 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101311),
+                            color: const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white.withOpacity(0.08)),
+                            border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                           ),
                           child: Column(
                             children: [
@@ -740,19 +924,31 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                               const SizedBox(height: 10),
                               GestureDetector(
                                 onTap: _editDiscountDialog,
-                                child: _buildSummaryRow("Discount (Tap to edit)", "-₹${appliedDiscount.toInt()}", valueColor: const Color(0xFF22C55E)),
+                                child: _buildSummaryRow("Discount (Tap to edit)", "-₹${appliedDiscount.toInt()}", valueColor: const Color(0xFF36251D)),
                               ),
+                              if (maxPts > 0) ...[
+                                const SizedBox(height: 6),
+                                CheckboxListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  dense: true,
+                                  activeColor: const Color(0xFF36251D),
+                                  value: _redeemLoyalty,
+                                  onChanged: (v) => setState(() => _redeemLoyalty = v ?? false),
+                                  title: Text("Redeem $maxPts loyalty pts", style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.w600)),
+                                  subtitle: Text("-₹${(maxPts * ptVal).toStringAsFixed(0)} off", style: const TextStyle(color: Color(0xFFA97843), fontSize: 11, fontWeight: FontWeight.bold)),
+                                ),
+                              ],
                               const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 12),
-                                child: Divider(color: Color(0xFF1C221E), height: 1),
+                                child: Divider(color: Color(0xFFD9C8B3), height: 1),
                               ),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text("Total Payable", style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                                  const Text("Total Payable", style: TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold)),
                                   Text(
                                     "₹${totalPayable.round()}",
-                                    style: const TextStyle(color: Color(0xFF22C55E), fontSize: 18, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -766,7 +962,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: widget.appState.posCart.isEmpty
+                            onPressed: (!widget.appState.canCurrentUserBill || widget.appState.posCart.isEmpty)
                                 ? null
                                 : () {
                                     widget.appState.discountAmount = appliedDiscount;
@@ -776,6 +972,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                               "price": c.price,
                                               "qty": c.quantity,
                                               "type": c.type,
+                                              "staffId": c.staffId ?? _selectedStylistId,
                                               "staffName": c.staffName ?? _selectedStylist,
                                             })
                                         .toList();
@@ -789,22 +986,30 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                           customerPhone: customerPhone,
                                           staffName: _selectedStylist,
                                           billedItems: itemsList,
+                                          loyaltyPointsRedeemed: redeemedPts,
                                         ),
                                       ),
                                     );
                                   },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF22C55E),
-                              disabledBackgroundColor: Colors.white12,
+                              backgroundColor: const Color(0xFF36251D),
+                              disabledBackgroundColor: Color(0xFF9A8678),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               elevation: 0,
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text("Proceed to Payment", style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold)),
-                                SizedBox(width: 8),
-                                Icon(Icons.arrow_forward_rounded, color: Colors.black, size: 18),
+                                Text(
+                                  widget.appState.canCurrentUserBill
+                                      ? "Proceed to Payment"
+                                      : "Front Desk Handles Checkout",
+                                  style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
+                                ),
+                                if (widget.appState.canCurrentUserBill) ...[
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.arrow_forward_rounded, color: Color(0xFFF5ECE0), size: 18),
+                                ],
                               ],
                             ),
                           ),
@@ -825,8 +1030,8 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 13)),
-        Text(value, style: TextStyle(color: valueColor ?? Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.65), fontSize: 13)),
+        Text(value, style: TextStyle(color: valueColor ?? Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600)),
       ],
     );
   }

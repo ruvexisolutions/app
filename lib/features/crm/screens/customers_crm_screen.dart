@@ -38,24 +38,24 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: const Color(0xFF101311),
+          backgroundColor: const Color(0xFFE8D8C4),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFF22C55E), width: 1),
+            side: const BorderSide(color: Color(0xFF36251D), width: 1),
           ),
-          title: const Text("Add New Customer Profile", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+          title: const Text("Add New Customer Profile", style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     hintText: "Customer Name *",
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.4)),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.4)),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
@@ -63,12 +63,12 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: Color(0xFF36251D)),
                   decoration: InputDecoration(
                     hintText: "Customer Contact (Phone) *",
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.4)),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.4)),
                     filled: true,
-                    fillColor: const Color(0xFF141815),
+                    fillColor: const Color(0xFFE8D8C4),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
@@ -83,15 +83,15 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                           margin: const EdgeInsets.symmetric(horizontal: 2),
                           padding: const EdgeInsets.symmetric(vertical: 7),
                           decoration: BoxDecoration(
-                            color: isSel ? const Color(0xFF1B3822) : const Color(0xFF141815),
+                            color: isSel ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isSel ? const Color(0xFF22C55E) : Colors.transparent),
+                            border: Border.all(color: isSel ? const Color(0xFF36251D) : Colors.transparent),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             g,
                             style: TextStyle(
-                              color: isSel ? const Color(0xFF22C55E) : Colors.white60,
+                              color: isSel ? const Color(0xFF36251D) : Color(0xFF756257),
                               fontSize: 11,
                               fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                             ),
@@ -119,19 +119,19 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141815),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.cake_outlined, color: Colors.white38, size: 16),
+                        const Icon(Icons.cake_outlined, color: Color(0xFF9A8678), size: 16),
                         const SizedBox(width: 8),
                         Text(
                           selectedDob != null
                               ? "DOB: ${DateFormat('dd MMM yyyy').format(selectedDob!)}"
                               : "Date of Birth (Optional)",
                           style: TextStyle(
-                            color: selectedDob != null ? Colors.white : Colors.white38,
+                            color: selectedDob != null ? Color(0xFF36251D) : Color(0xFF9A8678),
                             fontSize: 12,
                           ),
                         ),
@@ -145,33 +145,53 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
+              child: const Text("Cancel", style: TextStyle(color: Color(0xFF9A8678))),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF22C55E)),
-              onPressed: () {
-                if (nameCtrl.text.isNotEmpty) {
-                  final dobStr = selectedDob != null ? DateFormat('yyyy-MM-dd').format(selectedDob!) : "";
-                  final newCustomer = Customer(
-                    id: "c_${DateTime.now().millisecondsSinceEpoch}",
-                    name: nameCtrl.text.trim(),
-                    phone: phoneCtrl.text.trim(),
-                    email: "",
-                    gender: selectedGender,
-                    dateOfBirth: dobStr,
-                    visitsCount: 1,
-                    totalSpent: 0,
-                    tag: "New",
-                    branchId: widget.appState.activeBranch?.id ?? "",
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D)),
+              onPressed: () async {
+                final cleanName = nameCtrl.text.trim();
+                final cleanPhone = phoneCtrl.text.trim();
+                if (cleanName.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Please enter Customer Name")),
                   );
-                widget.appState.addCustomer(newCustomer);
+                  return;
+                }
+                if (RuvexiAppState.normalizePhoneDigits(cleanPhone).length < 10) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Please enter a valid 10-digit Phone Number")),
+                  );
+                  return;
+                }
+                final existingMatch = widget.appState.findCustomerByPhone(cleanPhone);
+                final dobStr = selectedDob != null ? DateFormat('yyyy-MM-dd').format(selectedDob!) : "";
+                final newCustomer = Customer(
+                  id: existingMatch?.id ?? "c_${DateTime.now().millisecondsSinceEpoch}",
+                  name: cleanName,
+                  phone: cleanPhone,
+                  email: "",
+                  gender: selectedGender,
+                  dateOfBirth: dobStr,
+                  visitsCount: existingMatch?.visitsCount ?? 1,
+                  totalSpent: existingMatch?.totalSpent ?? 0,
+                  tag: existingMatch?.tag ?? "New",
+                  branchId: widget.appState.activeBranch?.id ?? "",
+                );
+                final saved = await widget.appState.addCustomer(newCustomer);
+                if (!context.mounted) return;
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("${newCustomer.name} added successfully")),
+                  SnackBar(
+                    content: Text(
+                      existingMatch != null
+                          ? "${saved.name} already exists — updated existing client without duplicate"
+                          : "${saved.name} added successfully",
+                    ),
+                  ),
                 );
-              }
-            },
-            child: const Text("Add Customer", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              },
+            child: const Text("Add Customer", style: TextStyle(color: Color(0xFFF5ECE0), fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -188,10 +208,10 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: Color(0xFF22C55E), width: 1.2),
+        side: BorderSide(color: Color(0xFF36251D), width: 1.2),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
@@ -223,16 +243,16 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.file_upload_outlined, color: Color(0xFF22C55E), size: 22),
+                          Icon(Icons.file_upload_outlined, color: Color(0xFF36251D), size: 22),
                           SizedBox(width: 8),
                           Text(
                             "Import Clients List",
-                            style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: Color(0xFF36251D), fontSize: 17, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                        icon: const Icon(Icons.close_rounded, color: Color(0xFF9A8678), size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -240,7 +260,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   const SizedBox(height: 6),
                   Text(
                     "Paste from Excel, Google Sheets, or WhatsApp (Format: Name, Phone)",
-                    style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12),
+                    style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
                   ),
                   const SizedBox(height: 14),
 
@@ -248,20 +268,20 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   TextField(
                     controller: textCtrl,
                     maxLines: 5,
-                    style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
+                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontFamily: 'monospace'),
                     onChanged: (_) => updateCount(),
                     decoration: InputDecoration(
                       hintText: "Full Name, Phone Number\nClient Two, 98XXXXXXXX",
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.25), fontSize: 12),
+                      hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.25), fontSize: 12),
                       filled: true,
-                      fillColor: const Color(0xFF141815),
+                      fillColor: const Color(0xFFE8D8C4),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                        borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF22C55E), width: 1.5),
+                        borderSide: const BorderSide(color: Color(0xFF36251D), width: 1.5),
                       ),
                     ),
                   ),
@@ -271,22 +291,22 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141815),
+                      color: const Color(0xFFE8D8C4),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Color(0xFF36251D).withOpacity(0.06)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           "If phone already exists:",
-                          style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                          style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12),
                         ),
                         DropdownButton<String>(
                           value: duplicateStrategy,
-                          dropdownColor: const Color(0xFF181C19),
+                          dropdownColor: const Color(0xFFE8D8C4),
                           underline: const SizedBox(),
-                          style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
                           items: const [
                             DropdownMenuItem(value: "merge", child: Text("Merge & Update")),
                             DropdownMenuItem(value: "skip", child: Text("Skip Duplicate")),
@@ -306,8 +326,8 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     height: 48,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF22C55E),
-                        foregroundColor: Colors.black,
+                        backgroundColor: const Color(0xFF36251D),
+                        foregroundColor: const Color(0xFFF5ECE0),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
@@ -333,7 +353,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                                     customersToImport.add({
                                       'name': name,
                                       'phone': digits.length > 10 ? digits.substring(digits.length - 10) : digits,
-                                      'vipTier': 'Silver Regular',
+                                      'vipTier': 'Standard',
                                       'totalVisits': 1,
                                     });
                                   }
@@ -359,7 +379,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                                     content: Text(
                                       "Successfully imported ${res['imported']} clients (${res['updated'] ?? 0} updated)!",
                                     ),
-                                    backgroundColor: const Color(0xFF122C1A),
+                                    backgroundColor: const Color(0xFFEFE2D1),
                                   ),
                                 );
                               } catch (e) {
@@ -374,7 +394,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)),
                             )
                           : Text(
                               "Import $detectedCount Clients",
@@ -405,15 +425,15 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101311),
+      backgroundColor: const Color(0xFFE8D8C4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: Color(0xFF22C55E), width: 1.2),
+        side: BorderSide(color: Color(0xFF36251D), width: 1.2),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
           final salonName = widget.appState.salonName;
-          final bookingUrl = "${RuvexiApiConfig.webAppUrl}/book";
+          final bookingUrl = widget.appState.publicBookingUrl;
 
           // Filter eligible clients with >=10 digits phone
           final targetList = widget.appState.visibleCustomers.where((c) {
@@ -490,10 +510,10 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF22C55E).withOpacity(0.15),
+                              color: const Color(0xFF36251D).withOpacity(0.15),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.campaign_rounded, color: Color(0xFF22C55E), size: 20),
+                            child: const Icon(Icons.campaign_rounded, color: Color(0xFF36251D), size: 20),
                           ),
                           const SizedBox(width: 10),
                           const Column(
@@ -501,18 +521,18 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                             children: [
                               Text(
                                 "WhatsApp Campaign Runner",
-                                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                               Text(
                                 "100% Free • No Meta API Required",
-                                style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.w600),
                               ),
                             ],
                           ),
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                        icon: const Icon(Icons.close_rounded, color: Color(0xFF9A8678), size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -521,7 +541,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
 
                   if (runnerStep == 0) ...[
                     // Audience Filter Chips
-                    Text("Select Audience:", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                    Text("Select Audience:", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12)),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -547,7 +567,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     const SizedBox(height: 16),
 
                     // Quick Template Pills
-                    Text("Quick Templates:", style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                    Text("Quick Templates:", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 12)),
                     const SizedBox(height: 8),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -576,12 +596,12 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     TextField(
                       controller: templateCtrl,
                       maxLines: 4,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: const Color(0xFF141815),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF22C55E), width: 1.5)),
+                        fillColor: const Color(0xFFE8D8C4),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Color(0xFF36251D).withOpacity(0.1))),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF36251D), width: 1.5)),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -591,21 +611,21 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF142318),
+                          color: const Color(0xFFEFE2D1),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.25)),
+                          border: Border.all(color: const Color(0xFF36251D).withOpacity(0.25)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               "Preview for ${targetList.first.name}:",
-                              style: const TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold),
+                              style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               formatMsg(targetList.first),
-                              style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 12),
+                              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.9), fontSize: 12),
                             ),
                           ],
                         ),
@@ -618,12 +638,12 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                       height: 48,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF22C55E),
-                          foregroundColor: Colors.black,
+                          backgroundColor: const Color(0xFF36251D),
+                          foregroundColor: const Color(0xFFF5ECE0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
-                        icon: const Icon(Icons.play_arrow_rounded, color: Colors.black),
+                        icon: const Icon(Icons.play_arrow_rounded, color: Color(0xFFF5ECE0)),
                         label: Text(
                           "Start Runner (${targetList.length} Clients)",
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -647,11 +667,11 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                       children: [
                         Text(
                           "Client ${currentIndex + 1} of ${targetList.length}",
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
                         ),
                         Text(
                           "${(((currentIndex) / targetList.length) * 100).toInt()}% Done",
-                          style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -660,8 +680,8 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
                         value: (currentIndex + 1) / targetList.length,
-                        backgroundColor: Colors.white12,
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF22C55E)),
+                        backgroundColor: Color(0xFF9A8678),
+                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF36251D)),
                         minHeight: 6,
                       ),
                     ),
@@ -671,9 +691,9 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141815),
+                        color: const Color(0xFFE8D8C4),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                        border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                       ),
                       child: Row(
                         children: [
@@ -685,12 +705,12 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                               children: [
                                 Text(
                                   targetList[currentIndex].name,
-                                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 15, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   targetList[currentIndex].phone,
-                                  style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12, fontFamily: 'monospace'),
+                                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontFamily: 'monospace'),
                                 ),
                               ],
                             ),
@@ -698,12 +718,12 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.06),
+                              color: Color(0xFF36251D).withOpacity(0.06),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               targetList[currentIndex].membership,
-                              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 10, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 10, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -715,18 +735,18 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF142318),
+                        color: const Color(0xFFEFE2D1),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.3)),
+                        border: Border.all(color: const Color(0xFF36251D).withOpacity(0.3)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text("Ready Message:", style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.bold)),
+                          const Text("Ready Message:", style: TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
                           Text(
                             formatMsg(targetList[currentIndex]),
-                            style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 12.5, height: 1.4),
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.9), fontSize: 12.5, height: 1.4),
                           ),
                         ],
                       ),
@@ -738,8 +758,8 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                       children: [
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white60,
-                            side: BorderSide(color: Colors.white.withOpacity(0.15)),
+                            foregroundColor: Color(0xFF756257),
+                            side: BorderSide(color: Color(0xFF36251D).withOpacity(0.15)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           ),
@@ -750,13 +770,13 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                         Expanded(
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF22C55E),
-                              foregroundColor: Colors.black,
+                              backgroundColor: const Color(0xFF36251D),
+                              foregroundColor: const Color(0xFFF5ECE0),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.send_rounded, size: 18, color: Colors.black),
+                            icon: const Icon(Icons.send_rounded, size: 18, color: Color(0xFFF5ECE0)),
                             label: const Text(
                               "Open WhatsApp & Next ➔",
                               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
@@ -775,20 +795,20 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: const Color(0xFF22C55E).withOpacity(0.15),
-                              border: Border.all(color: const Color(0xFF22C55E), width: 2),
+                              color: const Color(0xFF36251D).withOpacity(0.15),
+                              border: Border.all(color: const Color(0xFF36251D), width: 2),
                             ),
-                            child: const Icon(Icons.check_rounded, color: Color(0xFF22C55E), size: 36),
+                            child: const Icon(Icons.check_rounded, color: Color(0xFF36251D), size: 36),
                           ),
                           const SizedBox(height: 16),
                           const Text(
                             "Campaign Run Completed!",
-                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             "$sentCount messages opened in WhatsApp • $skippedCount skipped",
-                            style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.6), fontSize: 13),
                           ),
                           const SizedBox(height: 24),
                           SizedBox(
@@ -796,8 +816,8 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                             height: 48,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF22C55E),
-                                foregroundColor: Colors.black,
+                                backgroundColor: const Color(0xFF36251D),
+                                foregroundColor: const Color(0xFFF5ECE0),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                               onPressed: () => Navigator.pop(ctx),
@@ -823,14 +843,14 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF22C55E) : const Color(0xFF141815),
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.1)),
+          border: Border.all(color: isSelected ? Colors.transparent : Color(0xFF36251D).withOpacity(0.1)),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -841,9 +861,9 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
 
   Widget _buildPresetChip(String label, VoidCallback onTap) {
     return ActionChip(
-      label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 11)),
-      backgroundColor: const Color(0xFF141815),
-      side: BorderSide(color: Colors.white.withOpacity(0.12)),
+      label: Text(label, style: const TextStyle(color: Color(0xFF36251D), fontSize: 11)),
+      backgroundColor: const Color(0xFFE8D8C4),
+      side: BorderSide(color: Color(0xFF36251D).withOpacity(0.12)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       onPressed: onTap,
     );
@@ -852,7 +872,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060706),
+      backgroundColor: const Color(0xFFF5ECE0),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -866,7 +886,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   const Text(
                     "Customers",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF36251D),
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       letterSpacing: -0.3,
@@ -875,22 +895,22 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.campaign_outlined, color: Color(0xFF22C55E), size: 22),
+                        icon: const Icon(Icons.campaign_outlined, color: Color(0xFF36251D), size: 22),
                         tooltip: "WhatsApp Campaign",
                         onPressed: _showWhatsAppCampaignSheet,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.file_upload_outlined, color: Color(0xFF22C55E), size: 22),
+                        icon: const Icon(Icons.file_upload_outlined, color: Color(0xFF36251D), size: 22),
                         tooltip: "Import Clients",
                         onPressed: _showImportClientsSheet,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.sync_rounded, color: Color(0xFF22C55E), size: 22),
+                        icon: const Icon(Icons.sync_rounded, color: Color(0xFF36251D), size: 22),
                         tooltip: "Sync with Cloud",
                         onPressed: () => widget.appState.syncWorkspace(),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.notifications_outlined, color: Colors.white70, size: 22),
+                        icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 22),
                         tooltip: "Salon Notifications",
                         onPressed: () => showSalonNotificationModal(context, widget.appState),
                       ),
@@ -906,18 +926,18 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
               child: Container(
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF101311),
+                  color: const Color(0xFFE8D8C4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                  border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
                 ),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18),
+                    prefixIcon: const Icon(Icons.search, color: Color(0xFF9A8678), size: 18),
                     hintText: "Search by name or phone",
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 13),
+                    hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.35), fontSize: 13),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
@@ -926,19 +946,22 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
             ),
             const SizedBox(height: 10),
 
-            // Filter Chips: All (348), Regular, New, Inactive
+            // Filter Chips: All, Regular, New, Inactive
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  _buildFilterChip(0, "All (348)"),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(1, "Regular"),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(2, "New"),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(3, "Inactive"),
-                ],
+              child: ListenableBuilder(
+                listenable: widget.appState,
+                builder: (context, _) => Row(
+                  children: [
+                    _buildFilterChip(0, "All (${widget.appState.visibleCustomers.length})"),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(1, "Regular"),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(2, "New"),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(3, "Inactive"),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -989,10 +1012,10 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF22C55E),
+        backgroundColor: const Color(0xFF36251D),
         elevation: 4,
         onPressed: _showAddCustomerDialog,
-        child: const Icon(Icons.add, color: Colors.black, size: 28),
+        child: const Icon(Icons.add, color: Color(0xFFF5ECE0), size: 28),
       ),
     );
   }
@@ -1004,16 +1027,16 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF22C55E) : const Color(0xFF101311),
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.08),
+            color: isSelected ? Colors.transparent : Color(0xFF36251D).withOpacity(0.08),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -1047,7 +1070,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
         gradient: LinearGradient(
           colors: [
             const Color(0xFFF59E0B).withOpacity(0.18),
-            const Color(0xFF141815),
+            const Color(0xFFE8D8C4),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
@@ -1086,7 +1109,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   Expanded(
                     child: Text(
                       "${bCust.name} • $whenLabel",
-                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.w600),
                     ),
                   ),
                   GestureDetector(
@@ -1094,15 +1117,15 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF22C55E),
+                        color: const Color(0xFF36251D),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.chat_rounded, color: Colors.black, size: 12),
+                          Icon(Icons.chat_rounded, color: Color(0xFFF5ECE0), size: 12),
                           SizedBox(width: 4),
-                          Text("Send Offer", style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+                          Text("Send Offer", style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 11, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -1136,12 +1159,12 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF101311),
+          color: const Color(0xFFE8D8C4),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isBdaySoon
                 ? const Color(0xFFF59E0B).withOpacity(0.55)
-                : Colors.white.withOpacity(0.08),
+                : Color(0xFF36251D).withOpacity(0.08),
           ),
         ),
         child: Row(
@@ -1161,7 +1184,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                         child: Text(
                           customer.name,
                           style: TextStyle(
-                            color: isBdaySoon ? const Color(0xFFFBBF24) : Colors.white,
+                            color: isBdaySoon ? const Color(0xFFFBBF24) : Color(0xFF36251D),
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -1188,7 +1211,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
                   Text(
                     customer.phone,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.55),
+                      color: Color(0xFF36251D).withOpacity(0.55),
                       fontSize: 12,
                     ),
                   ),
@@ -1198,7 +1221,7 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
             Text(
               "Visits: ${customer.visitsCount}",
               style: TextStyle(
-                color: Colors.white.withOpacity(0.65),
+                color: Color(0xFF36251D).withOpacity(0.65),
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -1214,15 +1237,15 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF22C55E).withOpacity(0.15),
+                  color: const Color(0xFF36251D).withOpacity(0.15),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.4)),
+                  border: Border.all(color: const Color(0xFF36251D).withOpacity(0.4)),
                 ),
-                child: const Icon(Icons.chat_rounded, color: Color(0xFF22C55E), size: 16),
+                child: const Icon(Icons.chat_rounded, color: Color(0xFF36251D), size: 16),
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.chevron_right, color: Colors.white38, size: 18),
+            const Icon(Icons.chevron_right, color: Color(0xFF9A8678), size: 18),
           ],
         ),
       ),
