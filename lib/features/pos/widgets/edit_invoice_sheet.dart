@@ -40,6 +40,8 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
   late final TextEditingController _reasonCtrl;
   late final TextEditingController _splitCashCtrl;
   late final TextEditingController _splitUpiCtrl;
+  late final TextEditingController _splitCardCtrl;
+  late final TextEditingController _splitWalletCtrl;
   late final TextEditingController _refundReasonCtrl;
 
   late String _paymentMethod;
@@ -87,15 +89,23 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
     _refundReasonCtrl = TextEditingController(text: 'Customer requested adjustment');
 
     final rawPay = (widget.invoice['paymentMethod'] ?? 'CASH').toString().toUpperCase();
-    _paymentMethod = ['CASH', 'UPI', 'CARD', 'SPLIT', 'PENDING'].contains(rawPay)
-        ? rawPay
-        : 'CASH';
+    if (rawPay.contains('GOOGLE') || rawPay.contains('GPAY') || rawPay.contains('PHONEPE') || rawPay == 'UPI') {
+      _paymentMethod = 'UPI';
+    } else if (['CASH', 'UPI', 'CARD', 'WALLET', 'RAZORPAY', 'SPLIT', 'PENDING'].contains(rawPay)) {
+      _paymentMethod = rawPay;
+    } else {
+      _paymentMethod = 'CASH';
+    }
 
     final bd = widget.invoice['paymentBreakdown'] ?? widget.invoice['splitDetails'];
     final initCash = bd is Map ? _num(bd['cash']) : 0.0;
     final initUpi = bd is Map ? _num(bd['upi']) : 0.0;
-    _splitCashCtrl = TextEditingController(text: initCash.toStringAsFixed(0));
-    _splitUpiCtrl = TextEditingController(text: initUpi.toStringAsFixed(0));
+    final initCard = bd is Map ? _num(bd['card']) : 0.0;
+    final initWallet = bd is Map ? _num(bd['wallet']) : 0.0;
+    _splitCashCtrl = TextEditingController(text: initCash.toStringAsFixed(initCash % 1 == 0 ? 0 : 2));
+    _splitUpiCtrl = TextEditingController(text: initUpi.toStringAsFixed(initUpi % 1 == 0 ? 0 : 2));
+    _splitCardCtrl = TextEditingController(text: initCard.toStringAsFixed(initCard % 1 == 0 ? 0 : 2));
+    _splitWalletCtrl = TextEditingController(text: initWallet.toStringAsFixed(initWallet % 1 == 0 ? 0 : 2));
   }
 
   @override
@@ -107,6 +117,8 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
     _reasonCtrl.dispose();
     _splitCashCtrl.dispose();
     _splitUpiCtrl.dispose();
+    _splitCardCtrl.dispose();
+    _splitWalletCtrl.dispose();
     _refundReasonCtrl.dispose();
     super.dispose();
   }
@@ -211,6 +223,11 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
   }
 
   Future<void> _saveEdits() async {
+    final invId = (widget.invoice['id'] ?? '').toString().trim();
+    if (invId.isEmpty) {
+      setState(() => _errorMsg = "This bill has not synced with the server yet. Please sync and try again.");
+      return;
+    }
     if (_items.isEmpty) {
       setState(() => _errorMsg = "At least one service or product item is required.");
       return;
@@ -223,11 +240,23 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
     if (_paymentMethod == 'SPLIT') {
       final c = double.tryParse(_splitCashCtrl.text.trim()) ?? -1;
       final u = double.tryParse(_splitUpiCtrl.text.trim()) ?? -1;
-      if (c < 0 || u < 0 || (c + u - _previewTotal).abs() > 0.5) {
-        setState(() => _errorMsg = "Split Cash + UPI must equal ₹${_previewTotal.toStringAsFixed(0)}");
+      final card = double.tryParse(_splitCardCtrl.text.trim()) ?? 0;
+      final wallet = double.tryParse(_splitWalletCtrl.text.trim()) ?? 0;
+      if (c < 0 || u < 0 || card < 0 || wallet < 0) {
+        setState(() => _errorMsg = "Split tender amounts cannot be negative.");
         return;
       }
-      splitDetails = {'cash': c, 'upi': u};
+      final sum = c + u + card + wallet;
+      if ((sum - _previewTotal).abs() > 0.01) {
+        setState(() => _errorMsg = "Split total (₹${sum.toStringAsFixed(2)}) must equal ₹${_previewTotal.toStringAsFixed(2)}");
+        return;
+      }
+      splitDetails = {
+        'cash': c,
+        'upi': u,
+        if (card > 0) 'card': card,
+        if (wallet > 0) 'wallet': wallet,
+      };
     }
 
     setState(() {
@@ -236,7 +265,6 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
     });
 
     try {
-      final invId = (widget.invoice['id'] ?? '').toString();
       final payload = <String, dynamic>{
         'items': _items,
         'discountPercent': _discountMode == 'percent' ? (double.tryParse(_discountCtrl.text.trim()) ?? 0.0) : 0.0,
@@ -263,12 +291,16 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
   }
 
   Future<void> _processRefund() async {
+    final invId = (widget.invoice['id'] ?? '').toString().trim();
+    if (invId.isEmpty) {
+      setState(() => _errorMsg = "This bill has not synced with the server yet. Please sync and try again.");
+      return;
+    }
     setState(() {
       _isSaving = true;
       _errorMsg = null;
     });
     try {
-      final invId = (widget.invoice['id'] ?? '').toString();
       final updated = await widget.appState.refundInvoice(
         invId,
         reason: _refundReasonCtrl.text.trim().isNotEmpty
@@ -550,12 +582,15 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
                     fillColor: const Color(0xFFFBF8F2),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'CASH', child: Text("Cash")),
-                    DropdownMenuItem(value: 'UPI', child: Text("UPI")),
-                    DropdownMenuItem(value: 'CARD', child: Text("Card")),
-                    DropdownMenuItem(value: 'SPLIT', child: Text("Split (Cash + UPI)")),
-                    DropdownMenuItem(value: 'PENDING', child: Text("Pending")),
+                  items: [
+                    const DropdownMenuItem(value: 'CASH', child: Text("Cash")),
+                    const DropdownMenuItem(value: 'UPI', child: Text("UPI")),
+                    const DropdownMenuItem(value: 'CARD', child: Text("Card")),
+                    const DropdownMenuItem(value: 'WALLET', child: Text("Wallet")),
+                    if (_paymentMethod == 'RAZORPAY')
+                      const DropdownMenuItem(value: 'RAZORPAY', child: Text("Razorpay (Online)")),
+                    const DropdownMenuItem(value: 'SPLIT', child: Text("Split Payment")),
+                    const DropdownMenuItem(value: 'PENDING', child: Text("Pending")),
                   ],
                   onChanged: (v) => setState(() => _paymentMethod = v ?? 'CASH'),
                 ),
@@ -566,7 +601,7 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
                       Expanded(
                         child: TextField(
                           controller: _splitCashCtrl,
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           decoration: InputDecoration(
                             labelText: "Split Cash ₹",
                             filled: true,
@@ -579,9 +614,39 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
                       Expanded(
                         child: TextField(
                           controller: _splitUpiCtrl,
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           decoration: InputDecoration(
                             labelText: "Split UPI ₹",
+                            filled: true,
+                            fillColor: const Color(0xFFFBF8F2),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _splitCardCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(
+                            labelText: "Split Card ₹",
+                            filled: true,
+                            fillColor: const Color(0xFFFBF8F2),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _splitWalletCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(
+                            labelText: "Split Wallet ₹",
                             filled: true,
                             fillColor: const Color(0xFFFBF8F2),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -621,7 +686,7 @@ class _EditInvoiceSheetState extends State<EditInvoiceSheet> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                        "• ${m['editedByName'] ?? 'Staff'}: ${m['reason'] ?? 'Updated'} (₹${_num(m['previousTotal']).toStringAsFixed(0)} → ₹${_num(m['newTotal']).toStringAsFixed(0)})",
+                        "• ${m['editedByName'] ?? 'Staff'}: ${m['reason'] ?? 'Updated'} (₹${_num(m['previousGrandTotal'] ?? m['previousTotal']).toStringAsFixed(0)} → ₹${_num(m['newGrandTotal'] ?? m['newTotal']).toStringAsFixed(0)})",
                         style: const TextStyle(color: Color(0xFF756257), fontSize: 11),
                       ),
                     );

@@ -50,11 +50,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               MaterialPageRoute(builder: (_) => StaffPayrollScreen(appState: widget.appState)),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFF36251D), size: 20),
-            tooltip: "Invite Staff / Front Desk",
-            onPressed: () => showInviteReceptionistSheet(context, widget.appState),
-          ),
+          if (widget.appState.canSwitchRoles)
+            IconButton(
+              icon: const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFF36251D), size: 20),
+              tooltip: "Invite Staff / Front Desk",
+              onPressed: () => showInviteReceptionistSheet(context, widget.appState),
+            ),
           IconButton(
             icon: const Icon(Icons.sync_rounded, color: Color(0xFF36251D), size: 20),
             tooltip: "Sync Staff",
@@ -120,51 +121,53 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           );
         },
       ),
-      bottomSheet: Container(
-        color: const Color(0xFFF5ECE0),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-        child: Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: OutlinedButton.icon(
-                  onPressed: () => showInviteReceptionistSheet(context, widget.appState),
-                  icon: const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFF36251D), size: 18),
-                  label: const Text(
-                    "Invite Staff / Front Desk",
-                    style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
+      bottomSheet: widget.appState.canSwitchRoles
+          ? Container(
+              color: const Color(0xFFF5ECE0),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        onPressed: () => showInviteReceptionistSheet(context, widget.appState),
+                        icon: const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFF36251D), size: 18),
+                        label: const Text(
+                          "Invite Staff / Front Desk",
+                          style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: const Color(0xFF36251D).withOpacity(0.4)),
+                          backgroundColor: const Color(0xFF36251D).withOpacity(0.08),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: const Color(0xFF36251D).withOpacity(0.4)),
-                    backgroundColor: const Color(0xFF36251D).withOpacity(0.08),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: ElevatedButton.icon(
+                        onPressed: _showAddStaffDialog,
+                        icon: const Icon(Icons.add, color: Color(0xFFF5ECE0), size: 20),
+                        label: const Text(
+                          "Add Staff",
+                          style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF36251D),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _showAddStaffDialog,
-                  icon: const Icon(Icons.add, color: Color(0xFFF5ECE0), size: 20),
-                  label: const Text(
-                    "Add Staff",
-                    style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF36251D),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+            )
+          : null,
     );
   }
 

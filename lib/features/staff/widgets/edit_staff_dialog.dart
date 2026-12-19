@@ -39,6 +39,7 @@ class _EditStaffDialogState extends State<_EditStaffDialog> {
   late List<String> _roles;
   late String _selectedRole;
   late String _systemRole;
+  late bool _isReadOnlySystemRole;
   late String _salaryType;
   late String _payCycle;
   String? _selectedBranchId;
@@ -60,9 +61,18 @@ class _EditStaffDialogState extends State<_EditStaffDialog> {
       text: member.baseSalary > 0 ? member.baseSalary.toStringAsFixed(0) : "0",
     );
     _payoutUpiCtrl = TextEditingController(text: member.payoutUpi);
-    _systemRole = member.systemRole.toUpperCase() == "SALON_RECEPTIONIST"
-        ? "SALON_RECEPTIONIST"
-        : "SALON_STAFF";
+    final rawSysRole = member.systemRole.trim().toUpperCase();
+    _isReadOnlySystemRole = rawSysRole == "SALON_MANAGER" ||
+        rawSysRole == "OWNER" ||
+        rawSysRole == "ADMIN" ||
+        rawSysRole == "SUPER_ADMIN";
+    if (_isReadOnlySystemRole || rawSysRole.isEmpty) {
+      _systemRole = rawSysRole;
+    } else if (rawSysRole == "SALON_RECEPTIONIST") {
+      _systemRole = "SALON_RECEPTIONIST";
+    } else {
+      _systemRole = "SALON_STAFF";
+    }
     _salaryType = ['commission_only', 'fixed_salary', 'base_plus_commission'].contains(member.salaryType)
         ? member.salaryType
         : 'commission_only';
@@ -138,7 +148,7 @@ class _EditStaffDialogState extends State<_EditStaffDialog> {
         email: newEmail,
         commissionRate: normalizedComm,
         branchId: _selectedBranchId,
-        systemRole: _systemRole,
+        systemRole: _isReadOnlySystemRole || _systemRole.isEmpty ? null : _systemRole,
         salaryType: _salaryType,
         baseSalary: double.tryParse(_baseSalaryCtrl.text.trim()) ?? 0.0,
         payCycle: _payCycle,
@@ -297,22 +307,52 @@ class _EditStaffDialogState extends State<_EditStaffDialog> {
               ),
             ],
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _systemRole,
-              dropdownColor: const Color(0xFFE8D8C4),
-              style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
-              decoration: InputDecoration(
-                labelText: "App Access Role",
-                filled: true,
-                fillColor: const Color(0xFFF5ECE0),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            if (_isReadOnlySystemRole)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5ECE0),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFD9C8B3)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text("App Access Role", style: TextStyle(color: Color(0xFF756257), fontSize: 12)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF36251D),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _systemRole == "SALON_MANAGER" ? "OWNER / MANAGER" : _systemRole,
+                        style: const TextStyle(color: Color(0xFFF2E7D5), fontSize: 10.5, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              DropdownButtonFormField<String>(
+                value: _systemRole.isEmpty ? "" : _systemRole,
+                dropdownColor: const Color(0xFFE8D8C4),
+                style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: "App Access Role",
+                  filled: true,
+                  fillColor: const Color(0xFFF5ECE0),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                ),
+                items: [
+                  if (widget.staffMember.systemRole.trim().isEmpty)
+                    const DropdownMenuItem(value: "", child: Text("Unlinked (No Login Access)")),
+                  const DropdownMenuItem(value: "SALON_STAFF", child: Text("Stylist / Staff")),
+                  const DropdownMenuItem(value: "SALON_RECEPTIONIST", child: Text("Front Desk / Receptionist")),
+                ],
+                onChanged: (val) => setState(() => _systemRole = val ?? ""),
               ),
-              items: const [
-                DropdownMenuItem(value: "SALON_STAFF", child: Text("Stylist / Staff")),
-                DropdownMenuItem(value: "SALON_RECEPTIONIST", child: Text("Front Desk / Receptionist")),
-              ],
-              onChanged: (val) => setState(() => _systemRole = val ?? "SALON_STAFF"),
-            ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _salaryType,

@@ -6,6 +6,7 @@ import 'package:ruvexi_mobile/shared/widgets/customer_avatar.dart';
 import 'package:ruvexi_mobile/features/staff_portal/screens/check_in_customer_screen.dart';
 import 'package:ruvexi_mobile/features/crm/widgets/loyalty_card_sheet.dart';
 import 'package:ruvexi_mobile/features/pos/screens/pos_screen.dart';
+import 'package:ruvexi_mobile/features/pos/widgets/edit_invoice_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
@@ -285,8 +286,16 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       ),
     );
   }
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ListenableBuilder(
+      listenable: widget.appState,
+      builder: (context, _) {
+        final liveMatch = widget.appState.customers.where((c) => c.id == _customer.id).toList();
+        if (liveMatch.isNotEmpty) {
+          _customer = liveMatch.first;
+        }
+        return Scaffold(
       backgroundColor: const Color(0xFFF5ECE0),
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5ECE0),
@@ -520,6 +529,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ),
       ),
     );
+      },
+    );
   }
 
   Widget _buildActionCircle(IconData icon, String label, VoidCallback onTap) {
@@ -569,16 +580,15 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   Map<String, dynamic> _getServiceInsights() {
-    final custName = _customer.name.trim().toLowerCase();
-    final custDigits = _customer.phone.replaceAll(RegExp(r'[^0-9]'), '');
-    final custTail = custDigits.length >= 10 ? custDigits.substring(custDigits.length - 10) : custDigits;
+    final custId = _customer.id.trim();
+    final custKey = RuvexiAppState.phoneMatchKey(_customer.phone);
 
-    bool matchesClient(String? name, String? phone) {
-      final n = (name ?? '').trim().toLowerCase();
-      if (n.isNotEmpty && n == custName) return true;
-      final pDigits = (phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-      final pTail = pDigits.length >= 10 ? pDigits.substring(pDigits.length - 10) : pDigits;
-      return custTail.isNotEmpty && pTail.isNotEmpty && custTail == pTail;
+    bool matchesClient({String? customerId, String? phone}) {
+      final invCid = (customerId ?? '').trim();
+      if (custId.isNotEmpty && invCid.isNotEmpty && invCid == custId) return true;
+      if (custKey.isEmpty) return false;
+      final pKey = RuvexiAppState.phoneMatchKey(phone ?? '');
+      return pKey.isNotEmpty && pKey == custKey;
     }
 
     final List<Map<String, dynamic>> history = [];
@@ -586,12 +596,17 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     int invoiceVisitCount = 0;
 
     for (final inv in widget.appState.branchInvoices) {
-      if (!matchesClient(inv['customerName']?.toString(), inv['customerPhone']?.toString())) {
+      if (!matchesClient(
+        customerId: (inv['customerId'] ?? inv['customer_id'])?.toString(),
+        phone: (inv['customerPhone'] ?? inv['customer_phone'])?.toString(),
+      )) {
         continue;
       }
-      invoiceVisitCount++;
-      final rawDate = (inv['createdAt'] ?? inv['date'] ?? '').toString();
-      final parsedDate = DateTime.tryParse(rawDate) ?? DateTime.now();
+      final st = (inv['status'] ?? 'paid').toString().toLowerCase();
+      final isVoided = st == 'cancelled' || st == 'refunded';
+      if (!isVoided) invoiceVisitCount++;
+      final rawDate = inv['paidAt'] ?? inv['paid_at'] ?? inv['createdAt'] ?? inv['created_at'] ?? inv['date'];
+      final parsedDate = RuvexiAppState.parseBackendDate(rawDate) ?? DateTime.now();
       final dateStr = DateFormat("dd MMM yyyy").format(parsedDate);
       final items = (inv['items'] as List?) ?? const [];
       final stylist = (inv['staffName'] ?? inv['stylistName'] ?? 'Salon Staff').toString();
@@ -610,20 +625,25 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             ? (rawItem['total'] as num).toDouble()
             : unitPrice * qty;
 
-        serviceCounts[itemName] = (serviceCounts[itemName] ?? 0) + qty;
+        if (!isVoided && (rawItem['type'] ?? 'service').toString().toLowerCase() != 'membership') {
+          serviceCounts[itemName] = (serviceCounts[itemName] ?? 0) + qty;
+        }
         history.add({
           'date': dateStr,
           'sortTime': parsedDate,
           'service': qty > 1 ? '$itemName × $qty' : itemName,
           'stylist': stylist,
           'amount': "₹${lineTotal.toStringAsFixed(0)}",
+          'status': st,
+          'invoice': inv,
         });
       }
     }
 
     int aptCount = 0;
     for (final apt in widget.appState.branchAppointments) {
-      if (!matchesClient(apt.customerName, apt.customerPhone)) continue;
+      if (!matchesClient(phone: apt.customerPhone)) continue;
+      if (apt.status.toLowerCase().contains('cancel')) continue;
       aptCount++;
       final sName = apt.serviceName.trim();
       if (sName.isNotEmpty) {
@@ -634,6 +654,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           'service': sName,
           'stylist': apt.staffName,
           'amount': "₹${apt.price.toStringAsFixed(0)}",
+          'status': apt.status.toLowerCase(),
         });
       }
     }
@@ -918,12 +939,33 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           item['service'].toString(),
           item['stylist'].toString(),
           item['amount'].toString(),
+          status: (item['status'] ?? '').toString(),
+          invoice: item['invoice'] is Map ? Map<String, dynamic>.from(item['invoice'] as Map) : null,
         );
       }).toList(),
     );
   }
 
-  Widget _buildVisitTile(String date, String service, String stylist, String amount) {
+  Widget _buildVisitTile(
+    String date,
+    String service,
+    String stylist,
+    String amount, {
+    String status = '',
+    Map<String, dynamic>? invoice,
+  }) {
+    final st = status.toLowerCase();
+    final Color badgeBg = st == 'refunded' || st == 'cancelled'
+        ? const Color(0xFFB91C1C).withOpacity(0.12)
+        : st == 'partially_refunded'
+            ? const Color(0xFFA97843).withOpacity(0.18)
+            : const Color(0xFF526B55).withOpacity(0.14);
+    final Color badgeFg = st == 'refunded' || st == 'cancelled'
+        ? const Color(0xFFB91C1C)
+        : st == 'partially_refunded'
+            ? const Color(0xFFA97843)
+            : const Color(0xFF526B55);
+    final canEdit = invoice != null && widget.appState.canEditInvoiceRecord(invoice);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -938,13 +980,47 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(service, style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold)),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(service, style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold)),
+                    ),
+                    if (st.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(5)),
+                        child: Text(
+                          st.replaceAll('_', ' ').toUpperCase(),
+                          style: TextStyle(color: badgeFg, fontSize: 9, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 3),
-                Text("$date • Stylist: $stylist", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 11)),
+                Text("$date • Stylist: $stylist", style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 11)),
               ],
             ),
           ),
-          Text(amount, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(amount, style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
+              if (canEdit)
+                InkWell(
+                  onTap: () => EditInvoiceSheet.show(
+                    context: context,
+                    appState: widget.appState,
+                    invoice: invoice,
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Text("Edit Bill", style: TextStyle(color: Color(0xFFA97843), fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

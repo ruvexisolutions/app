@@ -15,6 +15,7 @@ class StaffPayrollScreen extends StatefulWidget {
 class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
   String _month = DateFormat('yyyy-MM').format(DateTime.now());
   bool _loading = true;
+  int _loadSeq = 0;
   Map<String, dynamic>? _summary;
   String? _error;
 
@@ -28,6 +29,8 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
   int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('${v ?? 0}') ?? 0;
 
   Future<void> _loadPayroll() async {
+    final seq = ++_loadSeq;
+    final targetMonth = _month;
     setState(() {
       _loading = true;
       _error = null;
@@ -36,17 +39,17 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
       final isMgr = widget.appState.canSwitchRoles;
       final res = isMgr
           ? await widget.appState.api.fetchPayrollSummary(
-              month: _month,
+              month: targetMonth,
               branchId: widget.appState.activeBranch?.id,
             )
-          : await widget.appState.api.fetchMyPayrollSummary(month: _month);
-      if (!mounted) return;
+          : await widget.appState.api.fetchMyPayrollSummary(month: targetMonth);
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _summary = res;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
         _loading = false;
@@ -111,15 +114,21 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
         ),
       ),
     );
+    final workDateVal = dateCtrl.text.trim();
+    final hoursVal = double.tryParse(hoursCtrl.text.trim());
+    final notesVal = notesCtrl.text.trim();
+    dateCtrl.dispose();
+    hoursCtrl.dispose();
+    notesCtrl.dispose();
     if (ok != true) return;
 
     try {
       await widget.appState.api.upsertPayrollAttendance({
         'staffId': (row['staffId'] ?? '').toString(),
-        'workDate': dateCtrl.text.trim(),
+        'workDate': workDateVal,
         'status': attStatus,
-        'hoursWorked': double.tryParse(hoursCtrl.text.trim()) ?? 8.0,
-        'notes': notesCtrl.text.trim(),
+        'hoursWorked': hoursVal ?? (attStatus == 'present' ? 8.0 : (attStatus == 'half_day' ? 4.0 : 0.0)),
+        'notes': notesVal,
       });
       await _loadPayroll();
     } catch (e) {
@@ -131,12 +140,28 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
   }
 
   Future<void> _showPayoutDialog(Map<String, dynamic> row) async {
+    final baseDue = _num(row['balanceDue']);
     final bonusCtrl = TextEditingController(text: '0');
     final dedCtrl = TextEditingController(text: '0');
     final advCtrl = TextEditingController(text: '0');
-    final paidCtrl = TextEditingController(text: _num(row['balanceDue']).toStringAsFixed(0));
+    final paidCtrl = TextEditingController(text: baseDue.toStringAsFixed(0));
     final refCtrl = TextEditingController();
+    bool userEditedPaid = false;
     String method = (row['payoutUpi'] ?? '').toString().isNotEmpty ? 'UPI' : 'Bank Transfer';
+
+    double calcNetDue() {
+      final b = double.tryParse(bonusCtrl.text.trim()) ?? 0.0;
+      final d = double.tryParse(dedCtrl.text.trim()) ?? 0.0;
+      final a = double.tryParse(advCtrl.text.trim()) ?? 0.0;
+      return (baseDue + b - d - a).clamp(0.0, double.infinity);
+    }
+
+    void syncSuggestedPaid(StateSetter setDlg) {
+      if (!userEditedPaid) {
+        paidCtrl.text = calcNetDue().toStringAsFixed(0);
+      }
+      setDlg(() {});
+    }
 
     final ok = await showDialog<bool>(
       context: context,
@@ -147,17 +172,72 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Balance Due: ₹${_num(row['balanceDue']).toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFA97843), fontWeight: FontWeight.bold)),
-                TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Paid Amount (₹)')),
+                Text('Balance Due: ₹${baseDue.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFA97843), fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                Text('Net After Adjustments: ₹${calcNetDue().toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFF526B55), fontSize: 12, fontWeight: FontWeight.w600)),
+                if ((row['payoutUpi'] ?? '').toString().trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'UPI: ${row['payoutUpi']}',
+                          style: const TextStyle(color: Color(0xFF756257), fontSize: 11.5),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.only(left: 6),
+                        icon: const Icon(Icons.copy_rounded, size: 15, color: Color(0xFF36251D)),
+                        tooltip: 'Copy UPI ID',
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: row['payoutUpi'].toString()));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Payout UPI ID copied')),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+                TextField(
+                  controller: paidCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) {
+                    userEditedPaid = true;
+                  },
+                  decoration: const InputDecoration(labelText: 'Paid Amount (₹)'),
+                ),
                 Row(
                   children: [
-                    Expanded(child: TextField(controller: bonusCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Bonus (₹)'))),
+                    Expanded(
+                      child: TextField(
+                        controller: bonusCtrl,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => syncSuggestedPaid(setDlg),
+                        decoration: const InputDecoration(labelText: 'Bonus (₹)'),
+                      ),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: dedCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Deduction (₹)'))),
+                    Expanded(
+                      child: TextField(
+                        controller: dedCtrl,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => syncSuggestedPaid(setDlg),
+                        decoration: const InputDecoration(labelText: 'Deduction (₹)'),
+                      ),
+                    ),
                   ],
                 ),
-                TextField(controller: advCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Advance Recovered (₹)')),
+                TextField(
+                  controller: advCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => syncSuggestedPaid(setDlg),
+                  decoration: const InputDecoration(labelText: 'Advance Recovered (₹)'),
+                ),
                 DropdownButtonFormField<String>(
                   value: method,
                   decoration: const InputDecoration(labelText: 'Payout Mode'),
@@ -183,18 +263,28 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
         ),
       ),
     );
+    final bonusVal = double.tryParse(bonusCtrl.text.trim()) ?? 0.0;
+    final dedVal = double.tryParse(dedCtrl.text.trim()) ?? 0.0;
+    final advVal = double.tryParse(advCtrl.text.trim()) ?? 0.0;
+    final paidVal = double.tryParse(paidCtrl.text.trim()) ?? 0.0;
+    final refVal = refCtrl.text.trim();
+    bonusCtrl.dispose();
+    dedCtrl.dispose();
+    advCtrl.dispose();
+    paidCtrl.dispose();
+    refCtrl.dispose();
     if (ok != true) return;
 
     try {
       await widget.appState.api.createPayrollPayout({
         'staffId': (row['staffId'] ?? '').toString(),
         'periodMonth': _month,
-        'bonusAmount': double.tryParse(bonusCtrl.text.trim()) ?? 0.0,
-        'deductionAmount': double.tryParse(dedCtrl.text.trim()) ?? 0.0,
-        'advanceAmount': double.tryParse(advCtrl.text.trim()) ?? 0.0,
-        'paidAmount': double.tryParse(paidCtrl.text.trim()) ?? 0.0,
+        'bonusAmount': bonusVal,
+        'deductionAmount': dedVal,
+        'advanceAmount': advVal,
+        'paidAmount': paidVal,
         'paymentMethod': method,
-        'paymentReference': refCtrl.text.trim(),
+        'paymentReference': refVal,
         'notes': 'Salary & Commission Settlement ($_month)',
         'status': 'paid',
       });
@@ -213,17 +303,21 @@ class _StaffPayrollScreenState extends State<StaffPayrollScreen> {
   }
 
   void _showPayslipModal(Map<String, dynamic> row) {
+    final bonusTotal = _num(row['bonusTotal'] ?? row['bonusAmount']);
+    final deductionTotal = _num(row['deductionTotal'] ?? row['deductionAmount']);
+    final advanceTotal = _num(row['advanceTotal'] ?? row['advanceAmount']);
     final slipText = [
       '${widget.appState.salonName} — PAYSLIP ($_month)',
       'Staff: ${row['staffName']} (${row['role']})',
       'System Role: ${row['systemRole'] ?? 'SALON_STAFF'}',
+      if ((row['payoutUpi'] ?? '').toString().trim().isNotEmpty) 'Payout UPI: ${row['payoutUpi']}',
       'Attendance: ${row['effectiveWorkDays']} days (P:${row['daysPresent']} H:${row['halfDays']} L:${row['leaves']} A:${row['absents']})',
       'Base Salary Earned: ₹${_num(row['baseSalaryEarned']).toStringAsFixed(0)}',
       'Service/Product Sales: ₹${_num(row['salesRevenue']).toStringAsFixed(0)}',
       'Commission Earned (${row['commissionRate']}%): ₹${_num(row['commissionEarned']).toStringAsFixed(0)}',
       'Client Tips: ₹${_num(row['tipsEarned']).toStringAsFixed(0)}',
-      'Bonus: ₹${_num(row['bonusAmount']).toStringAsFixed(0)}',
-      'Deductions & Advances: -₹${(_num(row['deductionAmount']) + _num(row['advanceAmount'])).toStringAsFixed(0)}',
+      'Bonus: ₹${bonusTotal.toStringAsFixed(0)}',
+      'Deductions & Advances: -₹${(deductionTotal + advanceTotal).toStringAsFixed(0)}',
       'Net Payable: ₹${_num(row['netPayable']).toStringAsFixed(0)}',
       'Paid So Far: ₹${_num(row['paidAmount']).toStringAsFixed(0)} | Balance Due: ₹${_num(row['balanceDue']).toStringAsFixed(0)}',
     ].join('\n');

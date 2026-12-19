@@ -14,6 +14,7 @@ class StaffPaymentScreen extends StatefulWidget {
   final String staffName;
   final List<Map<String, dynamic>> billedItems;
   final int loyaltyPointsRedeemed;
+  final bool applyMembershipDiscount;
 
   const StaffPaymentScreen({
     super.key,
@@ -24,6 +25,7 @@ class StaffPaymentScreen extends StatefulWidget {
     this.staffName = "",
     this.billedItems = const [],
     this.loyaltyPointsRedeemed = 0,
+    this.applyMembershipDiscount = true,
   });
 
   @override
@@ -40,10 +42,10 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
   @override
   void initState() {
     super.initState();
-    final halfCash = (widget.totalAmount / 2).floorToDouble();
-    final remUpi = (widget.totalAmount - halfCash).clamp(0.0, double.infinity);
-    _splitCashCtrl = TextEditingController(text: halfCash.toInt().toString());
-    _splitUpiCtrl = TextEditingController(text: remUpi.toInt().toString());
+    final halfCash = double.parse((widget.totalAmount / 2).toStringAsFixed(2));
+    final remUpi = double.parse((widget.totalAmount - halfCash).clamp(0.0, double.infinity).toStringAsFixed(2));
+    _splitCashCtrl = TextEditingController(text: halfCash % 1 == 0 ? halfCash.toInt().toString() : halfCash.toStringAsFixed(2));
+    _splitUpiCtrl = TextEditingController(text: remUpi % 1 == 0 ? remUpi.toInt().toString() : remUpi.toStringAsFixed(2));
   }
 
   @override
@@ -132,10 +134,10 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
     if (tag == "SPLIT") {
       final cashAmt = double.tryParse(_splitCashCtrl.text.trim()) ?? -1;
       final upiAmt = double.tryParse(_splitUpiCtrl.text.trim()) ?? -1;
-      if (cashAmt < 0 || upiAmt < 0 || (cashAmt + upiAmt - widget.totalAmount).abs() > 0.5) {
+      if (cashAmt < 0 || upiAmt < 0 || (cashAmt + upiAmt - widget.totalAmount).abs() > 0.01) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Cash + UPI must equal ₹${widget.totalAmount.toStringAsFixed(0)}"),
+            content: Text("Cash + UPI must equal ₹${widget.totalAmount.toStringAsFixed(2)}"),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -152,15 +154,16 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
     setState(() => _isProcessing = true);
 
     final invNum = explicitInvoiceNum ?? "RVX-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 1000000}";
+    Map<String, dynamic> savedInv;
     try {
-      await widget.appState.completeStaffCheckout(
+      savedInv = await widget.appState.completeStaffCheckout(
         method: tag,
         amount: widget.totalAmount,
         invoiceNumber: invNum,
         staffName: widget.staffName,
         splitBreakdown: splitBreakdown,
         loyaltyPointsRedeemed: widget.loyaltyPointsRedeemed,
-        applyMembershipDiscount: widget.appState.discountAmount == 0,
+        applyMembershipDiscount: widget.applyMembershipDiscount,
       );
     } on RuvexiApiException catch (e) {
       debugPrint("Staff payment rejected: $e");
@@ -175,20 +178,37 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
       );
       return;
     } catch (e) {
-      debugPrint("Staff payment notice: $e");
+      debugPrint("Staff payment failed: $e");
+      if (!mounted) return;
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Payment failed to save: ${e.toString().replaceFirst('Exception: ', '')}"),
+          backgroundColor: const Color(0xFFB91C1C),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
     }
     if (!mounted) return;
     setState(() => _isProcessing = false);
+
+    final finalAmt = (savedInv['grandTotal'] is num)
+        ? (savedInv['grandTotal'] as num).toDouble()
+        : widget.totalAmount;
+    final finalInvNum = (savedInv['invoiceNumber'] ?? invNum).toString();
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (_) => CheckoutCompleteScreen(
           appState: widget.appState,
-          amount: widget.totalAmount,
+          amount: finalAmt,
           customerName: widget.customerName,
           customerPhone: widget.customerPhone,
           paymentMethod: tag,
           billedItems: widget.billedItems,
+          invoiceNumber: finalInvNum,
+          invoiceId: (savedInv['id'] ?? '').toString(),
         ),
       ),
       (route) => route.isFirst,
@@ -441,13 +461,13 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    _selectedMethod == 0
+                                    _selectedMethod <= 2
                                         ? "Show UPI QR Code (₹${widget.totalAmount.toStringAsFixed(0)})"
                                         : "Complete Payment",
                                     style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(width: 8),
-                                  Icon(_selectedMethod == 0 ? Icons.qr_code_rounded : Icons.check_rounded, color: Color(0xFFF5ECE0), size: 18),
+                                  Icon(_selectedMethod <= 2 ? Icons.qr_code_rounded : Icons.check_rounded, color: Color(0xFFF5ECE0), size: 18),
                                 ],
                               ),
                       ),

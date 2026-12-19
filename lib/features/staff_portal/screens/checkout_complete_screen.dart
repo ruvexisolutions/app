@@ -14,6 +14,8 @@ class CheckoutCompleteScreen extends StatelessWidget {
   final String customerPhone;
   final String paymentMethod;
   final List<Map<String, dynamic>> billedItems;
+  final String? invoiceNumber;
+  final String? invoiceId;
 
   const CheckoutCompleteScreen({
     super.key,
@@ -23,6 +25,8 @@ class CheckoutCompleteScreen extends StatelessWidget {
     this.customerPhone = "",
     required this.paymentMethod,
     this.billedItems = const [],
+    this.invoiceNumber,
+    this.invoiceId,
   });
 
   Future<void> _sendWhatsAppReceipt(BuildContext context) async {
@@ -45,7 +49,9 @@ class CheckoutCompleteScreen extends StatelessWidget {
             .join("\n")
         : "• Salon Services";
 
-    final invoiceNo = "RVX-${DateTime.now().millisecondsSinceEpoch % 100000}";
+    final invoiceNo = (invoiceNumber != null && invoiceNumber!.trim().isNotEmpty)
+        ? invoiceNumber!.trim()
+        : "RVX-${DateTime.now().millisecondsSinceEpoch % 100000}";
 
     final message = "🌟 *${appState.salonName}* — Payment Receipt & Follow-Up\n\n"
         "Dear *$customerName*,\n"
@@ -226,7 +232,9 @@ class CheckoutCompleteScreen extends StatelessWidget {
   }
 
   void _showReceiptSheet(BuildContext context) {
-    final invoiceNo = "RVX-${DateTime.now().millisecondsSinceEpoch % 100000}";
+    final invoiceNo = (invoiceNumber != null && invoiceNumber!.trim().isNotEmpty)
+        ? invoiceNumber!.trim()
+        : "RVX-${DateTime.now().millisecondsSinceEpoch % 100000}";
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFFE8D8C4),

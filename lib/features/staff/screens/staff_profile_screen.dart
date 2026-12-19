@@ -154,16 +154,18 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
           style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Color(0xFF36251D), size: 20),
-            tooltip: "Edit Staff",
-            onPressed: _openEditStaffDialog,
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-            tooltip: "Delete Staff",
-            onPressed: _confirmDeleteStaff,
-          ),
+          if (widget.appState.canSwitchRoles) ...[
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, color: Color(0xFF36251D), size: 20),
+              tooltip: "Edit Staff",
+              onPressed: _openEditStaffDialog,
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+              tooltip: "Delete Staff",
+              onPressed: _confirmDeleteStaff,
+            ),
+          ],
         ],
       ),
       body: SingleChildScrollView(

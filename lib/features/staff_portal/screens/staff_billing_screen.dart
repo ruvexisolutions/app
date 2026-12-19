@@ -24,6 +24,7 @@ class StaffBillingScreen extends StatefulWidget {
 
 class _StaffBillingScreenState extends State<StaffBillingScreen> {
   double _discount = 0.0;
+  bool _manualDiscountOverride = false;
   String _selectedStylist = "";
   bool _redeemLoyalty = false;
 
@@ -41,14 +42,9 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
         _selectedStylist = widget.appState.branchStaff.first.name;
       }
     }
-    final customer = widget.appState.posSelectedCustomer;
-    final memPct = widget.appState.membershipDiscountPercentFor(customer);
-    if (customer != null && memPct > 0) {
-      final subtotal = widget.appState.cartSubtotal;
-      _discount = ((subtotal * memPct) / 100.0).roundToDouble();
-      widget.appState.setDiscountAmount(_discount);
-    } else {
+    if (widget.appState.discountAmount > 0) {
       _discount = widget.appState.discountAmount;
+      _manualDiscountOverride = true;
     }
   }
 
@@ -279,17 +275,12 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
       context: context,
       appState: widget.appState,
       onSelected: (c) {
-        final memPct = widget.appState.membershipDiscountPercentFor(c);
-        if (c != null && memPct > 0) {
-          final subtotal = widget.appState.cartSubtotal;
-          setState(() {
-            _redeemLoyalty = false;
-            _discount = ((subtotal * memPct) / 100.0).roundToDouble();
-            widget.appState.setDiscountAmount(_discount);
-          });
-          return;
-        }
-        setState(() => _redeemLoyalty = false);
+        setState(() {
+          _redeemLoyalty = false;
+          _manualDiscountOverride = false;
+          _discount = 0.0;
+          widget.appState.setDiscountAmount(0.0);
+        });
       },
     );
   }
@@ -377,6 +368,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                     children: [
                       _buildPresetChip("No Discount (₹0)", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _discount = 0.0;
                           widget.appState.discountAmount = 0.0;
                         });
@@ -385,6 +377,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("5%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _discount = ((subtotal * 0.05)).roundToDouble();
                           widget.appState.discountAmount = _discount;
                         });
@@ -393,6 +386,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("10%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _discount = ((subtotal * 0.10)).roundToDouble();
                           widget.appState.discountAmount = _discount;
                         });
@@ -401,6 +395,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("15%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _discount = ((subtotal * 0.15)).roundToDouble();
                           widget.appState.discountAmount = _discount;
                         });
@@ -409,6 +404,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("20%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _discount = ((subtotal * 0.20)).roundToDouble();
                           widget.appState.discountAmount = _discount;
                         });
@@ -452,6 +448,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                     onPressed: () {
                       final val = double.tryParse(ctrl.text.trim()) ?? 0.0;
                       setState(() {
+                        _manualDiscountOverride = true;
                         _discount = val.clamp(0.0, subtotal);
                         widget.appState.discountAmount = _discount;
                       });
@@ -506,7 +503,9 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
             final customerPhone = customer?.phone ?? "Tap to link customer";
 
             final subtotal = widget.appState.cartSubtotal;
-            _discount = widget.appState.discountAmount.clamp(0.0, subtotal);
+            final memPct = !_manualDiscountOverride ? widget.appState.membershipDiscountPercentFor(customer) : 0.0;
+            final autoMemDiscount = (customer != null && memPct > 0) ? ((subtotal * memPct) / 100.0).clamp(0.0, subtotal) : 0.0;
+            _discount = _manualDiscountOverride ? widget.appState.discountAmount.clamp(0.0, subtotal) : autoMemDiscount;
             final appliedDiscount = _discount;
             final maxPts = _calcMaxRedeemablePoints(customer, subtotal, appliedDiscount);
             final redeemedPts = _redeemLoyalty ? maxPts : 0;
@@ -654,7 +653,15 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                     ),
                                     IconButton(
                                       icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 18),
-                                      onPressed: () => widget.appState.setPosCustomer(null),
+                                      onPressed: () {
+                                        setState(() {
+                                          _redeemLoyalty = false;
+                                          _manualDiscountOverride = false;
+                                          _discount = 0.0;
+                                          widget.appState.setDiscountAmount(0.0);
+                                        });
+                                        widget.appState.setPosCustomer(null);
+                                      },
                                     ),
                                   ],
                                 ),
@@ -965,7 +972,8 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                             onPressed: (!widget.appState.canCurrentUserBill || widget.appState.posCart.isEmpty)
                                 ? null
                                 : () {
-                                    widget.appState.discountAmount = appliedDiscount;
+                                    final applyMem = !_manualDiscountOverride && customer != null;
+                                    widget.appState.discountAmount = _manualDiscountOverride ? appliedDiscount : 0.0;
                                     final itemsList = widget.appState.posCart
                                         .map((c) => {
                                               "name": c.name,
@@ -987,6 +995,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                           staffName: _selectedStylist,
                                           billedItems: itemsList,
                                           loyaltyPointsRedeemed: redeemedPts,
+                                          applyMembershipDiscount: applyMem,
                                         ),
                                       ),
                                     );

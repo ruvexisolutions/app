@@ -508,14 +508,18 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
               if (_selectedChip == 2 && staffPerf.isNotEmpty)
                 GestureDetector(
                   onTap: () {
-                    final buf = StringBuffer("StaffName,ServicesCount,CommissionRatePct,RevenueINR,CommissionEarnedINR\n");
+                    final buf = StringBuffer("StaffName,ServicesCount,CommissionRatePct,RevenueINR,CommissionEarnedINR,TipsEarnedINR\n");
+                    String csvCell(dynamic raw) {
+                      var s = (raw ?? '').toString().replaceAll('"', '""');
+                      if (s.isNotEmpty && '=+-@\t\r'.contains(s[0])) {
+                        s = "'$s";
+                      }
+                      return '"$s"';
+                    }
                     for (final st in staffPerf) {
-                      final nm = (st['staffName'] ?? '').toString().replaceAll('"', '""');
-                      final cnt = st['servicesCount'] ?? 0;
-                      final rate = st['commissionRate'] ?? 0;
-                      final rev = st['revenue'] ?? 0;
-                      final comm = st['commissionEarned'] ?? 0;
-                      buf.writeln('"$nm",$cnt,$rate,$rev,$comm');
+                      buf.writeln(
+                        '${csvCell(st['staffName'])},${st['servicesCount'] ?? 0},${st['commissionRate'] ?? 0},${st['revenue'] ?? 0},${st['commissionEarned'] ?? 0},${st['tipsEarned'] ?? 0}',
+                      );
                     }
                     Clipboard.setData(ClipboardData(text: buf.toString()));
                     ScaffoldMessenger.of(context).showSnackBar(

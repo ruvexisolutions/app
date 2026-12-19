@@ -9,6 +9,7 @@ import 'package:ruvexi_mobile/features/pos/widgets/edit_invoice_sheet.dart';
 import 'package:ruvexi_mobile/features/crm/widgets/loyalty_card_sheet.dart';
 import 'package:ruvexi_mobile/features/offers/screens/memberships_loyalty_screen.dart';
 import 'package:ruvexi_mobile/features/staff/screens/staff_payroll_screen.dart';
+import 'package:ruvexi_mobile/features/staff/widgets/edit_staff_dialog.dart';
 
 class _FakeApiClient extends RuvexiApiClient {
   _FakeApiClient({required super.httpClient});
@@ -143,10 +144,12 @@ void main() {
     expect(state.canEditInvoiceRecord({'id': 'i1', 'status': 'pending'}), isTrue);
     expect(state.canEditInvoiceRecord({'id': 'i2', 'status': 'paid'}), isFalse);
     expect(state.canEditInvoiceRecord({'id': 'i3', 'status': 'refunded'}), isFalse);
+    expect(state.canEditInvoiceRecord({'id': 'i4', 'status': 'partially_refunded'}), isFalse);
 
     state.backendRole = 'SALON_MANAGER';
     expect(state.canEditInvoiceRecord({'id': 'i2', 'status': 'paid'}), isTrue);
     expect(state.canEditInvoiceRecord({'id': 'i3', 'status': 'refunded'}), isFalse);
+    expect(state.canEditInvoiceRecord({'id': 'i4', 'status': 'partially_refunded'}), isFalse);
 
     final cust = Customer(
       id: 'cst_vip',
@@ -229,5 +232,222 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Staff Roll & Payroll'), findsOneWidget);
     expect(find.text('Karan Verma'), findsOneWidget);
+  });
+
+  test('editInvoice/refundInvoice unwrap envelopes, allow downward customer sync, and completePayment rethrows errors', () async {
+    Map<String, dynamic>? capturedCreateBody;
+    bool throwNetworkError = false;
+    Map<String, dynamic> serverCustomer = {
+      'id': 'cst_down',
+      'name': 'Riya',
+      'phone': '9811223344',
+      'totalVisits': 3,
+      'totalSpend': 3000.0,
+      'loyaltyPoints': 200,
+      'loyaltyStamps': 4,
+      'loyaltyLifetimePoints': 250,
+      'vipTier': 'Gold Member',
+      'membershipPlanId': 'mpl_gold',
+    };
+    Map<String, dynamic> serverInvoice = {
+      'id': 'inv_new_1',
+      'invoiceNumber': 'RVX-2026-900',
+      'grandTotal': 900.0,
+      'status': 'paid',
+    };
+    final client = MockClient((request) async {
+      final p = request.url.path;
+      if (request.method == 'POST' && p.endsWith('/invoices')) {
+        if (throwNetworkError) {
+          throw http.ClientException('Network down');
+        }
+        capturedCreateBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode(serverInvoice), 200);
+      }
+      if (request.method == 'PUT' && p.endsWith('/invoices/inv_new_1')) {
+        serverInvoice = {
+          'id': 'inv_new_1',
+          'invoiceNumber': 'RVX-2026-900',
+          'grandTotal': 750.0,
+          'status': 'paid',
+          'editHistory': [
+            {
+              'editedByName': 'Owner',
+              'reason': 'Adjusted price',
+              'previousGrandTotal': 900.0,
+              'newGrandTotal': 750.0,
+            }
+          ],
+        };
+        serverCustomer = {
+          'id': 'cst_down',
+          'name': 'Riya',
+          'phone': '9811223344',
+          'totalVisits': 1,
+          'totalSpend': 750.0,
+          'loyaltyPoints': 40,
+          'loyaltyStamps': 1,
+          'loyaltyLifetimePoints': 40,
+          'vipTier': 'Standard',
+        };
+        return http.Response(
+          jsonEncode({'invoice': serverInvoice, 'customer': serverCustomer}),
+          200,
+        );
+      }
+      if (request.method == 'POST' && p.endsWith('/invoices/inv_new_1/refund')) {
+        serverInvoice = {
+          'id': 'inv_new_1',
+          'invoiceNumber': 'RVX-2026-900',
+          'grandTotal': 750.0,
+          'refundAmount': 750.0,
+          'status': 'refunded',
+        };
+        serverCustomer = {
+          'id': 'cst_down',
+          'name': 'Riya',
+          'phone': '9811223344',
+          'totalVisits': 0,
+          'totalSpend': 0.0,
+          'loyaltyPoints': 0,
+          'loyaltyStamps': 0,
+          'loyaltyLifetimePoints': 0,
+          'vipTier': 'Standard',
+          'membershipPlanId': '',
+        };
+        return http.Response(
+          jsonEncode({'invoice': serverInvoice, 'customer': serverCustomer}),
+          200,
+        );
+      }
+      if (p.endsWith('/bootstrap')) {
+        return http.Response(
+          jsonEncode({
+            'user': {'role': 'SALON_MANAGER'},
+            'customers': [serverCustomer],
+            'invoices': [serverInvoice],
+          }),
+          200,
+        );
+      }
+      return http.Response('[]', 200);
+    });
+
+    final state = RuvexiAppState(apiClient: _FakeApiClient(httpClient: client));
+    state.backendRole = 'SALON_MANAGER';
+    state.customers.add(Customer(
+      id: 'cst_down',
+      name: 'Riya',
+      phone: '9811223344',
+      email: '',
+      visitsCount: 3,
+      totalSpent: 3000,
+      loyaltyPoints: 200,
+      loyaltyStamps: 4,
+      loyaltyLifetimePoints: 250,
+      membership: 'Gold Member',
+      membershipPlanId: 'mpl_gold',
+    ));
+    state.loyaltyConfig = {'isEnabled': true, 'pointValueInr': 2};
+    state.activeBillingAppointmentId = 'apt_99';
+    state.lastSyncError = 'old error';
+    state.discountAmount = 100.0;
+
+    final saved = await state.completePayment(
+      method: 'CASH',
+      amount: 900.0,
+      applyMembershipDiscount: true,
+    );
+    expect(capturedCreateBody?['applyMembershipDiscount'], isTrue);
+    expect(saved['id'], 'inv_new_1');
+
+    final edited = await state.editInvoice('inv_new_1', {'reason': 'Adjusted price'});
+    expect(edited['grandTotal'], 750.0);
+    expect(state.invoices.first['invoice'], isNull);
+    final afterEdit = state.customers.firstWhere((c) => c.id == 'cst_down');
+    expect(afterEdit.visitsCount, 1);
+    expect(afterEdit.totalSpent, 750.0);
+    expect(afterEdit.loyaltyPoints, 40);
+    expect(afterEdit.membership, 'Standard');
+
+    final refunded = await state.refundInvoice('inv_new_1', reason: 'Full refund');
+    expect(refunded['status'], 'refunded');
+    final afterRefund = state.customers.firstWhere((c) => c.id == 'cst_down');
+    expect(afterRefund.visitsCount, 0);
+    expect(afterRefund.loyaltyPoints, 0);
+    expect(afterRefund.loyaltyStamps, 0);
+
+    // Network error must rethrow instead of creating a fake paid bill
+    throwNetworkError = true;
+    await expectLater(
+      () => state.completePayment(method: 'CASH', amount: 500.0),
+      throwsA(isA<RuvexiApiException>()),
+    );
+
+    // Logout must clear loyaltyConfig, activeBillingAppointmentId, and lastSyncError
+    await state.logout();
+    expect(state.loyaltyConfig, isEmpty);
+    expect(state.activeBillingAppointmentId, isNull);
+    expect(state.lastSyncError, isNull);
+  });
+
+  testWidgets('EditInvoiceSheet shows previousGrandTotal/newGrandTotal and EditStaffDialog preserves SALON_MANAGER role', (tester) async {
+    final state = _makeMockedState();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditInvoiceSheet(
+            appState: state,
+            invoice: const {
+              'id': 'inv_audit',
+              'invoiceNumber': 'RVX-2026-AUDIT',
+              'customerName': 'Meera Nair',
+              'status': 'paid',
+              'paymentMethod': 'WALLET',
+              'items': [
+                {'id': 's1', 'name': 'Haircut', 'type': 'service', 'quantity': 1, 'price': 600}
+              ],
+              'editHistory': [
+                {
+                  'editedByName': 'Owner',
+                  'reason': 'Corrected price',
+                  'previousGrandTotal': 800,
+                  'newGrandTotal': 600,
+                }
+              ],
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('₹800 → ₹600'), findsOneWidget);
+
+    final ownerMember = StaffMember(
+      id: 'stf_owner',
+      name: 'Atelier Owner',
+      role: 'Manager',
+      systemRole: 'SALON_MANAGER',
+      phone: '9900112233',
+      email: 'owner@salon.test',
+      branchId: '',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () => showEditStaffDialog(ctx, state, ownerMember),
+              child: const Text('Open Edit'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('OWNER / MANAGER'), findsOneWidget);
   });
 }

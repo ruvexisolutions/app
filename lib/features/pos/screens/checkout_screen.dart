@@ -17,6 +17,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double _customDiscountAmount = 0.0;
   double _selectedDiscountPercent = 0.0;
   bool _isPercentDiscount = false;
+  bool _manualDiscountOverride = false;
   bool _redeemLoyalty = false;
 
   @override
@@ -27,8 +28,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (customer != null && memPct > 0) {
       _isPercentDiscount = true;
       _selectedDiscountPercent = memPct;
+      _manualDiscountOverride = false;
     } else if (widget.appState.discountAmount > 0) {
       _customDiscountAmount = widget.appState.discountAmount;
+      _manualDiscountOverride = true;
     }
   }
 
@@ -176,6 +179,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     children: [
                       _buildPresetChip("No Discount (₹0)", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _isPercentDiscount = false;
                           _customDiscountAmount = 0.0;
                           _selectedDiscountPercent = 0.0;
@@ -186,6 +190,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("5%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _isPercentDiscount = true;
                           _selectedDiscountPercent = 5.0;
                           _customDiscountAmount = ((_subtotal * 0.05)).roundToDouble();
@@ -196,6 +201,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("10%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _isPercentDiscount = true;
                           _selectedDiscountPercent = 10.0;
                           _customDiscountAmount = ((_subtotal * 0.10)).roundToDouble();
@@ -206,6 +212,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("15%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _isPercentDiscount = true;
                           _selectedDiscountPercent = 15.0;
                           _customDiscountAmount = ((_subtotal * 0.15)).roundToDouble();
@@ -216,6 +223,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const SizedBox(width: 8),
                       _buildPresetChip("20%", () {
                         setState(() {
+                          _manualDiscountOverride = true;
                           _isPercentDiscount = true;
                           _selectedDiscountPercent = 20.0;
                           _customDiscountAmount = ((_subtotal * 0.20)).roundToDouble();
@@ -269,6 +277,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     onPressed: () {
                       final val = double.tryParse(ctrl.text.trim()) ?? 0.0;
                       setState(() {
+                        _manualDiscountOverride = true;
                         if (mode == 1) {
                           _isPercentDiscount = true;
                           _selectedDiscountPercent = val.clamp(0.0, 100.0);
@@ -397,11 +406,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   onSelected: (selCustomer) {
                     setState(() {
                       _redeemLoyalty = false;
+                      _manualDiscountOverride = false;
                       final memPct = widget.appState.membershipDiscountPercentFor(selCustomer);
                       if (selCustomer != null && memPct > 0) {
                         _isPercentDiscount = true;
                         _selectedDiscountPercent = memPct;
+                        _customDiscountAmount = 0.0;
+                      } else {
+                        _isPercentDiscount = false;
+                        _selectedDiscountPercent = 0.0;
+                        _customDiscountAmount = 0.0;
                       }
+                      widget.appState.discountAmount = 0.0;
                     });
                   },
                 );
@@ -742,7 +758,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     );
                     return;
                   }
-                  widget.appState.discountAmount = _discount;
+                  widget.appState.discountAmount = _manualDiscountOverride ? _discount : 0.0;
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -751,6 +767,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         amount: _totalPayable,
                         customerName: customer.name,
                         loyaltyPointsRedeemed: _redeemedPointsCount,
+                        applyMembershipDiscount: !_manualDiscountOverride && widget.appState.posSelectedCustomer != null,
                       ),
                     ),
                   );

@@ -300,10 +300,25 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFE2D1),
+                              color: ((inv['status'] ?? 'paid').toString().toLowerCase() == 'refunded' ||
+                                      (inv['status'] ?? 'paid').toString().toLowerCase() == 'cancelled')
+                                  ? const Color(0xFFB91C1C).withOpacity(0.14)
+                                  : (inv['status'] ?? 'paid').toString().toLowerCase() == 'partially_refunded'
+                                      ? const Color(0xFFA97843).withOpacity(0.18)
+                                      : const Color(0xFFEFE2D1),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text("PAID", style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 11)),
+                            child: Text(
+                              (inv['status'] ?? 'paid').toString().replaceAll('_', ' ').toUpperCase(),
+                              style: TextStyle(
+                                color: ((inv['status'] ?? 'paid').toString().toLowerCase() == 'refunded' ||
+                                        (inv['status'] ?? 'paid').toString().toLowerCase() == 'cancelled')
+                                    ? const Color(0xFFB91C1C)
+                                    : const Color(0xFF36251D),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 3),
                           Text(dateStr, style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 10)),
@@ -1148,10 +1163,25 @@ class _StaffCustomersScreenState extends State<StaffCustomersScreen> {
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFFEFE2D1),
+                                                      color: ((inv['status'] ?? 'paid').toString().toLowerCase() == 'refunded' ||
+                                                              (inv['status'] ?? 'paid').toString().toLowerCase() == 'cancelled')
+                                                          ? const Color(0xFFB91C1C).withOpacity(0.14)
+                                                          : (inv['status'] ?? 'paid').toString().toLowerCase() == 'partially_refunded'
+                                                              ? const Color(0xFFA97843).withOpacity(0.18)
+                                                              : const Color(0xFFEFE2D1),
                                                       borderRadius: BorderRadius.circular(4),
                                                     ),
-                                                    child: const Text("PAID", style: TextStyle(color: Color(0xFF36251D), fontSize: 9, fontWeight: FontWeight.bold)),
+                                                    child: Text(
+                                                      (inv['status'] ?? 'paid').toString().replaceAll('_', ' ').toUpperCase(),
+                                                      style: TextStyle(
+                                                        color: ((inv['status'] ?? 'paid').toString().toLowerCase() == 'refunded' ||
+                                                                (inv['status'] ?? 'paid').toString().toLowerCase() == 'cancelled')
+                                                            ? const Color(0xFFB91C1C)
+                                                            : const Color(0xFF36251D),
+                                                        fontSize: 9,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
                                                   ),
                                                 ],
                                               ),

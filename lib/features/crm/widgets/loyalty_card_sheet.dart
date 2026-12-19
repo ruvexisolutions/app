@@ -297,9 +297,6 @@ class _LoyaltyCardSheetState extends State<LoyaltyCardSheet> {
         ? Map<String, dynamic>.from(_cardData!['activeMembership'] as Map)
         : widget.appState.activeMembershipForCustomer(widget.customer.id);
     final ledger = (_cardData?['transactions'] as List?) ?? [];
-    final qrPayload = (_cardData?['qrPayload'] ?? _publicCardUrl).toString();
-    final qrImageUrl =
-        'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&color=36251D&bgcolor=FBF8F2&data=${Uri.encodeComponent(qrPayload)}';
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.88,
@@ -383,17 +380,48 @@ class _LoyaltyCardSheetState extends State<LoyaltyCardSheet> {
                                 ],
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(color: const Color(0xFFFBF8F2), borderRadius: BorderRadius.circular(12)),
-                              child: Image.network(
-                                qrImageUrl,
-                                width: 82,
-                                height: 82,
-                                errorBuilder: (_, __, ___) => const SizedBox(
-                                  width: 82,
-                                  height: 82,
-                                  child: Icon(Icons.qr_code_2_rounded, size: 52, color: Color(0xFF36251D)),
+                            InkWell(
+                              onTap: () {
+                                Clipboard.setData(ClipboardData(text: _cardNumber));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Copied pass code $_cardNumber')),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                width: 88,
+                                height: 88,
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFBF8F2),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: const Color(0xFFA97843).withValues(alpha: 0.5)),
+                                ),
+                                child: const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.verified_user_rounded, size: 26, color: Color(0xFF36251D)),
+                                    SizedBox(height: 4),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'DIGITAL PASS',
+                                        maxLines: 1,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(color: Color(0xFF36251D), fontSize: 8.5, fontWeight: FontWeight.bold, letterSpacing: 0.4),
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'Tap to copy',
+                                        maxLines: 1,
+                                        style: TextStyle(color: Color(0xFF756257), fontSize: 7.5),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

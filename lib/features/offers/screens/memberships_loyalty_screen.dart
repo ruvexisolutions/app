@@ -44,7 +44,22 @@ class _MembershipsLoyaltyScreenState extends State<MembershipsLoyaltyScreen> {
       text: (cfg['stampRewardTitle'] ?? 'Complimentary Signature Service').toString(),
     );
     _welcomePtsCtrl = TextEditingController(text: '${cfg['welcomeBonusPoints'] ?? 50}');
-    widget.appState.refreshMembershipAndLoyalty().catchError((_) {});
+    widget.appState.refreshMembershipAndLoyalty().then((_) {
+      if (!mounted) return;
+      final refreshed = widget.appState.loyaltyConfig;
+      if (refreshed.isEmpty) return;
+      setState(() {
+        _loyaltyEnabled = refreshed['isEnabled'] != false;
+        _cardTitleCtrl.text = (refreshed['cardTitle'] ?? 'Privilege Loyalty Card').toString();
+        _earnRateCtrl.text = '${refreshed['earnRatePercent'] ?? 5}';
+        _ptValCtrl.text = '${refreshed['pointValueInr'] ?? 1}';
+        _minRedeemCtrl.text = '${refreshed['minRedeemPoints'] ?? 100}';
+        _maxRedeemCtrl.text = '${refreshed['maxRedeemPercent'] ?? 50}';
+        _stampTargetCtrl.text = '${refreshed['stampTarget'] ?? 10}';
+        _stampRewardCtrl.text = (refreshed['stampRewardTitle'] ?? 'Complimentary Signature Service').toString();
+        _welcomePtsCtrl.text = '${refreshed['welcomeBonusPoints'] ?? 50}';
+      });
+    }).catchError((_) {});
   }
 
   @override
@@ -71,59 +86,85 @@ class _MembershipsLoyaltyScreenState extends State<MembershipsLoyaltyScreen> {
     final discCtrl = TextEditingController(text: '10');
     final multCtrl = TextEditingController(text: '1.5');
     final perksCtrl = TextEditingController(text: 'Priority Chair, Birthday Gift');
+    bool allBranches = widget.appState.activeBranch == null;
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFFFBF8F2),
-        title: const Text('New Membership Plan', style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 16)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Plan Name *')),
-              TextField(controller: tierCtrl, decoration: const InputDecoration(labelText: 'Tier Label')),
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (₹)'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: daysCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Validity (Days)'))),
-                ],
-              ),
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: discCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount %'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: multCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Pts Multiplier'))),
-                ],
-              ),
-              TextField(controller: perksCtrl, decoration: const InputDecoration(labelText: 'Perks (comma separated)')),
-            ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          backgroundColor: const Color(0xFFFBF8F2),
+          title: const Text('New Membership Plan', style: TextStyle(color: Color(0xFF36251D), fontWeight: FontWeight.bold, fontSize: 16)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Plan Name *')),
+                TextField(controller: tierCtrl, decoration: const InputDecoration(labelText: 'Tier Label')),
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (₹)'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: TextField(controller: daysCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Validity (Days)'))),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: discCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount %'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: TextField(controller: multCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Pts Multiplier'))),
+                  ],
+                ),
+                TextField(controller: perksCtrl, decoration: const InputDecoration(labelText: 'Perks (comma separated)')),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  activeColor: const Color(0xFF36251D),
+                  title: const Text('Valid across all branches', style: TextStyle(color: Color(0xFF36251D), fontSize: 12.5)),
+                  value: allBranches,
+                  onChanged: (v) => setDlg(() => allBranches = v),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D)),
+              child: const Text('Create Plan', style: TextStyle(color: Color(0xFFF2E7D5))),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF36251D)),
-            child: const Text('Create Plan', style: TextStyle(color: Color(0xFFF2E7D5))),
-          ),
-        ],
       ),
     );
-    if (ok != true || nameCtrl.text.trim().isEmpty) return;
+    final planName = nameCtrl.text.trim();
+    final tierVal = tierCtrl.text.trim();
+    final priceVal = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
+    final daysVal = int.tryParse(daysCtrl.text.trim()) ?? 365;
+    final discVal = double.tryParse(discCtrl.text.trim()) ?? 0.0;
+    final multVal = double.tryParse(multCtrl.text.trim()) ?? 1.0;
+    final perksVal = perksCtrl.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    nameCtrl.dispose();
+    tierCtrl.dispose();
+    priceCtrl.dispose();
+    daysCtrl.dispose();
+    discCtrl.dispose();
+    multCtrl.dispose();
+    perksCtrl.dispose();
+    if (ok != true || planName.isEmpty) return;
 
     setState(() => _saving = true);
     try {
       await widget.appState.api.createMembershipPlan({
-        'name': nameCtrl.text.trim(),
-        'tierCode': tierCtrl.text.trim(),
-        'price': double.tryParse(priceCtrl.text.trim()) ?? 0.0,
-        'durationDays': int.tryParse(daysCtrl.text.trim()) ?? 365,
-        'discountPercent': double.tryParse(discCtrl.text.trim()) ?? 0.0,
-        'pointsMultiplier': double.tryParse(multCtrl.text.trim()) ?? 1.0,
-        'perks': perksCtrl.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
-        if (widget.appState.activeBranch?.id != null) 'branchId': widget.appState.activeBranch!.id,
+        'name': planName,
+        'tierCode': tierVal,
+        'price': priceVal,
+        'durationDays': daysVal,
+        'discountPercent': discVal,
+        'pointsMultiplier': multVal,
+        'perks': perksVal,
+        'allBranches': allBranches,
+        if (!allBranches && widget.appState.activeBranch?.id != null) 'branchId': widget.appState.activeBranch!.id,
       });
       await widget.appState.refreshMembershipAndLoyalty();
       if (!mounted) return;
@@ -283,29 +324,29 @@ class _MembershipsLoyaltyScreenState extends State<MembershipsLoyaltyScreen> {
                                 value: _loyaltyEnabled,
                                 onChanged: isMgr ? (v) => setState(() => _loyaltyEnabled = v) : null,
                               ),
-                              TextField(controller: _cardTitleCtrl, decoration: const InputDecoration(labelText: 'Card Title')),
+                              TextField(controller: _cardTitleCtrl, enabled: isMgr, decoration: const InputDecoration(labelText: 'Card Title')),
                               Row(
                                 children: [
-                                  Expanded(child: TextField(controller: _earnRateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Earn Rate %'))),
+                                  Expanded(child: TextField(controller: _earnRateCtrl, enabled: isMgr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Earn Rate %'))),
                                   const SizedBox(width: 10),
-                                  Expanded(child: TextField(controller: _ptValCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '1 Point Value (₹)'))),
+                                  Expanded(child: TextField(controller: _ptValCtrl, enabled: isMgr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '1 Point Value (₹)'))),
                                 ],
                               ),
                               Row(
                                 children: [
-                                  Expanded(child: TextField(controller: _minRedeemCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min Redeem Pts'))),
+                                  Expanded(child: TextField(controller: _minRedeemCtrl, enabled: isMgr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min Redeem Pts'))),
                                   const SizedBox(width: 10),
-                                  Expanded(child: TextField(controller: _maxRedeemCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Bill % Redeem'))),
+                                  Expanded(child: TextField(controller: _maxRedeemCtrl, enabled: isMgr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Bill % Redeem'))),
                                 ],
                               ),
                               Row(
                                 children: [
-                                  Expanded(child: TextField(controller: _stampTargetCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stamps Per Reward'))),
+                                  Expanded(child: TextField(controller: _stampTargetCtrl, enabled: isMgr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stamps Per Reward'))),
                                   const SizedBox(width: 10),
-                                  Expanded(child: TextField(controller: _welcomePtsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Welcome Bonus Pts'))),
+                                  Expanded(child: TextField(controller: _welcomePtsCtrl, enabled: isMgr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Welcome Bonus Pts'))),
                                 ],
                               ),
-                              TextField(controller: _stampRewardCtrl, decoration: const InputDecoration(labelText: 'Stamp Reward Title')),
+                              TextField(controller: _stampRewardCtrl, enabled: isMgr, decoration: const InputDecoration(labelText: 'Stamp Reward Title')),
                               if (isMgr) ...[
                                 const SizedBox(height: 18),
                                 SizedBox(
@@ -328,7 +369,7 @@ class _MembershipsLoyaltyScreenState extends State<MembershipsLoyaltyScreen> {
                                     child: TextField(
                                       controller: _lookupCtrl,
                                       decoration: const InputDecoration(
-                                        hintText: 'Enter RVX-XXXX-XXXX or Phone...',
+                                        hintText: 'Enter RVX-XXXX-XXXX card number...',
                                         filled: true,
                                         fillColor: Color(0xFFFBF8F2),
                                       ),

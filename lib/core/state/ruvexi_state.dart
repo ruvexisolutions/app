@@ -1213,7 +1213,7 @@ class RuvexiAppState extends ChangeNotifier {
 
   bool canEditInvoiceRecord(Map<String, dynamic> inv) {
     final st = (inv['status'] ?? '').toString().toLowerCase();
-    if (st == 'refunded' || st == 'cancelled') return false;
+    if (st == 'refunded' || st == 'partially_refunded' || st == 'cancelled') return false;
     if (st == 'paid') return canSwitchRoles;
     return canCurrentUserBill;
   }
@@ -1305,6 +1305,9 @@ class RuvexiAppState extends ChangeNotifier {
     packages.clear();
     membershipPlans.clear();
     activeMemberships.clear();
+    loyaltyConfig = {};
+    activeBillingAppointmentId = null;
+    lastSyncError = null;
     discountAmount = 0.0;
     branches.clear();
     _staffIdAliases.clear();
@@ -1504,14 +1507,16 @@ class RuvexiAppState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Run bootstrap + secondary workspace calls in parallel for fast startup
-      final expensesFuture = api.fetchExpenses().catchError((_) => <dynamic>[]);
+      // Run bootstrap + branches in parallel; fetch expenses only once role is confirmed as manager
       final branchesFuture = api.fetchBranches().catchError((_) => <dynamic>[]);
       final data = await api.fetchBootstrap();
       _applyUserAndSalon(
         data['user'] is Map ? Map<String, dynamic>.from(data['user']) : null,
         data['salon'] is Map ? Map<String, dynamic>.from(data['salon']) : null,
       );
+      final expensesFuture = canSwitchRoles
+          ? api.fetchExpenses().catchError((_) => <dynamic>[])
+          : Future<List<dynamic>>.value(<dynamic>[]);
 
       final rawServices = (data['services'] as List?) ?? [];
       final parsedServices = rawServices.whereType<Map>().map((m) => ServiceItem.fromJson(Map<String, dynamic>.from(m))).toList();
@@ -1876,24 +1881,20 @@ class RuvexiAppState extends ChangeNotifier {
               email: candidate.email.isNotEmpty ? candidate.email : prev.email,
               gender: candidate.gender.isNotEmpty ? candidate.gender : prev.gender,
               dateOfBirth: candidate.dateOfBirth.isNotEmpty ? candidate.dateOfBirth : prev.dateOfBirth,
-              visitsCount: candidate.visitsCount > prev.visitsCount ? candidate.visitsCount : prev.visitsCount,
-              totalSpent: candidate.totalSpent > prev.totalSpent ? candidate.totalSpent : prev.totalSpent,
-              loyaltyPoints: candidate.loyaltyPoints >= prev.loyaltyPoints ? candidate.loyaltyPoints : prev.loyaltyPoints,
-              membership: candidate.membership.isNotEmpty && candidate.membership != 'Standard'
-                  ? candidate.membership
-                  : prev.membership,
+              visitsCount: candidate.visitsCount,
+              totalSpent: candidate.totalSpent,
+              loyaltyPoints: candidate.loyaltyPoints,
+              membership: candidate.membership.isNotEmpty ? candidate.membership : 'Standard',
               formulaNotes: (candidate.formulaNotes ?? '').isNotEmpty ? candidate.formulaNotes : prev.formulaNotes,
               tag: candidate.tag.isNotEmpty ? candidate.tag : prev.tag,
               branchId: candidate.branchId.isNotEmpty ? candidate.branchId : prev.branchId,
               preferredStaff: candidate.preferredStaff.isNotEmpty ? candidate.preferredStaff : prev.preferredStaff,
               assignedStaffId: candidate.assignedStaffId.isNotEmpty ? candidate.assignedStaffId : prev.assignedStaffId,
               loyaltyCardNumber: candidate.loyaltyCardNumber.isNotEmpty ? candidate.loyaltyCardNumber : prev.loyaltyCardNumber,
-              loyaltyStamps: candidate.loyaltyStamps > 0 ? candidate.loyaltyStamps : prev.loyaltyStamps,
-              loyaltyLifetimePoints: candidate.loyaltyLifetimePoints > prev.loyaltyLifetimePoints
-                  ? candidate.loyaltyLifetimePoints
-                  : prev.loyaltyLifetimePoints,
-              membershipPlanId: candidate.membershipPlanId.isNotEmpty ? candidate.membershipPlanId : prev.membershipPlanId,
-              membershipExpiresAt: candidate.membershipExpiresAt ?? prev.membershipExpiresAt,
+              loyaltyStamps: candidate.loyaltyStamps,
+              loyaltyLifetimePoints: candidate.loyaltyLifetimePoints,
+              membershipPlanId: candidate.membershipPlanId,
+              membershipExpiresAt: candidate.membershipExpiresAt,
             )
           : Customer(
               id: prev.id,
@@ -2411,7 +2412,7 @@ class RuvexiAppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> completePayment({
+  Future<Map<String, dynamic>> completePayment({
     required String method,
     double? amount,
     String? invoiceNumber,
@@ -2472,7 +2473,7 @@ class RuvexiAppState extends ChangeNotifier {
         'items': itemsPayload,
         'subtotal': posCart.isNotEmpty ? cartSubtotal : total,
         'discountAmount': discountAmount,
-        'applyMembershipDiscount': applyMembershipDiscount && discountAmount == 0,
+        'applyMembershipDiscount': applyMembershipDiscount,
         if (loyaltyPointsRedeemed > 0) 'loyaltyPointsRedeemed': loyaltyPointsRedeemed,
         'taxPercent': 0.0,
         'paymentMethod': method,
@@ -2480,10 +2481,9 @@ class RuvexiAppState extends ChangeNotifier {
         'status': 'paid',
         'branchId': activeBranch?.id ?? '',
       });
-    } on RuvexiApiException {
-      rethrow;
     } catch (e) {
-      debugPrint("createInvoice remote sync notice: $e");
+      debugPrint("createInvoice failed: $e");
+      rethrow;
     }
 
     final invRecord = <String, dynamic>{
@@ -2505,9 +2505,7 @@ class RuvexiAppState extends ChangeNotifier {
       'paidAt': DateTime.now().toIso8601String(),
       'createdAt': DateTime.now().toIso8601String(),
     };
-    if (res is Map<String, dynamic>) {
-      invRecord.addAll(res);
-    }
+    invRecord.addAll(res);
     invoices.removeWhere((i) => i['invoiceNumber'] == invNum);
     invoices.insert(0, invRecord);
 
@@ -2556,9 +2554,9 @@ class RuvexiAppState extends ChangeNotifier {
       }
     }
 
-      if (res?['customer'] is Map) {
+      if (res['customer'] is Map) {
         _upsertLocalCustomer(
-          Customer.fromJson(Map<String, dynamic>.from(res!['customer'] as Map)),
+          Customer.fromJson(Map<String, dynamic>.from(res['customer'] as Map)),
           preferCandidateValues: true,
         );
       } else if (!isPlaceholderCustomerName(effectiveCustomerName) &&
@@ -2613,6 +2611,7 @@ class RuvexiAppState extends ChangeNotifier {
     syncWorkspace().catchError((e) {
       debugPrint("Background sync notice: $e");
     });
+    return invRecord;
   }
 
   Future<void> addAppointment(Appointment appt) async {
@@ -3590,13 +3589,23 @@ class RuvexiAppState extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> editInvoice(String invoiceId, Map<String, dynamic> payload) async {
-    final updated = await api.updateInvoice(invoiceId, payload);
+    final res = await api.updateInvoice(invoiceId, payload);
+    final updated = res['invoice'] is Map
+        ? Map<String, dynamic>.from(res['invoice'] as Map)
+        : res;
+    if (res['customer'] is Map) {
+      _upsertLocalCustomer(
+        Customer.fromJson(Map<String, dynamic>.from(res['customer'] as Map)),
+        preferCandidateValues: true,
+      );
+    }
     final idx = invoices.indexWhere((i) => (i['id'] ?? '').toString() == invoiceId);
     if (idx >= 0) {
       invoices[idx] = updated;
     } else {
       invoices.insert(0, updated);
     }
+    recalculateBranchMetrics();
     notifyListeners();
     await syncWorkspace().catchError((_) {});
     return updated;
@@ -3608,16 +3617,26 @@ class RuvexiAppState extends ChangeNotifier {
     String reason = '',
     bool restockInventory = true,
   }) async {
-    final updated = await api.refundInvoice(
+    final res = await api.refundInvoice(
       invoiceId,
       amount: amount,
       reason: reason,
       restockInventory: restockInventory,
     );
+    final updated = res['invoice'] is Map
+        ? Map<String, dynamic>.from(res['invoice'] as Map)
+        : res;
+    if (res['customer'] is Map) {
+      _upsertLocalCustomer(
+        Customer.fromJson(Map<String, dynamic>.from(res['customer'] as Map)),
+        preferCandidateValues: true,
+      );
+    }
     final idx = invoices.indexWhere((i) => (i['id'] ?? '').toString() == invoiceId);
     if (idx >= 0) {
       invoices[idx] = updated;
     }
+    recalculateBranchMetrics();
     notifyListeners();
     await syncWorkspace().catchError((_) {});
     return updated;
@@ -3637,7 +3656,7 @@ class RuvexiAppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> completeStaffCheckout({
+  Future<Map<String, dynamic>> completeStaffCheckout({
     required String method,
     required double amount,
     String? invoiceNumber,
@@ -3646,7 +3665,7 @@ class RuvexiAppState extends ChangeNotifier {
     int loyaltyPointsRedeemed = 0,
     bool applyMembershipDiscount = true,
   }) async {
-    await completePayment(
+    return completePayment(
       method: method,
       amount: amount,
       invoiceNumber: invoiceNumber,
