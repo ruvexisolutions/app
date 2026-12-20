@@ -191,18 +191,9 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
                     onPressed: () => Navigator.pop(context),
                   )
                 : null,
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  "Reports",
-                  style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                if (widget.appState.branches.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  BranchTopDropdownPill(appState: widget.appState),
-                ],
-              ],
+            title: const Text(
+              "Reports",
+              style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
             ),
             actions: [
               PopupMenuButton<String>(
@@ -217,19 +208,19 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
                   PopupMenuItem(value: "This Month", child: Text("This Month", style: TextStyle(color: Color(0xFF36251D)))),
                 ],
                 child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  margin: const EdgeInsets.symmetric(vertical: 11),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8D8C4),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Color(0xFF36251D).withOpacity(0.08)),
+                    border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.10)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_selectedPeriod, style: const TextStyle(color: Color(0xFF36251D), fontSize: 11, fontWeight: FontWeight.w600)),
+                      Text(_selectedPeriod, style: const TextStyle(color: Color(0xFF36251D), fontSize: 11.5, fontWeight: FontWeight.w600)),
                       const SizedBox(width: 4),
-                      const Icon(Icons.keyboard_arrow_down, color: Color(0xFF756257), size: 14),
+                      const Icon(Icons.keyboard_arrow_down, color: Color(0xFF756257), size: 15),
                     ],
                   ),
                 ),
@@ -241,28 +232,49 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
-            color: const Color(0xFF36251D),
-            onRefresh: _fetchSummary,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Filter chips: Revenue, Services, Staff, Inventory
-                  Row(
-                    children: [
-                      _buildChip(0, "Revenue"),
-                      const SizedBox(width: 8),
-                      _buildChip(1, "Services"),
-                      const SizedBox(width: 8),
-                      _buildChip(2, "Staff"),
-                      const SizedBox(width: 8),
-                      _buildChip(3, "Salon Products"),
+          body: SafeArea(
+            top: false,
+            child: RefreshIndicator(
+              color: const Color(0xFF36251D),
+              onRefresh: _fetchSummary,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.appState.branches.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          const Text(
+                            "Branch",
+                            style: TextStyle(color: Color(0xFF756257), fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: BranchTopDropdownPill(appState: widget.appState),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                     ],
-                  ),
-                  const SizedBox(height: 16),
+
+                    // Filter chips: Revenue, Services, Staff, Salon Products
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildChip(0, "Revenue"),
+                          const SizedBox(width: 8),
+                          _buildChip(1, "Services"),
+                          const SizedBox(width: 8),
+                          _buildChip(2, "Staff"),
+                          const SizedBox(width: 8),
+                          _buildChip(3, "Salon Products"),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
 
                   // Hero Card with Branch Total Revenue & Real Data Line Chart
                   Container(
@@ -278,57 +290,66 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      "Total Revenue",
-                                      style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 12),
-                                    ),
-                                    if (activeBranch != null) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFEFE2D1),
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: Text(
-                                          activeBranch.name,
-                                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 9.5, fontWeight: FontWeight.bold),
-                                        ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        "Total Revenue",
+                                        style: TextStyle(color: const Color(0xFF36251D).withValues(alpha: 0.55), fontSize: 12),
                                       ),
+                                      if (activeBranch != null) ...[
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEFE2D1),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              activeBranch.name,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(color: Color(0xFF36251D), fontSize: 9.5, fontWeight: FontWeight.bold),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (_isLoading) ...[
+                                        const SizedBox(width: 8),
+                                        const SizedBox(
+                                          width: 10,
+                                          height: 10,
+                                          child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF36251D)),
+                                        ),
+                                      ],
                                     ],
-                                    if (_isLoading) ...[
-                                      const SizedBox(width: 8),
-                                      const SizedBox(
-                                        width: 10,
-                                        height: 10,
-                                        child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF36251D)),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  "₹${branchRev.toInt()}",
-                                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 26, fontWeight: FontWeight.bold),
-                                ),
-                              ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "₹${branchRev.toInt()}",
+                                    style: const TextStyle(color: Color(0xFF36251D), fontSize: 26, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 10),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: isPositiveGrowth ? const Color(0xFFEFE2D1) : const Color(0xFF2C1215),
+                                color: isPositiveGrowth
+                                    ? const Color(0xFFEFE2D1)
+                                    : const Color(0xFF9E3F35).withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 growthLabel,
                                 style: TextStyle(
-                                  color: isPositiveGrowth ? const Color(0xFF36251D) : Colors.redAccent,
+                                  color: isPositiveGrowth ? const Color(0xFF36251D) : const Color(0xFF9E3F35),
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -426,10 +447,11 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
                       MaterialPageRoute(builder: (_) => ExpensesScreen(appState: widget.appState)),
                     );
                   }),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
+          ),
           ),
         );
       },
@@ -561,26 +583,24 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
 
   Widget _buildChip(int index, String label) {
     final isSelected = _selectedChip == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedChip = index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? Colors.transparent : Color(0xFF36251D).withOpacity(0.08),
-            ),
+    return GestureDetector(
+      onTap: () => setState(() => _selectedChip = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF36251D) : const Color(0xFFE8D8C4),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? Colors.transparent : const Color(0xFF36251D).withValues(alpha: 0.08),
           ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected ? Color(0xFFF5ECE0) : Color(0xFF756257),
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? const Color(0xFFF5ECE0) : const Color(0xFF756257),
+            fontSize: 11.5,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
       ),

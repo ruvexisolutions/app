@@ -16,6 +16,8 @@ class CheckoutCompleteScreen extends StatelessWidget {
   final List<Map<String, dynamic>> billedItems;
   final String? invoiceNumber;
   final String? invoiceId;
+  final double tipAmount;
+  final bool isPending;
 
   const CheckoutCompleteScreen({
     super.key,
@@ -27,7 +29,11 @@ class CheckoutCompleteScreen extends StatelessWidget {
     this.billedItems = const [],
     this.invoiceNumber,
     this.invoiceId,
+    this.tipAmount = 0.0,
+    this.isPending = false,
   });
+
+  bool get _isPendingBill => isPending || paymentMethod.toUpperCase() == 'PENDING';
 
   Future<void> _sendWhatsAppReceipt(BuildContext context) async {
     String phone = customerPhone.trim();
@@ -53,11 +59,15 @@ class CheckoutCompleteScreen extends StatelessWidget {
         ? invoiceNumber!.trim()
         : "RVX-${DateTime.now().millisecondsSinceEpoch % 100000}";
 
-    final message = "🌟 *${appState.salonName}* — Payment Receipt & Follow-Up\n\n"
+    final statusHeader = _isPendingBill ? "Pending Bill Reminder" : "Payment Receipt & Follow-Up";
+    final amtLabel = _isPendingBill ? "Amount Due (Pending):" : "Amount Paid:";
+    final tipLine = tipAmount > 0 ? "🙏 *Stylist Tip:* ₹${tipAmount.toInt()}\n" : "";
+    final message = "🌟 *${appState.salonName}* — $statusHeader\n\n"
         "Dear *$customerName*,\n"
-        "Thank you for visiting us today! Your checkout has been processed successfully.\n\n"
+        "${_isPendingBill ? 'Your visit bill has been saved as Pending. Please clear the balance at your convenience.' : 'Thank you for visiting us today! Your checkout has been processed successfully.'}\n\n"
         "🧾 *Invoice #:* $invoiceNo\n"
-        "💰 *Amount Paid:* ₹${amount.toInt()}\n"
+        "$tipLine"
+        "💰 *$amtLabel* ₹${amount.toInt()}\n"
         "💳 *Method:* $paymentMethod\n\n"
         "*Services Rendered:*\n$itemsSummary\n\n"
         "We hope you loved your look! Feel free to reply here if you need anything or book your next follow-up appointment online:\n"
@@ -270,7 +280,14 @@ class CheckoutCompleteScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text("Client: $customerName", style: const TextStyle(color: Color(0xFF36251D), fontSize: 13)),
-                Text("Paid via $paymentMethod", style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(
+                  _isPendingBill ? "Status: Pending" : "Paid via $paymentMethod",
+                  style: TextStyle(
+                    color: _isPendingBill ? const Color(0xFFA97843) : const Color(0xFF36251D),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -289,11 +306,24 @@ class CheckoutCompleteScreen extends StatelessWidget {
                   ),
                 );
               }),
+            if (tipAmount > 0) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text("Stylist Tip", style: TextStyle(color: Color(0xFFA97843), fontSize: 13, fontWeight: FontWeight.w600)),
+                  Text("+₹${tipAmount.toInt()}", style: const TextStyle(color: Color(0xFFA97843), fontSize: 13, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ],
             const Divider(color: Color(0xFFD9C8B3), height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text("Total Paid", style: TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold)),
+                Text(
+                  _isPendingBill ? "Total Due (Pending)" : "Total Paid",
+                  style: const TextStyle(color: Color(0xFF36251D), fontSize: 14, fontWeight: FontWeight.bold),
+                ),
                 Text("₹${amount.toInt()}", style: const TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
               ],
             ),
@@ -367,13 +397,17 @@ class CheckoutCompleteScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.check_rounded, color: Color(0xFF36251D), size: 42),
+                      child: Icon(
+                        _isPendingBill ? Icons.schedule_rounded : Icons.check_rounded,
+                        color: _isPendingBill ? const Color(0xFFA97843) : const Color(0xFF36251D),
+                        size: 42,
+                      ),
                     ),
                     const SizedBox(height: 22),
 
-                    const Text(
-                      "Checkout Complete",
-                      style: TextStyle(
+                    Text(
+                      _isPendingBill ? "Bill Saved as Pending" : "Checkout Complete",
+                      style: const TextStyle(
                         color: Color(0xFF36251D),
                         fontSize: 23,
                         fontWeight: FontWeight.bold,
@@ -383,10 +417,12 @@ class CheckoutCompleteScreen extends StatelessWidget {
                     const SizedBox(height: 8),
 
                     Text(
-                      "Payment of ₹${amount.toInt()} received\nfrom $customerName via $paymentMethod",
+                      _isPendingBill
+                          ? "Pending bill of ₹${amount.toInt()} saved\nfor $customerName • Collect payment later"
+                          : "Payment of ₹${amount.toInt()} received\nfrom $customerName via $paymentMethod${tipAmount > 0 ? '\n(Includes ₹${tipAmount.toInt()} stylist tip)' : ''}",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFF36251D).withOpacity(0.65),
+                        color: const Color(0xFF36251D).withValues(alpha: 0.65),
                         fontSize: 13.5,
                         height: 1.45,
                       ),

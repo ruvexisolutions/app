@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ruvexi_mobile/core/theme/ruvexi_theme.dart';
 import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
@@ -10,6 +11,7 @@ import 'package:ruvexi_mobile/features/staff_portal/screens/staff_home_screen.da
 import 'package:ruvexi_mobile/features/staff_portal/screens/staff_customers_screen.dart';
 import 'package:ruvexi_mobile/features/staff_portal/screens/staff_billing_screen.dart';
 import 'package:ruvexi_mobile/features/staff_portal/screens/staff_more_screen.dart';
+import 'package:ruvexi_mobile/features/auth/screens/login_screen.dart';
 import 'package:ruvexi_mobile/features/auth/screens/splash_screen.dart';
 
 void main() {
@@ -47,14 +49,16 @@ class MainShellScreen extends StatefulWidget {
   State<MainShellScreen> createState() => _MainShellScreenState();
 }
 
-class _MainShellScreenState extends State<MainShellScreen> {
+class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingObserver {
   int _currentNavIndex = 0;
+  bool _redirectingToLogin = false;
   late final List<Widget> _staffScreens;
   late final List<Widget> _ownerScreens;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _staffScreens = [
       StaffHomeScreen(
         appState: widget.appState,
@@ -92,10 +96,36 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.appState.isAuthenticated) {
+      unawaited(widget.appState.refreshSessionIfNeeded());
+      if (!widget.appState.isSyncing) {
+        unawaited(widget.appState.syncWorkspace().catchError((_) {}));
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
+        if (!widget.appState.isAuthenticated && !_redirectingToLogin) {
+          _redirectingToLogin = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => LoginScreen(appState: widget.appState)),
+              (_) => false,
+            );
+          });
+        }
         final isStaff = widget.appState.userRole == "Receptionist" ||
             widget.appState.userRole == "Staff";
 

@@ -13,6 +13,7 @@ class StaffPaymentScreen extends StatefulWidget {
   final String customerPhone;
   final String staffName;
   final List<Map<String, dynamic>> billedItems;
+  final double tipAmount;
   final int loyaltyPointsRedeemed;
   final bool applyMembershipDiscount;
 
@@ -24,6 +25,7 @@ class StaffPaymentScreen extends StatefulWidget {
     this.customerPhone = "",
     this.staffName = "",
     this.billedItems = const [],
+    this.tipAmount = 0.0,
     this.loyaltyPointsRedeemed = 0,
     this.applyMembershipDiscount = true,
   });
@@ -37,6 +39,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
   bool _isProcessing = false;
   late final TextEditingController _splitCashCtrl;
   late final TextEditingController _splitUpiCtrl;
+  final TextEditingController _pendingNoteCtrl = TextEditingController();
   bool _updatingSplit = false;
 
   @override
@@ -52,6 +55,7 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
   void dispose() {
     _splitCashCtrl.dispose();
     _splitUpiCtrl.dispose();
+    _pendingNoteCtrl.dispose();
     super.dispose();
   }
 
@@ -112,6 +116,12 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
       "icon": Icons.call_split_rounded,
       "tag": "SPLIT",
     },
+    {
+      "title": "Pending / Pay Later",
+      "subtitle": "Save unpaid bill & collect later",
+      "icon": Icons.schedule_rounded,
+      "tag": "PENDING",
+    },
   ];
 
   Future<void> _completePayment() async {
@@ -146,10 +156,35 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
       await _executeStaffCheckoutBackend("SPLIT", null, {'cash': cashAmt, 'upi': upiAmt});
       return;
     }
+    if (tag == "PENDING") {
+      await _executeStaffCheckoutBackendImpl(
+        "PENDING",
+        null,
+        null,
+        invoiceStatus: 'pending',
+        notes: _pendingNoteCtrl.text.trim().isNotEmpty
+            ? _pendingNoteCtrl.text.trim()
+            : 'Customer payment pending',
+      );
+      return;
+    }
     await _executeStaffCheckoutBackend(tag);
   }
 
-  Future<void> _executeStaffCheckoutBackend(String tag, [String? explicitInvoiceNum, Map<String, double>? splitBreakdown]) async {
+  Future<void> _executeStaffCheckoutBackend(
+    String tag, [
+    String? explicitInvoiceNum,
+    Map<String, double>? splitBreakdown,
+  ]) =>
+      _executeStaffCheckoutBackendImpl(tag, explicitInvoiceNum, splitBreakdown);
+
+  Future<void> _executeStaffCheckoutBackendImpl(
+    String tag,
+    String? explicitInvoiceNum,
+    Map<String, double>? splitBreakdown, {
+    String invoiceStatus = 'paid',
+    String? notes,
+  }) async {
     if (_isProcessing) return;
     setState(() => _isProcessing = true);
 
@@ -164,6 +199,9 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
         splitBreakdown: splitBreakdown,
         loyaltyPointsRedeemed: widget.loyaltyPointsRedeemed,
         applyMembershipDiscount: widget.applyMembershipDiscount,
+        tipAmount: widget.tipAmount,
+        status: invoiceStatus,
+        notes: notes,
       );
     } on RuvexiApiException catch (e) {
       debugPrint("Staff payment rejected: $e");
@@ -209,6 +247,8 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
           billedItems: widget.billedItems,
           invoiceNumber: finalInvNum,
           invoiceId: (savedInv['id'] ?? '').toString(),
+          tipAmount: widget.tipAmount,
+          isPending: invoiceStatus == 'pending',
         ),
       ),
       (route) => route.isFirst,
@@ -437,6 +477,38 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                         ),
                       ),
 
+                    if (_methods[_selectedMethod]["tag"] == "PENDING")
+                      Container(
+                        margin: const EdgeInsets.only(top: 4, bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFE2D1),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFA97843).withValues(alpha: 0.5)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Pending Payment Note (Optional)",
+                              style: TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _pendingNoteCtrl,
+                              style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
+                              decoration: InputDecoration(
+                                hintText: "e.g. Client will pay tomorrow via UPI",
+                                hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 12),
+                                filled: true,
+                                fillColor: const Color(0xFFF5ECE0),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
                     const SizedBox(height: 28),
 
                     // Complete Payment Button
@@ -461,13 +533,21 @@ class _StaffPaymentScreenState extends State<StaffPaymentScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    _selectedMethod <= 2
-                                        ? "Show UPI QR Code (₹${widget.totalAmount.toStringAsFixed(0)})"
-                                        : "Complete Payment",
+                                    _methods[_selectedMethod]["tag"] == "PENDING"
+                                        ? "Save as Pending (₹${widget.totalAmount.toStringAsFixed(0)})"
+                                        : (_selectedMethod <= 2
+                                            ? "Show UPI QR Code (₹${widget.totalAmount.toStringAsFixed(0)})"
+                                            : "Complete Payment"),
                                     style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(width: 8),
-                                  Icon(_selectedMethod <= 2 ? Icons.qr_code_rounded : Icons.check_rounded, color: Color(0xFFF5ECE0), size: 18),
+                                  Icon(
+                                    _methods[_selectedMethod]["tag"] == "PENDING"
+                                        ? Icons.schedule_rounded
+                                        : (_selectedMethod <= 2 ? Icons.qr_code_rounded : Icons.check_rounded),
+                                    color: const Color(0xFFF5ECE0),
+                                    size: 18,
+                                  ),
                                 ],
                               ),
                       ),

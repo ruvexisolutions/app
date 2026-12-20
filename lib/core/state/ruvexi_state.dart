@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:intl/intl.dart';
 import '../network/api_config.dart';
 import '../network/ruvexi_api_client.dart';
+import '../services/location_service.dart';
 
 class ServiceItem {
   final String id;
@@ -555,6 +557,21 @@ class StaffMember {
   final double baseSalary;
   final String payCycle;
   final String payoutUpi;
+  final String clockedOutAt;
+  final bool isOnline;
+  final String presenceStatus;
+  final bool outOfBounds;
+  final bool signalLost;
+  final bool? isWithinGeofence;
+  final double? lastDistanceMeters;
+  final String lastSeenAt;
+  final String lastSeenLabel;
+  final String leftGeofenceAt;
+  final String leftGeofenceLabel;
+  final bool geofenceActive;
+  final int geofenceRadiusMeters;
+  final bool canBillNow;
+  final String presenceReason;
 
   StaffMember({
     required this.id,
@@ -576,6 +593,21 @@ class StaffMember {
     this.baseSalary = 0.0,
     this.payCycle = "monthly",
     this.payoutUpi = "",
+    this.clockedOutAt = "",
+    this.isOnline = false,
+    this.presenceStatus = "offline",
+    this.outOfBounds = false,
+    this.signalLost = false,
+    this.isWithinGeofence,
+    this.lastDistanceMeters,
+    this.lastSeenAt = "",
+    this.lastSeenLabel = "",
+    this.leftGeofenceAt = "",
+    this.leftGeofenceLabel = "",
+    this.geofenceActive = false,
+    this.geofenceRadiusMeters = 100,
+    this.canBillNow = true,
+    this.presenceReason = "",
   });
 
   String get staffName => name;
@@ -588,6 +620,8 @@ class StaffMember {
     final normalizedRate = rawRate > 1.0 ? rawRate / 100.0 : rawRate;
     final clockedIn = json['isClockedIn'] == true;
     final clockedAt = (json['clockedInAt'] ?? '').toString();
+    final onlineVal = json.containsKey('isOnline') ? json['isOnline'] == true : clockedIn;
+    final statusVal = (json['presenceStatus'] ?? (onlineVal ? 'online' : 'offline')).toString();
 
     return StaffMember(
       id: (json['id'] ?? '').toString(),
@@ -617,6 +651,25 @@ class StaffMember {
           : double.tryParse('${json['baseSalary'] ?? 0}') ?? 0.0,
       payCycle: (json['payCycle'] ?? json['pay_cycle'] ?? 'monthly').toString(),
       payoutUpi: (json['payoutUpi'] ?? json['payout_upi'] ?? '').toString(),
+      clockedOutAt: (json['clockedOutAt'] ?? json['clocked_out_at'] ?? '').toString(),
+      isOnline: onlineVal,
+      presenceStatus: statusVal,
+      outOfBounds: json['outOfBounds'] == true,
+      signalLost: json['signalLost'] == true,
+      isWithinGeofence: json['isWithinGeofence'] is bool ? json['isWithinGeofence'] as bool : null,
+      lastDistanceMeters: (json['lastDistanceMeters'] is num)
+          ? (json['lastDistanceMeters'] as num).toDouble()
+          : double.tryParse('${json['lastDistanceMeters'] ?? ''}'),
+      lastSeenAt: (json['lastSeenAt'] ?? '').toString(),
+      lastSeenLabel: (json['lastSeenLabel'] ?? '').toString(),
+      leftGeofenceAt: (json['leftGeofenceAt'] ?? '').toString(),
+      leftGeofenceLabel: (json['leftGeofenceLabel'] ?? '').toString(),
+      geofenceActive: json['geofenceActive'] == true,
+      geofenceRadiusMeters: (json['geofenceRadiusMeters'] is num)
+          ? (json['geofenceRadiusMeters'] as num).toInt()
+          : int.tryParse('${json['geofenceRadiusMeters'] ?? 100}') ?? 100,
+      canBillNow: json.containsKey('canBillNow') ? json['canBillNow'] == true : true,
+      presenceReason: (json['presenceReason'] ?? '').toString(),
     );
   }
 }
@@ -870,6 +923,10 @@ class SalonBranch {
   final String upiPayeeName;
   final String? billingMode;
   final String effectiveBillingMode;
+  final double? latitude;
+  final double? longitude;
+  final int? geofenceRadiusMeters;
+  final bool? geofenceEnabled;
 
   SalonBranch({
     required this.id,
@@ -885,10 +942,17 @@ class SalonBranch {
     this.upiPayeeName = "",
     this.billingMode,
     this.effectiveBillingMode = "",
+    this.latitude,
+    this.longitude,
+    this.geofenceRadiusMeters,
+    this.geofenceEnabled,
   });
 
   factory SalonBranch.fromJson(Map<String, dynamic> json) {
     final rawMode = json['billingMode']?.toString().trim();
+    final rawLat = json['latitude'];
+    final rawLng = json['longitude'];
+    final rawRadius = json['geofenceRadiusMeters'];
     return SalonBranch(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? 'Branch Studio').toString(),
@@ -905,6 +969,12 @@ class SalonBranch {
       upiPayeeName: (json['upiPayeeName'] ?? '').toString(),
       billingMode: (rawMode != null && rawMode.isNotEmpty) ? rawMode : null,
       effectiveBillingMode: (json['effectiveBillingMode'] ?? rawMode ?? '').toString(),
+      latitude: (rawLat is num) ? rawLat.toDouble() : double.tryParse('${rawLat ?? ''}'),
+      longitude: (rawLng is num) ? rawLng.toDouble() : double.tryParse('${rawLng ?? ''}'),
+      geofenceRadiusMeters: (rawRadius is num)
+          ? rawRadius.toInt()
+          : int.tryParse('${rawRadius ?? ''}'),
+      geofenceEnabled: json['geofenceEnabled'] is bool ? json['geofenceEnabled'] as bool : null,
     );
   }
 
@@ -922,6 +992,10 @@ class SalonBranch {
     'upiPayeeName': upiPayeeName,
     if (billingMode != null && billingMode!.isNotEmpty) 'billingMode': billingMode,
     if (effectiveBillingMode.isNotEmpty) 'effectiveBillingMode': effectiveBillingMode,
+    if (latitude != null) 'latitude': latitude,
+    if (longitude != null) 'longitude': longitude,
+    if (geofenceRadiusMeters != null) 'geofenceRadiusMeters': geofenceRadiusMeters,
+    if (geofenceEnabled != null) 'geofenceEnabled': geofenceEnabled,
   };
 }
 
@@ -936,6 +1010,19 @@ class RuvexiAppState extends ChangeNotifier {
   String salonGstin = "";
   String salonUpiId = "";
   int salonChairs = 6;
+  double? salonLatitude;
+  double? salonLongitude;
+  int geofenceRadiusMeters = 100;
+  bool geofenceEnabled = true;
+  Map<String, dynamic> myGeofenceStatus = {};
+  List<Map<String, dynamic>> staffPresenceEvents = [];
+  LocationFix? lastLocationFix;
+  String? lastGeofenceError;
+  bool isGeofenceBusy = false;
+  Timer? _heartbeatTimer;
+  Timer? _presencePollTimer;
+  Timer? _sessionRetryTimer;
+  DateTime? _lastTokenRefreshAt;
 
   String get salonAddress => salonLocation;
   String get salonCity => activeBranch?.city ?? "";
@@ -1014,13 +1101,64 @@ class RuvexiAppState extends ChangeNotifier {
     return null;
   }
 
-  // Subscription state (fetched live from Railway)
+  // Subscription state (fetched live from Railway — Combined Web + App packages)
   String subscriptionStatus = "trial";
   String subscriptionPlan = "free_trial";
+  String effectivePlan = "growth";
+  String planName = "Growth Studio";
+  bool fullAccessOverride = false;
+  bool isTrialPreview = false;
   bool isTrialActive = true;
   int trialDaysLeft = 7;
   String? trialEndsAt;
+  Map<String, dynamic> entitlements = {};
+  List<Map<String, dynamic>> subscriptionPlans = [];
   String conciergeWhatsapp = "";
+
+  bool hasFeature(String featureKey) {
+    if (fullAccessOverride) return true;
+    if (entitlements.isEmpty) return true;
+    if (entitlements['fullAccessOverride'] == true) return true;
+    if (entitlements['gatingEnabled'] == false) return true;
+    final features = entitlements['features'];
+    if (features is! Map) return true;
+    if (!features.containsKey(featureKey)) return true;
+    return features[featureKey] == true;
+  }
+
+  Future<void> syncSubscriptionDetails() async {
+    try {
+      final plansRes = await api.fetchSubscriptionPlans();
+      final rawPlans = plansRes['plans'];
+      if (rawPlans is List) {
+        subscriptionPlans = rawPlans
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+    } catch (_) {}
+    if (!isAuthenticated) return;
+    try {
+      final st = await api.fetchSubscriptionStatus();
+      subscriptionStatus = (st['status'] ?? subscriptionStatus).toString();
+      subscriptionPlan = (st['plan'] ?? subscriptionPlan).toString();
+      effectivePlan = (st['effectivePlan'] ?? effectivePlan).toString();
+      planName = (st['planName'] ?? planName).toString();
+      fullAccessOverride = st['fullAccessOverride'] == true;
+      isTrialPreview = st['isTrialPreview'] == true;
+      isTrialActive = st['isTrialActive'] != false;
+      trialDaysLeft = (st['trialDaysLeft'] is num)
+          ? (st['trialDaysLeft'] as num).toInt()
+          : trialDaysLeft;
+      trialEndsAt = st['trialEndsAt']?.toString() ?? trialEndsAt;
+      conciergeWhatsapp = (st['conciergeWhatsapp'] ?? conciergeWhatsapp).toString();
+      conciergeUpiId = (st['conciergeUpiId'] ?? conciergeUpiId).toString();
+      if (st['entitlements'] is Map) {
+        entitlements = Map<String, dynamic>.from(st['entitlements'] as Map);
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
 
   String get publicBookingUrl {
     final cleanSlug = salonSlug.trim();
@@ -1068,6 +1206,54 @@ class RuvexiAppState extends ChangeNotifier {
 
   /// Owners & Receptionists can always bill; SALON_STAFF can only bill in Staff Self-Billing mode.
   bool get canCurrentUserBill => canSwitchRoles || !isSalonStaff || isStaffSelfBillingMode;
+
+  bool get isGeofenceActive => geofenceEnabled && salonLatitude != null && salonLongitude != null;
+
+  bool get isStaffCheckedIn {
+    if (myGeofenceStatus.containsKey('isClockedIn')) {
+      return myGeofenceStatus['isClockedIn'] == true;
+    }
+    return linkedStaffProfile?.isClockedIn ?? false;
+  }
+
+  bool get isStaffGeofenceBlocked {
+    if (!isSalonStaff) return false;
+    final gf = myGeofenceStatus['geofence'];
+    if (gf is Map && gf['active'] == true && myGeofenceStatus.containsKey('canBillNow')) {
+      return myGeofenceStatus['canBillNow'] == false;
+    }
+    if (myGeofenceStatus['linkedStaff'] == false && isGeofenceActive) return true;
+    final linked = linkedStaffProfile;
+    if (linked != null && linked.geofenceActive) {
+      return !linked.canBillNow;
+    }
+    if (isGeofenceActive) {
+      if (linked == null) return true;
+      return !linked.isClockedIn || linked.outOfBounds || !linked.isOnline || !linked.canBillNow;
+    }
+    return false;
+  }
+
+  String get staffGeofenceBlockReason {
+    final fromStatus = (myGeofenceStatus['presenceReason'] ?? '').toString().trim();
+    if (fromStatus.isNotEmpty) return fromStatus;
+    final linkedReason = (linkedStaffProfile?.presenceReason ?? '').trim();
+    if (linkedReason.isNotEmpty) return linkedReason;
+    if (!isStaffCheckedIn) {
+      return "Check in inside the ${geofenceRadiusMeters}m salon radius to start billing.";
+    }
+    if (linkedStaffProfile?.outOfBounds == true) {
+      final leftAt = linkedStaffProfile!.leftGeofenceLabel;
+      return leftAt.isNotEmpty
+          ? "Outside salon radius since $leftAt. Return inside ${geofenceRadiusMeters}m to bill."
+          : "Outside salon radius. Return inside ${geofenceRadiusMeters}m to bill.";
+    }
+    return "Verify GPS inside the ${geofenceRadiusMeters}m salon radius to bill.";
+  }
+
+  bool get canCurrentUserBillNow => canCurrentUserBill && !isStaffGeofenceBlocked;
+
+  int get onlineStaffCount => branchStaff.where((s) => s.isOnline).length;
 
   /// Resolves the StaffMember profile linked to the signed-in user in the active branch.
   StaffMember? get linkedStaffProfile {
@@ -1229,6 +1415,10 @@ class RuvexiAppState extends ChangeNotifier {
   String _baseSalonLocation = "";
   String _baseSalonPhone = "";
   int _baseSalonChairs = 6;
+  double? _baseSalonLatitude;
+  double? _baseSalonLongitude;
+  int _baseGeofenceRadiusMeters = 100;
+  bool _baseGeofenceEnabled = true;
 
   void _syncActiveBranchSnapshot() {
     final b = activeBranch;
@@ -1236,12 +1426,59 @@ class RuvexiAppState extends ChangeNotifier {
       salonLocation = _baseSalonLocation;
       salonPhone = _baseSalonPhone;
       salonChairs = _baseSalonChairs;
+      salonLatitude = _baseSalonLatitude;
+      salonLongitude = _baseSalonLongitude;
+      geofenceRadiusMeters = _baseGeofenceRadiusMeters;
+      geofenceEnabled = _baseGeofenceEnabled;
       return;
     }
     salonChairs = b.chairs > 0 ? b.chairs : _baseSalonChairs;
     final locParts = [b.address, b.city].where((s) => s.trim().isNotEmpty).toList();
     salonLocation = locParts.isNotEmpty ? locParts.join(", ") : _baseSalonLocation;
     salonPhone = b.phone.trim().isNotEmpty ? b.phone.trim() : _baseSalonPhone;
+    salonLatitude = b.latitude ?? _baseSalonLatitude;
+    salonLongitude = b.longitude ?? _baseSalonLongitude;
+    geofenceRadiusMeters = b.geofenceRadiusMeters ?? _baseGeofenceRadiusMeters;
+    geofenceEnabled = b.geofenceEnabled ?? _baseGeofenceEnabled;
+  }
+
+  void stopPresenceTimers() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+    _presencePollTimer?.cancel();
+    _presencePollTimer = null;
+    _sessionRetryTimer?.cancel();
+    _sessionRetryTimer = null;
+  }
+
+  void _configurePresenceTimers() {
+    stopPresenceTimers();
+    if (!isAuthenticated) return;
+    if (isSalonStaff && isStaffCheckedIn) {
+      _heartbeatTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+        if (!isAuthenticated || !isSalonStaff || !isStaffCheckedIn) {
+          _heartbeatTimer?.cancel();
+          _heartbeatTimer = null;
+          return;
+        }
+        pingCurrentStaffLocation(silent: true);
+      });
+    } else if (canSwitchRoles) {
+      _presencePollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (!isAuthenticated || !canSwitchRoles) {
+          _presencePollTimer?.cancel();
+          _presencePollTimer = null;
+          return;
+        }
+        refreshStaffPresence();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    stopPresenceTimers();
+    super.dispose();
   }
 
   void _rebuildSeats(int chairCount) {
@@ -1261,6 +1498,7 @@ class RuvexiAppState extends ChangeNotifier {
   }
 
   void _clearWorkspaceData() {
+    stopPresenceTimers();
     salonId = "";
     salonSlug = "";
     salonName = "";
@@ -1271,9 +1509,14 @@ class RuvexiAppState extends ChangeNotifier {
     salonChairs = 6;
     subscriptionStatus = "trial";
     subscriptionPlan = "free_trial";
+    effectivePlan = "growth";
+    planName = "Growth Studio";
+    fullAccessOverride = false;
+    isTrialPreview = false;
     isTrialActive = true;
     trialDaysLeft = 7;
     trialEndsAt = null;
+    entitlements = {};
     conciergeWhatsapp = "";
     conciergeUpiId = "";
     backendRole = "SALON_RECEPTIONIST";
@@ -1309,12 +1552,27 @@ class RuvexiAppState extends ChangeNotifier {
     activeBillingAppointmentId = null;
     lastSyncError = null;
     discountAmount = 0.0;
+    tipAmount = 0.0;
     branches.clear();
     _staffIdAliases.clear();
     activeBranch = null;
     _baseSalonLocation = "";
     _baseSalonPhone = "";
     _baseSalonChairs = 6;
+    salonLatitude = null;
+    salonLongitude = null;
+    geofenceRadiusMeters = 100;
+    geofenceEnabled = true;
+    _baseSalonLatitude = null;
+    _baseSalonLongitude = null;
+    _baseGeofenceRadiusMeters = 100;
+    _baseGeofenceEnabled = true;
+    myGeofenceStatus = {};
+    staffPresenceEvents = [];
+    lastLocationFix = null;
+    lastGeofenceError = null;
+    isGeofenceBusy = false;
+    _lastTokenRefreshAt = null;
   }
 
   void _applyUserAndSalon(Map<String, dynamic>? userMap, Map<String, dynamic>? salonMap) {
@@ -1351,11 +1609,118 @@ class RuvexiAppState extends ChangeNotifier {
       _baseSalonLocation = salonLocation;
       _baseSalonPhone = salonPhone;
       _baseSalonChairs = salonChairs;
+      final rawLat = salonMap['latitude'];
+      final rawLng = salonMap['longitude'];
+      final rawRadius = salonMap['geofenceRadiusMeters'];
+      _baseSalonLatitude = (rawLat is num) ? rawLat.toDouble() : double.tryParse('${rawLat ?? ''}');
+      _baseSalonLongitude = (rawLng is num) ? rawLng.toDouble() : double.tryParse('${rawLng ?? ''}');
+      _baseGeofenceRadiusMeters = (rawRadius is num)
+          ? rawRadius.toInt()
+          : (int.tryParse('${rawRadius ?? 100}') ?? 100);
+      _baseGeofenceEnabled = salonMap['geofenceEnabled'] != false;
+      salonLatitude = _baseSalonLatitude;
+      salonLongitude = _baseSalonLongitude;
+      geofenceRadiusMeters = _baseGeofenceRadiusMeters;
+      geofenceEnabled = _baseGeofenceEnabled;
       subscriptionStatus = (salonMap['subscriptionStatus'] ?? 'trial').toString();
       subscriptionPlan = (salonMap['subscriptionPlan'] ?? 'free_trial').toString();
+      fullAccessOverride = salonMap['fullAccessOverride'] == true;
       isTrialActive = salonMap['isTrialActive'] != false;
       trialDaysLeft = (salonMap['trialDaysLeft'] is num) ? (salonMap['trialDaysLeft'] as num).toInt() : 7;
       trialEndsAt = salonMap['trialEndsAt']?.toString();
+      if (salonMap['entitlements'] is Map) {
+        entitlements = Map<String, dynamic>.from(salonMap['entitlements'] as Map);
+        effectivePlan = (entitlements['plan'] ?? effectivePlan).toString();
+        planName = (entitlements['planName'] ?? planName).toString();
+        if (entitlements['fullAccessOverride'] == true) {
+          fullAccessOverride = true;
+        }
+        isTrialPreview = entitlements['isTrialPreview'] == true;
+      }
+    }
+    if (userMap != null || salonMap != null) {
+      unawaited(api.setCachedSessionProfile({
+        'name': currentUserName,
+        'email': currentUserEmail,
+        'role': backendRole,
+        'branchId': userBranchId,
+        'staffId': userStaffId,
+        'effectiveBillingMode': _effectiveUserBillingMode,
+        'salonId': salonId,
+        'salonSlug': salonSlug,
+        'salonName': salonName,
+        'billingMode': billingMode,
+      }));
+    }
+  }
+
+  void _hydrateCachedProfile(String? cachedName, String? cachedEmail, Map<String, dynamic>? cachedProfile) {
+    if (cachedProfile != null && cachedProfile.isNotEmpty) {
+      final cachedRole = (cachedProfile['role'] ?? '').toString().trim().toUpperCase();
+      if (cachedRole.isNotEmpty) {
+        backendRole = cachedRole;
+        userRole = canSwitchRoles ? 'Owner' : (isSalonStaff ? 'Staff' : 'Receptionist');
+      }
+      final nameVal = (cachedProfile['name'] ?? '').toString().trim();
+      final emailVal = (cachedProfile['email'] ?? '').toString().trim();
+      if (nameVal.isNotEmpty) currentUserName = nameVal;
+      if (emailVal.isNotEmpty) currentUserEmail = emailVal;
+      final branchVal = (cachedProfile['branchId'] ?? '').toString();
+      final staffVal = (cachedProfile['staffId'] ?? '').toString();
+      final effBill = (cachedProfile['effectiveBillingMode'] ?? '').toString();
+      final sId = (cachedProfile['salonId'] ?? '').toString();
+      final sSlug = (cachedProfile['salonSlug'] ?? '').toString();
+      final sName = (cachedProfile['salonName'] ?? '').toString();
+      final bMode = (cachedProfile['billingMode'] ?? '').toString();
+      if (branchVal.isNotEmpty) userBranchId = branchVal;
+      if (staffVal.isNotEmpty) userStaffId = staffVal;
+      if (effBill.isNotEmpty) _effectiveUserBillingMode = effBill;
+      if (sId.isNotEmpty) salonId = sId;
+      if (sSlug.isNotEmpty) salonSlug = sSlug;
+      if (sName.isNotEmpty) salonName = sName;
+      if (bMode.isNotEmpty) {
+        billingMode = bMode == 'staff_self_billing' ? 'staff_self_billing' : 'receptionist';
+      }
+    }
+    if (cachedName != null && cachedName.isNotEmpty) {
+      currentUserName = cachedName;
+    }
+    if (cachedEmail != null && cachedEmail.isNotEmpty) {
+      currentUserEmail = cachedEmail;
+    }
+  }
+
+  void _scheduleSessionRetry() {
+    _sessionRetryTimer?.cancel();
+    _sessionRetryTimer = Timer(const Duration(seconds: 20), () {
+      if (!isAuthenticated || isSyncing) return;
+      unawaited(syncWorkspace().catchError((_) {}));
+    });
+  }
+
+  /// Silently extends the sliding JWT session when online so active users stay signed in.
+  Future<void> refreshSessionIfNeeded({bool force = false}) async {
+    if (!isAuthenticated) return;
+    final token = await api.getToken();
+    if (token == null || token.isEmpty) return;
+    final last = _lastTokenRefreshAt;
+    if (!force && last != null && DateTime.now().difference(last) < const Duration(hours: 6)) {
+      return;
+    }
+    try {
+      final res = await api.refreshSession();
+      _lastTokenRefreshAt = DateTime.now();
+      _applyUserAndSalon(
+        res['user'] is Map ? Map<String, dynamic>.from(res['user']) : null,
+        res['salon'] is Map ? Map<String, dynamic>.from(res['salon']) : null,
+      );
+      notifyListeners();
+    } on RuvexiApiException catch (e) {
+      if (e.statusCode != 401) {
+        debugPrint("Session refresh deferred: ${e.message}");
+      }
+    } catch (e) {
+      debugPrint("Session refresh deferred: $e");
     }
   }
 
@@ -1367,27 +1732,41 @@ class RuvexiAppState extends ChangeNotifier {
       return false;
     }
 
-    // Pre-hydrate cached user profile immediately for zero-flicker UI
+    // Pre-hydrate cached user/role/salon immediately for zero-flicker & offline startup
     final cachedName = await api.getUserName();
     final cachedEmail = await api.getUserEmail();
-    if (cachedName != null && cachedName.isNotEmpty) {
-      currentUserName = cachedName;
-    }
-    if (cachedEmail != null && cachedEmail.isNotEmpty) {
-      currentUserEmail = cachedEmail;
-    }
+    final cachedProfile = await api.getCachedSessionProfile();
+    _hydrateCachedProfile(cachedName, cachedEmail, cachedProfile);
 
     try {
-      await syncWorkspace().timeout(const Duration(seconds: 8));
+      await syncWorkspace().timeout(const Duration(seconds: 20));
       isAuthenticated = true;
+      _sessionRetryTimer?.cancel();
+      _sessionRetryTimer = null;
+      notifyListeners();
+      unawaited(refreshSessionIfNeeded());
+      return true;
+    } on RuvexiApiException catch (e) {
+      if (e.statusCode == 401) {
+        await api.clearToken();
+        _clearWorkspaceData();
+        isAuthenticated = false;
+        notifyListeners();
+        return false;
+      }
+      // Transient server error (5xx/429/etc.) — keep session alive and retry in background.
+      isAuthenticated = true;
+      lastSyncError = e.message;
+      _scheduleSessionRetry();
       notifyListeners();
       return true;
     } catch (e) {
-      await api.clearToken();
-      _clearWorkspaceData();
-      isAuthenticated = false;
+      // Offline / DNS / timeout — never wipe stored JWT on transient connectivity failures.
+      isAuthenticated = true;
+      lastSyncError = e.toString();
+      _scheduleSessionRetry();
       notifyListeners();
-      return false;
+      return true;
     }
   }
 
@@ -1635,7 +2014,14 @@ class RuvexiAppState extends ChangeNotifier {
             notifyListeners();
           }
         }).catchError((_) {});
+        unawaited(refreshStaffPresence());
+      } else if (isSalonStaff) {
+        unawaited(refreshMyGeofenceStatus());
       }
+      _configurePresenceTimers();
+      _sessionRetryTimer?.cancel();
+      _sessionRetryTimer = null;
+      unawaited(refreshSessionIfNeeded());
     } finally {
       isSyncing = false;
       notifyListeners();
@@ -1669,6 +2055,171 @@ class RuvexiAppState extends ChangeNotifier {
     _applyUserAndSalon(null, updated);
     await fetchBranches();
     notifyListeners();
+  }
+
+  Future<void> updateSalonGeofence({
+    double? latitude,
+    double? longitude,
+    int? radiusMeters,
+    bool? enabled,
+    bool clearLocation = false,
+  }) async {
+    final payload = <String, dynamic>{
+      if (clearLocation) 'latitude': null else if (latitude != null) 'latitude': latitude,
+      if (clearLocation) 'longitude': null else if (longitude != null) 'longitude': longitude,
+      if (radiusMeters != null) 'geofenceRadiusMeters': radiusMeters,
+      if (enabled != null) 'geofenceEnabled': enabled,
+    };
+    final updated = await api.updateSalonSettings(payload);
+    _applyUserAndSalon(null, updated);
+    await fetchBranches();
+    _syncActiveBranchSnapshot();
+    notifyListeners();
+  }
+
+  Future<void> refreshMyGeofenceStatus() async {
+    if (!isSalonStaff) return;
+    try {
+      final res = await api.fetchMyGeofenceStatus();
+      myGeofenceStatus = res;
+      lastGeofenceError = null;
+      _configurePresenceTimers();
+      notifyListeners();
+    } catch (e) {
+      debugPrint("refreshMyGeofenceStatus error: $e");
+    }
+  }
+
+  Future<void> refreshStaffPresence() async {
+    if (!canSwitchRoles) return;
+    try {
+      final res = await api.fetchStaffPresence(branchId: activeBranch?.id);
+      final liveList = res['staff'];
+      if (liveList is List) {
+        final byId = <String, StaffMember>{};
+        for (final row in liveList.whereType<Map>()) {
+          final parsed = StaffMember.fromJson(Map<String, dynamic>.from(row));
+          if (parsed.id.isNotEmpty) byId[parsed.id] = parsed;
+        }
+        for (int i = 0; i < staff.length; i++) {
+          final updated = byId[staff[i].id];
+          if (updated != null) staff[i] = updated;
+        }
+      }
+      final events = res['events'];
+      if (events is List) {
+        staffPresenceEvents = events
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint("refreshStaffPresence error: $e");
+    }
+  }
+
+  void _applyStaffPresencePayload(Map<String, dynamic> res) {
+    myGeofenceStatus = {
+      ...myGeofenceStatus,
+      ...res,
+      'linkedStaff': true,
+    };
+    final rawStaff = res['staff'];
+    if (rawStaff is Map) {
+      final updated = StaffMember.fromJson(Map<String, dynamic>.from(rawStaff));
+      final idx = staff.indexWhere((s) => s.id == updated.id);
+      if (idx >= 0) {
+        staff[idx] = updated;
+      } else {
+        staff.add(updated);
+      }
+      myGeofenceStatus['isClockedIn'] = updated.isClockedIn;
+      myGeofenceStatus['clockedInAt'] = updated.checkInTime;
+      myGeofenceStatus['clockedOutAt'] = updated.clockedOutAt;
+    }
+  }
+
+  Future<Map<String, dynamic>> checkInCurrentStaff({LocationFix? fix}) async {
+    isGeofenceBusy = true;
+    lastGeofenceError = null;
+    notifyListeners();
+    try {
+      final effectiveFix = fix ?? (isGeofenceActive ? await LocationService.getCurrentLocation() : null);
+      if (effectiveFix != null) lastLocationFix = effectiveFix;
+      final res = await api.staffCheckIn(
+        latitude: effectiveFix?.latitude,
+        longitude: effectiveFix?.longitude,
+        accuracyMeters: effectiveFix?.accuracyMeters,
+      );
+      _applyStaffPresencePayload(res);
+      _configurePresenceTimers();
+      return res;
+    } catch (e) {
+      lastGeofenceError = e.toString();
+      rethrow;
+    } finally {
+      isGeofenceBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>?> pingCurrentStaffLocation({
+    LocationFix? fix,
+    bool silent = true,
+  }) async {
+    try {
+      final effectiveFix = fix ?? await LocationService.getCurrentLocation();
+      lastLocationFix = effectiveFix;
+      final res = await api.staffLocationPing(
+        latitude: effectiveFix.latitude,
+        longitude: effectiveFix.longitude,
+        accuracyMeters: effectiveFix.accuracyMeters,
+      );
+      _applyStaffPresencePayload(res);
+      lastGeofenceError = null;
+      notifyListeners();
+      return res;
+    } catch (e) {
+      if (!silent) {
+        lastGeofenceError = e.toString();
+        notifyListeners();
+        rethrow;
+      }
+      debugPrint("Silent location ping failed: $e");
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> checkOutCurrentStaff({LocationFix? fix}) async {
+    isGeofenceBusy = true;
+    lastGeofenceError = null;
+    notifyListeners();
+    try {
+      LocationFix? effectiveFix = fix;
+      if (effectiveFix == null) {
+        try {
+          effectiveFix = await LocationService.getCurrentLocation();
+        } catch (_) {
+          effectiveFix = lastLocationFix;
+        }
+      }
+      if (effectiveFix != null) lastLocationFix = effectiveFix;
+      final res = await api.staffCheckOut(
+        latitude: effectiveFix?.latitude,
+        longitude: effectiveFix?.longitude,
+        accuracyMeters: effectiveFix?.accuracyMeters,
+      );
+      _applyStaffPresencePayload(res);
+      _configurePresenceTimers();
+      return res;
+    } catch (e) {
+      lastGeofenceError = e.toString();
+      rethrow;
+    } finally {
+      isGeofenceBusy = false;
+      notifyListeners();
+    }
   }
 
   Future<void> updateSalonDetails({
@@ -1754,6 +2305,10 @@ class RuvexiAppState extends ChangeNotifier {
     String? upiId,
     String? upiPayeeName,
     String? billingMode,
+    double? latitude,
+    double? longitude,
+    int? geofenceRadiusMeters,
+    bool? geofenceEnabled,
   }) async {
     if (!canSwitchBranch) {
       debugPrint("Branch creation blocked: Receptionists cannot add branches.");
@@ -1768,6 +2323,10 @@ class RuvexiAppState extends ChangeNotifier {
       if (upiId != null && upiId.trim().isNotEmpty) 'upiId': upiId.trim(),
       if (upiPayeeName != null && upiPayeeName.trim().isNotEmpty) 'upiPayeeName': upiPayeeName.trim(),
       if (billingMode != null && billingMode.trim().isNotEmpty) 'billingMode': billingMode.trim(),
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (geofenceRadiusMeters != null) 'geofenceRadiusMeters': geofenceRadiusMeters,
+      if (geofenceEnabled != null) 'geofenceEnabled': geofenceEnabled,
       'chairs': chairs,
       'isActive': true,
     });
@@ -2404,6 +2963,7 @@ class RuvexiAppState extends ChangeNotifier {
   void clearCart() {
     posCart.clear();
     discountAmount = 0.0;
+    tipAmount = 0.0;
     notifyListeners();
   }
 
@@ -2411,6 +2971,8 @@ class RuvexiAppState extends ChangeNotifier {
     posSelectedCustomer = customer;
     notifyListeners();
   }
+
+  double tipAmount = 0.0;
 
   Future<Map<String, dynamic>> completePayment({
     required String method,
@@ -2420,8 +2982,15 @@ class RuvexiAppState extends ChangeNotifier {
     Map<String, double>? splitBreakdown,
     int loyaltyPointsRedeemed = 0,
     bool applyMembershipDiscount = true,
+    double tipAmount = 0.0,
+    String status = 'paid',
+    String? notes,
   }) async {
-    final total = amount ?? cartTotalPayable;
+    final normalizedStatus = status.trim().toLowerCase() == 'pending' ? 'pending' : 'paid';
+    final isPaid = normalizedStatus == 'paid';
+    final safeTip = tipAmount > 0 ? tipAmount : 0.0;
+    final cleanNotes = (notes ?? '').trim();
+    final total = amount ?? (cartTotalPayable + safeTip);
     final effectiveCustomerName = posSelectedCustomer?.name ??
         (activeBillingClient?.customerName.isNotEmpty == true ? activeBillingClient!.customerName : 'Walk-in Guest');
     final effectiveCustomerPhone = posSelectedCustomer?.phone ??
@@ -2456,6 +3025,15 @@ class RuvexiAppState extends ChangeNotifier {
 
     Map<String, dynamic>? res;
     final effectiveUpi = (activeBranch?.upiId.isNotEmpty == true) ? activeBranch!.upiId : salonUpiId;
+    LocationFix? billFix;
+    if (isSalonStaff && isGeofenceActive) {
+      try {
+        billFix = await LocationService.getCurrentLocation();
+        lastLocationFix = billFix;
+      } catch (_) {
+        billFix = lastLocationFix;
+      }
+    }
     try {
       res = await api.createInvoice({
         'invoiceNumber': invNum,
@@ -2471,15 +3049,18 @@ class RuvexiAppState extends ChangeNotifier {
           'dob': posSelectedCustomer!.dateOfBirth,
         if (staffName != null && staffName.isNotEmpty) 'staffName': staffName,
         'items': itemsPayload,
-        'subtotal': posCart.isNotEmpty ? cartSubtotal : total,
+        'subtotal': posCart.isNotEmpty ? cartSubtotal : (total - safeTip).clamp(0.0, double.infinity),
         'discountAmount': discountAmount,
+        if (safeTip > 0) 'tipAmount': safeTip,
         'applyMembershipDiscount': applyMembershipDiscount,
         if (loyaltyPointsRedeemed > 0) 'loyaltyPointsRedeemed': loyaltyPointsRedeemed,
         'taxPercent': 0.0,
         'paymentMethod': method,
         if (splitBreakdown != null && splitBreakdown.isNotEmpty) 'splitBreakdown': splitBreakdown,
-        'status': 'paid',
+        'status': normalizedStatus,
+        if (cleanNotes.isNotEmpty) 'notes': cleanNotes,
         'branchId': activeBranch?.id ?? '',
+        if (billFix != null) ...billFix.toPayload(),
       });
     } catch (e) {
       debugPrint("createInvoice failed: $e");
@@ -2494,94 +3075,101 @@ class RuvexiAppState extends ChangeNotifier {
       'customerPhone': effectiveCustomerPhone,
       if (staffName != null && staffName.isNotEmpty) 'staffName': staffName,
       'items': itemsPayload,
-      'subtotal': posCart.isNotEmpty ? cartSubtotal : total,
+      'subtotal': posCart.isNotEmpty ? cartSubtotal : (total - safeTip).clamp(0.0, double.infinity),
       'discountAmount': discountAmount,
+      'tipAmount': safeTip,
       'taxAmount': 0.0,
       'grandTotal': total,
       'paymentMethod': method,
       if (splitBreakdown != null && splitBreakdown.isNotEmpty) 'splitBreakdown': splitBreakdown,
-      'status': 'paid',
+      'status': normalizedStatus,
+      if (cleanNotes.isNotEmpty) 'notes': cleanNotes,
       'date': 'Today, ${DateFormat('hh:mm a').format(DateTime.now())}',
-      'paidAt': DateTime.now().toIso8601String(),
+      if (isPaid) 'paidAt': DateTime.now().toIso8601String(),
       'createdAt': DateTime.now().toIso8601String(),
     };
     invRecord.addAll(res);
     invoices.removeWhere((i) => i['invoiceNumber'] == invNum);
     invoices.insert(0, invRecord);
 
-    // Credit individual staff daily work done immediately in local state (matching staffId or staffName)
-    final double baseSub = posCart.isNotEmpty ? cartSubtotal : total;
-    final double netScale = (baseSub > 0 && total >= 0) ? (total / baseSub) : 1.0;
-    final Map<String, double> localRevCreditsById = {};
-    final Map<String, int> localSvcCreditsById = {};
-    for (final itm in itemsPayload) {
-      final matchedSt = _resolveStaffMember(
-        itm['staffId']?.toString(),
-        (itm['staffName'] ?? '').toString(),
+    if (isPaid) {
+      // Credit individual staff daily work done immediately in local state (excluding tip)
+      final double baseSub = posCart.isNotEmpty ? cartSubtotal : (total - safeTip).clamp(0.0, double.infinity);
+      final double netServiceTotal = (total - safeTip).clamp(0.0, double.infinity);
+      final double netScale = (baseSub > 0 && netServiceTotal >= 0) ? (netServiceTotal / baseSub) : 1.0;
+      final Map<String, double> localRevCreditsById = {};
+      final Map<String, int> localSvcCreditsById = {};
+      for (final itm in itemsPayload) {
+        final matchedSt = _resolveStaffMember(
+          itm['staffId']?.toString(),
+          (itm['staffName'] ?? '').toString(),
+        );
+        if (matchedSt == null) continue;
+        final qty = (itm['quantity'] is num) ? (itm['quantity'] as num).toInt() : 1;
+        final price = (itm['price'] is num) ? (itm['price'] as num).toDouble() : 0.0;
+        localRevCreditsById[matchedSt.id] =
+            (localRevCreditsById[matchedSt.id] ?? 0.0) + (price * qty * netScale);
+        if (itm['type'] != 'product') {
+          localSvcCreditsById[matchedSt.id] = (localSvcCreditsById[matchedSt.id] ?? 0) + qty;
+        }
+      }
+      if (localRevCreditsById.isEmpty && staffName != null && staffName.trim().isNotEmpty) {
+        final matchedSt = _resolveStaffMember(null, staffName);
+        if (matchedSt != null) {
+          localRevCreditsById[matchedSt.id] = netServiceTotal;
+          localSvcCreditsById[matchedSt.id] = 1;
+        }
+      }
+      for (final st in staff) {
+        if (localRevCreditsById.containsKey(st.id)) {
+          st.serviceRevenue += localRevCreditsById[st.id]!;
+          final addSvc = localSvcCreditsById[st.id] ?? 0;
+          st.servicesCount += addSvc;
+          st.assignedServicesCount += addSvc;
+        }
+      }
+
+      if (posCart.isNotEmpty) {
+        for (final c in posCart) {
+          if (!c.isProduct) continue;
+          final resolvedProd = _resolveInventoryProduct(c.id, c.name);
+          if (resolvedProd != null) {
+            resolvedProd.stock = (resolvedProd.stock - c.quantity).clamp(0, 999999);
+          }
+        }
+      }
+    }
+
+    if (res['customer'] is Map) {
+      _upsertLocalCustomer(
+        Customer.fromJson(Map<String, dynamic>.from(res['customer'] as Map)),
+        preferCandidateValues: true,
       );
-      if (matchedSt == null) continue;
-      final qty = (itm['quantity'] is num) ? (itm['quantity'] as num).toInt() : 1;
-      final price = (itm['price'] is num) ? (itm['price'] as num).toDouble() : 0.0;
-      localRevCreditsById[matchedSt.id] =
-          (localRevCreditsById[matchedSt.id] ?? 0.0) + (price * qty * netScale);
-      if (itm['type'] != 'product') {
-        localSvcCreditsById[matchedSt.id] = (localSvcCreditsById[matchedSt.id] ?? 0) + qty;
+    } else if (isPaid &&
+        !isPlaceholderCustomerName(effectiveCustomerName) &&
+        phoneMatchKey(effectiveCustomerPhone).isNotEmpty) {
+      final walkInCand = Customer(
+        id: 'cst_${DateTime.now().millisecondsSinceEpoch}',
+        name: effectiveCustomerName.trim(),
+        phone: effectiveCustomerPhone.trim(),
+        email: '',
+        visitsCount: 1,
+        totalSpent: total,
+        loyaltyPoints: 50 + (total * 0.05).round(),
+        branchId: activeBranch?.id ?? '',
+        preferredStaff: staffName ?? '',
+      );
+      if (!_isStaffOrTeamCustomer(walkInCand)) {
+        _upsertLocalCustomer(walkInCand, preferCandidateValues: false);
       }
     }
-    if (localRevCreditsById.isEmpty && staffName != null && staffName.trim().isNotEmpty) {
-      final matchedSt = _resolveStaffMember(null, staffName);
-      if (matchedSt != null) {
-        localRevCreditsById[matchedSt.id] = total;
-        localSvcCreditsById[matchedSt.id] = 1;
-      }
-    }
-    for (final st in staff) {
-      if (localRevCreditsById.containsKey(st.id)) {
-        st.serviceRevenue += localRevCreditsById[st.id]!;
-        final addSvc = localSvcCreditsById[st.id] ?? 0;
-        st.servicesCount += addSvc;
-        st.assignedServicesCount += addSvc;
-      }
-    }
-
-    if (posCart.isNotEmpty) {
-      for (final c in posCart) {
-        if (!c.isProduct) continue;
-        final resolvedProd = _resolveInventoryProduct(c.id, c.name);
-        if (resolvedProd != null) {
-          resolvedProd.stock = (resolvedProd.stock - c.quantity).clamp(0, 999999);
-        }
-      }
-    }
-
-      if (res['customer'] is Map) {
-        _upsertLocalCustomer(
-          Customer.fromJson(Map<String, dynamic>.from(res['customer'] as Map)),
-          preferCandidateValues: true,
-        );
-      } else if (!isPlaceholderCustomerName(effectiveCustomerName) &&
-          phoneMatchKey(effectiveCustomerPhone).isNotEmpty) {
-        final walkInCand = Customer(
-          id: 'cst_${DateTime.now().millisecondsSinceEpoch}',
-          name: effectiveCustomerName.trim(),
-          phone: effectiveCustomerPhone.trim(),
-          email: '',
-          visitsCount: 1,
-          totalSpent: total,
-          loyaltyPoints: 50 + (total * 0.05).round(),
-          branchId: activeBranch?.id ?? '',
-          preferredStaff: staffName ?? '',
-        );
-        if (!_isStaffOrTeamCustomer(walkInCand)) {
-          _upsertLocalCustomer(walkInCand, preferCandidateValues: false);
-        }
-      }
 
     recalculateBranchMetrics();
 
     // Reset customer selection & billing session cleanly
     posSelectedCustomer = null;
     discountAmount = 0.0;
+    this.tipAmount = 0.0;
     if (effectiveApptId != null && effectiveApptId.isNotEmpty) {
       updateAppointmentStatus(effectiveApptId, 'Completed').catchError((_) {});
     }
@@ -2877,6 +3465,47 @@ class RuvexiAppState extends ChangeNotifier {
     }
   }
 
+  Future<Customer> updateCustomerDetails(
+    String customerId, {
+    String? name,
+    String? phone,
+    String? email,
+    String? gender,
+    String? dateOfBirth,
+    String? membership,
+    int? loyaltyPoints,
+    String? preferredStaff,
+    String? formulaNotes,
+    String? branchId,
+  }) async {
+    final payload = <String, dynamic>{
+      if (name != null) 'name': name.trim(),
+      if (phone != null) 'phone': phone.trim(),
+      if (email != null) 'email': email.trim(),
+      if (gender != null) 'gender': gender.trim(),
+      if (dateOfBirth != null) 'birthday': dateOfBirth.trim(),
+      if (membership != null) 'vipTier': membership.trim(),
+      if (loyaltyPoints != null) 'loyaltyPoints': loyaltyPoints,
+      if (preferredStaff != null) 'preferredStaff': preferredStaff.trim(),
+      if (formulaNotes != null) 'formulaNotes': formulaNotes,
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+    };
+
+    final updatedJson = await api.updateCustomer(customerId, payload);
+    final updated = Customer.fromJson(updatedJson);
+    final idx = customers.indexWhere((c) => c.id == customerId);
+    if (idx >= 0) {
+      customers[idx] = updated;
+    } else {
+      customers.insert(0, updated);
+    }
+    if (posSelectedCustomer?.id == customerId) {
+      posSelectedCustomer = updated;
+    }
+    notifyListeners();
+    return updated;
+  }
+
   Future<void> updateCustomerFormula(String customerId, String formulaNotes) async {
     final idx = customers.indexWhere((c) => c.id == customerId);
     if (idx >= 0) {
@@ -3039,7 +3668,12 @@ class RuvexiAppState extends ChangeNotifier {
     }
   }
 
-  Future<StaffMember?> toggleStaffClockIn(String id) async {
+  Future<StaffMember?> toggleStaffClockIn(
+    String id, {
+    double? latitude,
+    double? longitude,
+    double? accuracyMeters,
+  }) async {
     final resolvedId = resolveStaffId(id);
     final idx = staff.indexWhere((s) => s.id == id || s.id == resolvedId);
     if (idx < 0) return null;
@@ -3047,7 +3681,12 @@ class RuvexiAppState extends ChangeNotifier {
     staff[idx].isClockedIn = !prevClockedIn;
     notifyListeners();
     try {
-      final updated = await api.toggleStaffClock(staff[idx].id);
+      final updated = await api.toggleStaffClock(
+        staff[idx].id,
+        latitude: latitude,
+        longitude: longitude,
+        accuracyMeters: accuracyMeters,
+      );
       staff[idx] = StaffMember.fromJson(updated);
       notifyListeners();
       return staff[idx];
@@ -3664,6 +4303,9 @@ class RuvexiAppState extends ChangeNotifier {
     Map<String, double>? splitBreakdown,
     int loyaltyPointsRedeemed = 0,
     bool applyMembershipDiscount = true,
+    double tipAmount = 0.0,
+    String status = 'paid',
+    String? notes,
   }) async {
     return completePayment(
       method: method,
@@ -3673,6 +4315,9 @@ class RuvexiAppState extends ChangeNotifier {
       splitBreakdown: splitBreakdown,
       loyaltyPointsRedeemed: loyaltyPointsRedeemed,
       applyMembershipDiscount: applyMembershipDiscount,
+      tipAmount: tipAmount,
+      status: status,
+      notes: notes,
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:ruvexi_mobile/core/theme/ruvexi_theme.dart';
 import 'package:ruvexi_mobile/shared/widgets/customer_avatar.dart';
 import 'package:ruvexi_mobile/features/staff_portal/screens/check_in_customer_screen.dart';
 import 'package:ruvexi_mobile/features/crm/widgets/loyalty_card_sheet.dart';
+import 'package:ruvexi_mobile/features/crm/widgets/edit_customer_sheet.dart';
 import 'package:ruvexi_mobile/features/pos/screens/pos_screen.dart';
 import 'package:ruvexi_mobile/features/pos/widgets/edit_invoice_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -167,9 +168,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      "Schedule Visit: ${_customer.name}",
-                      style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        "Schedule Visit: ${_customer.name}",
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, color: Color(0xFF9A8678), size: 20),
@@ -309,6 +313,22 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         actions: [
+          if (widget.appState.canSwitchRoles)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF36251D)),
+              tooltip: "Edit Customer Details",
+              onPressed: () async {
+                final updated = await EditCustomerSheet.show(
+                  context: context,
+                  appState: widget.appState,
+                  customer: _customer,
+                );
+                if (updated != null && mounted) {
+                  setState(() => _customer = updated);
+                  _showActionToast("Customer details updated!");
+                }
+              },
+            ),
           TextButton.icon(
             onPressed: () => LoyaltyCardSheet.show(
               context: context,
@@ -323,91 +343,97 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        color: const Color(0xFFF5ECE0),
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.point_of_sale_rounded, color: Color(0xFFF5ECE0), size: 20),
-                label: const Text(
-                  "Start New Bill (POS)",
-                  style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFF5ECE0),
+            border: Border(top: BorderSide(color: Color(0xFFD9C8B3), width: 0.8)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  icon: const Icon(Icons.point_of_sale_rounded, color: Color(0xFFF5ECE0), size: 20),
+                  label: const Text(
+                    "Start New Bill (POS)",
+                    style: TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF36251D),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () {
+                    widget.appState.posSelectedCustomer = _customer;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PosBillingScreen(appState: widget.appState),
+                      ),
+                    );
+                  },
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF36251D),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                onPressed: () {
-                  widget.appState.posSelectedCustomer = _customer;
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PosBillingScreen(appState: widget.appState),
-                    ),
-                  );
-                },
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 44,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.login_rounded, color: Color(0xFF36251D), size: 16),
-                      label: const Text(
-                        "Check In",
-                        style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.login_rounded, color: Color(0xFF36251D), size: 16),
+                        label: const Text(
+                          "Check In",
+                          style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF36251D), width: 1.2),
+                          backgroundColor: const Color(0xFFE8D8C4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CheckInCustomerScreen(appState: widget.appState),
+                            ),
+                          );
+                        },
                       ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF36251D), width: 1.2),
-                        backgroundColor: const Color(0xFFE8D8C4),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CheckInCustomerScreen(appState: widget.appState),
-                          ),
-                        );
-                      },
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SizedBox(
-                    height: 44,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF36251D), size: 16),
-                      label: const Text(
-                        "Schedule Visit",
-                        style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF36251D), size: 16),
+                        label: const Text(
+                          "Schedule Visit",
+                          style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: const Color(0xFF36251D).withValues(alpha: 0.2)),
+                          backgroundColor: const Color(0xFFE8D8C4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: _showScheduleFollowUpSheet,
                       ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Color(0xFF36251D).withOpacity(0.2)),
-                        backgroundColor: const Color(0xFFE8D8C4),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: _showScheduleFollowUpSheet,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         child: Column(
           children: [
             // Avatar
@@ -704,7 +730,13 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.wallet_outlined, color: Color(0xFF36251D), size: 20),
+                    const SizedBox(
+                      height: 22,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Icon(Icons.wallet_outlined, color: Color(0xFF36251D), size: 20),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       "$visits",
@@ -731,7 +763,13 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text("₹", style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(
+                      height: 22,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text("₹", style: TextStyle(color: Color(0xFF36251D), fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       "₹${_customer.totalSpent.toInt()}",
@@ -857,22 +895,22 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         // Universal Cross-Branch Access Badge
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: _customer.hasActiveMembership ? const Color(0xFFEFE2D1) : const Color(0xFF121413),
-            borderRadius: BorderRadius.circular(12),
+            color: _customer.hasActiveMembership ? const Color(0xFFEFE2D1) : const Color(0xFFE8D8C4),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _customer.hasActiveMembership
-                  ? const Color(0xFF36251D).withOpacity(0.35)
-                  : Color(0xFF36251D).withOpacity(0.06),
+                  ? const Color(0xFF36251D).withValues(alpha: 0.35)
+                  : const Color(0xFF36251D).withValues(alpha: 0.12),
             ),
           ),
           child: Row(
             children: [
               Icon(
                 Icons.all_inclusive_rounded,
-                color: _customer.hasActiveMembership ? const Color(0xFF36251D) : Color(0xFF9A8678),
-                size: 18,
+                color: const Color(0xFF36251D),
+                size: 19,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -883,9 +921,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       _customer.hasActiveMembership
                           ? "Universal Branch Access Active"
                           : "Cross-Branch Recognition",
-                      style: TextStyle(
-                        color: _customer.hasActiveMembership ? const Color(0xFF36251D) : Color(0xFF756257),
-                        fontSize: 12,
+                      style: const TextStyle(
+                        color: Color(0xFF36251D),
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -894,18 +932,24 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       _customer.hasActiveMembership
                           ? "Recognized at every branch with ${_customer.membershipDiscountPercent.toInt()}% automatic member discount"
                           : "Customer profile and history are synced across all branches",
-                      style: TextStyle(color: Color(0xFF36251D).withOpacity(0.55), fontSize: 10.5),
+                      style: const TextStyle(color: Color(0xFF756257), fontSize: 11),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               TextButton(
                 onPressed: _showUpgradeMembershipSheet,
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFF36251D),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  backgroundColor: const Color(0xFFF5ECE0),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(color: const Color(0xFF36251D).withValues(alpha: 0.2)),
+                  ),
                 ),
                 child: const Text("Change", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
@@ -1090,7 +1134,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 hintText: "e.g. Loreal Majirel 6.1 (30ml) + 20 Vol (45ml). 35 mins processing. Sensitive scalp.",
                 hintStyle: TextStyle(color: Color(0xFF36251D).withOpacity(0.3), fontSize: 12),
                 filled: true,
-                fillColor: const Color(0xFFE8D8C4),
+                fillColor: const Color(0xFFF5ECE0),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF36251D))),
               ),

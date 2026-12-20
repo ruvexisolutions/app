@@ -49,16 +49,23 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       final results = await Future.wait<dynamic>([
         Future.delayed(const Duration(milliseconds: 900)),
         widget.appState.restoreSession().timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => false,
+          const Duration(seconds: 20),
+          onTimeout: () async {
+            final existingToken = await widget.appState.api.getToken();
+            return existingToken != null && existingToken.isNotEmpty;
+          },
         ),
       ]);
       restored = results[1] == true;
     } catch (_) {
-      restored = false;
+      final existingToken = await widget.appState.api.getToken();
+      restored = existingToken != null && existingToken.isNotEmpty;
     }
     if (!mounted) return;
     final authenticated = restored || widget.appState.isAuthenticated;
+    if (authenticated && !widget.appState.isAuthenticated) {
+      widget.appState.isAuthenticated = true;
+    }
     if (authenticated) {
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(

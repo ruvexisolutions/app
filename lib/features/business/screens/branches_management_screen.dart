@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ruvexi_mobile/core/services/location_service.dart';
 import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
 
 class BranchesManagementScreen extends StatefulWidget {
@@ -33,6 +34,10 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
     final emailCtrl = TextEditingController();
     final upiIdCtrl = TextEditingController();
     final upiPayeeCtrl = TextEditingController();
+    final latCtrl = TextEditingController();
+    final lngCtrl = TextEditingController();
+    final radiusCtrl = TextEditingController(text: '100');
+    bool isFetchingGps = false;
     int chairs = 6;
     String billingModeOverride = '';
     bool isSubmitting = false;
@@ -193,6 +198,84 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                   inactiveColor: Color(0xFF9A8678),
                   onChanged: (val) => setDlgState(() => chairs = val.round()),
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        "Branch GPS Geofence (Optional Override)",
+                        style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: isFetchingGps
+                          ? null
+                          : () async {
+                              setDlgState(() => isFetchingGps = true);
+                              try {
+                                final fix = await LocationService.getCurrentLocation();
+                                latCtrl.text = fix.latitude.toStringAsFixed(6);
+                                lngCtrl.text = fix.longitude.toStringAsFixed(6);
+                              } catch (e) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+                                );
+                              } finally {
+                                setDlgState(() => isFetchingGps = false);
+                              }
+                            },
+                      icon: const Icon(Icons.my_location_rounded, size: 15, color: Color(0xFF36251D)),
+                      label: Text(isFetchingGps ? "..." : "Use GPS", style: const TextStyle(color: Color(0xFF36251D), fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: latCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "Lat",
+                          filled: true,
+                          fillColor: const Color(0xFFF5ECE0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: lngCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "Lng",
+                          filled: true,
+                          fillColor: const Color(0xFFF5ECE0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 72,
+                      child: TextField(
+                        controller: radiusCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "m",
+                          filled: true,
+                          fillColor: const Color(0xFFF5ECE0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -232,6 +315,9 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                           upiId: upiIdCtrl.text.trim(),
                           upiPayeeName: upiPayeeCtrl.text.trim(),
                           billingMode: billingModeOverride.isEmpty ? null : billingModeOverride,
+                          latitude: double.tryParse(latCtrl.text.trim()),
+                          longitude: double.tryParse(lngCtrl.text.trim()),
+                          geofenceRadiusMeters: int.tryParse(radiusCtrl.text.trim()),
                         );
                         if (!mounted) return;
                         Navigator.pop(ctx);
@@ -264,6 +350,16 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
     final phoneCtrl = TextEditingController(text: branch.phone);
     final upiIdCtrl = TextEditingController(text: branch.upiId);
     final upiPayeeCtrl = TextEditingController(text: branch.upiPayeeName);
+    final latCtrl = TextEditingController(
+      text: branch.latitude != null ? branch.latitude!.toStringAsFixed(6) : '',
+    );
+    final lngCtrl = TextEditingController(
+      text: branch.longitude != null ? branch.longitude!.toStringAsFixed(6) : '',
+    );
+    final radiusCtrl = TextEditingController(
+      text: (branch.geofenceRadiusMeters ?? 100).toString(),
+    );
+    bool isFetchingGps = false;
     int chairs = branch.chairs;
     String billingModeOverride = (branch.billingMode == 'receptionist' || branch.billingMode == 'staff_self_billing')
         ? branch.billingMode!
@@ -398,6 +494,84 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                   activeColor: const Color(0xFF36251D),
                   onChanged: (val) => setDlgState(() => chairs = val.round()),
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        "Branch GPS Geofence (Override)",
+                        style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: isFetchingGps
+                          ? null
+                          : () async {
+                              setDlgState(() => isFetchingGps = true);
+                              try {
+                                final fix = await LocationService.getCurrentLocation();
+                                latCtrl.text = fix.latitude.toStringAsFixed(6);
+                                lngCtrl.text = fix.longitude.toStringAsFixed(6);
+                              } catch (e) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+                                );
+                              } finally {
+                                setDlgState(() => isFetchingGps = false);
+                              }
+                            },
+                      icon: const Icon(Icons.my_location_rounded, size: 15, color: Color(0xFF36251D)),
+                      label: Text(isFetchingGps ? "..." : "Use GPS", style: const TextStyle(color: Color(0xFF36251D), fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: latCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "Lat",
+                          filled: true,
+                          fillColor: const Color(0xFFF5ECE0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: lngCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "Lng",
+                          filled: true,
+                          fillColor: const Color(0xFFF5ECE0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 72,
+                      child: TextField(
+                        controller: radiusCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "m",
+                          filled: true,
+                          fillColor: const Color(0xFFF5ECE0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -422,6 +596,10 @@ class _BranchesManagementScreenState extends State<BranchesManagementScreen> {
                           'upiId': upiIdCtrl.text.trim(),
                           'upiPayeeName': upiPayeeCtrl.text.trim(),
                           'billingMode': billingModeOverride.isEmpty ? null : billingModeOverride,
+                          'latitude': latCtrl.text.trim().isEmpty ? null : double.tryParse(latCtrl.text.trim()),
+                          'longitude': lngCtrl.text.trim().isEmpty ? null : double.tryParse(lngCtrl.text.trim()),
+                          if (int.tryParse(radiusCtrl.text.trim()) != null)
+                            'geofenceRadiusMeters': int.tryParse(radiusCtrl.text.trim()),
                         });
                         if (!mounted) return;
                         Navigator.pop(ctx);

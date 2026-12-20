@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
@@ -18,6 +19,8 @@ class RuvexiApiClient {
   static const String _tokenStorageKey = 'ruvexi_jwt_token';
   static const String _userNameKey = 'ruvexi_user_name';
   static const String _userEmailKey = 'ruvexi_user_email';
+  static const String _sessionProfileKey = 'ruvexi_session_profile';
+  static const Duration _storageTimeout = Duration(seconds: 6);
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
@@ -28,15 +31,45 @@ class RuvexiApiClient {
   String? _cachedToken;
   VoidCallbackLike? onUnauthorized;
 
-  Future<String?> getToken() async {
-    if (_cachedToken != null) return _cachedToken;
-    try {
-      _cachedToken = await _storage.read(key: _tokenStorageKey).timeout(const Duration(seconds: 2));
-    } catch (_) {
-      _cachedToken = null;
+  bool _isPermanentKeystoreError(Object error) {
+    if (error is! PlatformException) return false;
+    final details = '${error.code} ${error.message ?? ''} ${error.details ?? ''}'.toLowerCase();
+    return details.contains('badpadding') ||
+        details.contains('aeadbadtag') ||
+        details.contains('keypermanentlyinvalidated') ||
+        details.contains('invalidkeyexception') ||
+        (details.contains('decryption') && details.contains('fail'));
+  }
+
+  Future<String?> _safeRead(String key, {bool isToken = false}) async {
+    for (int attempt = 0; attempt < 2; attempt++) {
       try {
-        await _storage.deleteAll().timeout(const Duration(seconds: 2));
-      } catch (_) {}
+        return await _storage.read(key: key).timeout(_storageTimeout);
+      } on TimeoutException {
+        // Never delete stored credentials on slow Android Keystore init / cold start.
+        return null;
+      } on MissingPluginException {
+        return null;
+      } catch (e) {
+        if (_isPermanentKeystoreError(e)) {
+          if (isToken) {
+            try {
+              await _storage.delete(key: key).timeout(_storageTimeout);
+            } catch (_) {}
+          }
+          return null;
+        }
+        if (attempt == 1) return null;
+      }
+    }
+    return null;
+  }
+
+  Future<String?> getToken() async {
+    if (_cachedToken != null && _cachedToken!.isNotEmpty) return _cachedToken;
+    final stored = await _safeRead(_tokenStorageKey, isToken: true);
+    if (stored != null && stored.isNotEmpty) {
+      _cachedToken = stored;
     }
     return _cachedToken;
   }
@@ -44,45 +77,53 @@ class RuvexiApiClient {
   Future<void> setToken(String token) async {
     _cachedToken = token;
     try {
-      await _storage.write(key: _tokenStorageKey, value: token).timeout(const Duration(seconds: 2));
+      await _storage.write(key: _tokenStorageKey, value: token).timeout(_storageTimeout);
     } catch (_) {}
   }
 
-  Future<String?> getUserName() async {
-    try {
-      return await _storage.read(key: _userNameKey).timeout(const Duration(seconds: 2));
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<String?> getUserName() async => _safeRead(_userNameKey);
 
   Future<void> setUserName(String name) async {
     try {
-      await _storage.write(key: _userNameKey, value: name).timeout(const Duration(seconds: 2));
+      await _storage.write(key: _userNameKey, value: name).timeout(_storageTimeout);
     } catch (_) {}
   }
 
-  Future<String?> getUserEmail() async {
-    try {
-      return await _storage.read(key: _userEmailKey).timeout(const Duration(seconds: 2));
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<String?> getUserEmail() async => _safeRead(_userEmailKey);
 
   Future<void> setUserEmail(String email) async {
     try {
-      await _storage.write(key: _userEmailKey, value: email).timeout(const Duration(seconds: 2));
+      await _storage.write(key: _userEmailKey, value: email).timeout(_storageTimeout);
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> getCachedSessionProfile() async {
+    final raw = await _safeRead(_sessionProfileKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> setCachedSessionProfile(Map<String, dynamic> profile) async {
+    try {
+      await _storage
+          .write(key: _sessionProfileKey, value: jsonEncode(profile))
+          .timeout(_storageTimeout);
     } catch (_) {}
   }
 
   Future<void> clearToken() async {
     _cachedToken = null;
-    try {
-      await _storage.delete(key: _tokenStorageKey).timeout(const Duration(seconds: 2));
-      await _storage.delete(key: _userNameKey).timeout(const Duration(seconds: 2));
-      await _storage.delete(key: _userEmailKey).timeout(const Duration(seconds: 2));
-    } catch (_) {}
+    for (final key in [_tokenStorageKey, _userNameKey, _userEmailKey, _sessionProfileKey]) {
+      try {
+        await _storage.delete(key: key).timeout(_storageTimeout);
+      } catch (_) {}
+    }
   }
 
   Uri _buildUri(String path) {
@@ -102,10 +143,11 @@ class RuvexiApiClient {
       'Accept': 'application/json',
     };
 
+    String? sentToken;
     if (requireAuth) {
-      final token = await getToken();
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
+      sentToken = await getToken();
+      if (sentToken != null && sentToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $sentToken';
       }
     }
 
@@ -148,8 +190,12 @@ class RuvexiApiClient {
     }
 
     if (res.statusCode == 401 && requireAuth) {
-      await clearToken();
-      onUnauthorized?.call();
+      // Only clear/logout if the rejected token is still the active session token
+      // (prevents stale in-flight 401s from wiping a freshly renewed login).
+      if (sentToken != null && sentToken.isNotEmpty && _cachedToken == sentToken) {
+        await clearToken();
+        onUnauthorized?.call();
+      }
     }
 
     if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -310,6 +356,16 @@ class RuvexiApiClient {
     return Map<String, dynamic>.from(res as Map);
   }
 
+  Future<Map<String, dynamic>> refreshSession() async {
+    final res = await _request('POST', '/auth/refresh');
+    final map = Map<String, dynamic>.from(res as Map);
+    final token = map['token'] as String?;
+    if (token != null && token.isNotEmpty) {
+      await setToken(token);
+    }
+    return map;
+  }
+
   Future<Map<String, dynamic>> requestPasswordReset(String email) async {
     final res = await _request(
       'POST',
@@ -323,6 +379,11 @@ class RuvexiApiClient {
   // ── Bootstrap & Workspace ───────────────────────────────────────────────
   Future<Map<String, dynamic>> fetchBootstrap() async {
     final res = await _request('GET', '/bootstrap');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchSubscriptionPlans() async {
+    final res = await _request('GET', '/subscription/plans', requireAuth: false);
     return Map<String, dynamic>.from(res as Map);
   }
 
@@ -414,8 +475,74 @@ class RuvexiApiClient {
     await _request('DELETE', '/staff/$id');
   }
 
-  Future<Map<String, dynamic>> toggleStaffClock(String id) async {
-    final res = await _request('POST', '/staff/$id/toggle-clock');
+  Future<Map<String, dynamic>> toggleStaffClock(
+    String id, {
+    double? latitude,
+    double? longitude,
+    double? accuracyMeters,
+  }) async {
+    final body = <String, dynamic>{
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (accuracyMeters != null) 'accuracyMeters': accuracyMeters,
+    };
+    final res = await _request(
+      'POST',
+      '/staff/$id/toggle-clock',
+      body: body.isNotEmpty ? body : null,
+    );
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchStaffPresence({String? branchId}) async {
+    final path = (branchId != null && branchId.trim().isNotEmpty)
+        ? '/staff/presence?branchId=${Uri.encodeQueryComponent(branchId.trim())}'
+        : '/staff/presence';
+    final res = await _request('GET', path);
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchMyGeofenceStatus() async {
+    final res = await _request('GET', '/staff/me/geofence-status');
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> staffCheckIn({
+    double? latitude,
+    double? longitude,
+    double? accuracyMeters,
+  }) async {
+    final res = await _request('POST', '/staff/me/check-in', body: {
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (accuracyMeters != null) 'accuracyMeters': accuracyMeters,
+    });
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> staffLocationPing({
+    required double latitude,
+    required double longitude,
+    double? accuracyMeters,
+  }) async {
+    final res = await _request('POST', '/staff/me/location-ping', body: {
+      'latitude': latitude,
+      'longitude': longitude,
+      if (accuracyMeters != null) 'accuracyMeters': accuracyMeters,
+    });
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> staffCheckOut({
+    double? latitude,
+    double? longitude,
+    double? accuracyMeters,
+  }) async {
+    final res = await _request('POST', '/staff/me/check-out', body: {
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (accuracyMeters != null) 'accuracyMeters': accuracyMeters,
+    });
     return Map<String, dynamic>.from(res as Map);
   }
 

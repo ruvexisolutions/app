@@ -17,7 +17,68 @@ class StaffManagementScreen extends StatefulWidget {
 }
 
 class _StaffManagementScreenState extends State<StaffManagementScreen> {
-  int _selectedTab = 0; // 0: All Staff (8), 1: Attendance
+  int _selectedTab = 0; // 0: All Staff, 1: Attendance
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.appState.canSwitchRoles) {
+      widget.appState.refreshStaffPresence();
+    }
+  }
+
+  Widget _buildPresenceBadge(StaffMember member) {
+    final bool out = member.outOfBounds;
+    final bool lost = member.signalLost;
+    final bool online = member.isOnline;
+
+    final Color bg;
+    final Color fg;
+    final String label;
+    if (out) {
+      bg = const Color(0xFF9E3F35).withValues(alpha: 0.14);
+      fg = const Color(0xFF9E3F35);
+      final left = member.leftGeofenceLabel.isNotEmpty ? " • Left ${member.leftGeofenceLabel}" : "";
+      final dist = member.lastDistanceMeters != null ? " (${member.lastDistanceMeters!.round()}m)" : "";
+      label = "Offline$left$dist";
+    } else if (lost) {
+      bg = const Color(0xFFA97843).withValues(alpha: 0.16);
+      fg = const Color(0xFFA97843);
+      label = "Offline • No GPS";
+    } else if (online) {
+      bg = const Color(0xFF526B55).withValues(alpha: 0.16);
+      fg = const Color(0xFF526B55);
+      final dist = member.lastDistanceMeters != null ? " • ${member.lastDistanceMeters!.round()}m" : "";
+      label = "Online$dist";
+    } else {
+      bg = const Color(0xFFD9C8B3);
+      fg = const Color(0xFF756257);
+      label = "Offline";
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showAddStaffDialog() {
     showDialog(
@@ -59,7 +120,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           IconButton(
             icon: const Icon(Icons.sync_rounded, color: Color(0xFF36251D), size: 20),
             tooltip: "Sync Staff",
-            onPressed: () => widget.appState.syncWorkspace(),
+            onPressed: () {
+              widget.appState.syncWorkspace();
+              if (widget.appState.canSwitchRoles) {
+                widget.appState.refreshStaffPresence();
+              }
+            },
           ),
           IconButton(
             icon: const Icon(Icons.notifications_outlined, color: Color(0xFF756257), size: 20),
@@ -105,6 +171,57 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // Out-of-bounds alerts banner for Owners
+              if (widget.appState.canSwitchRoles)
+                Builder(builder: (_) {
+                  final exitEvents = widget.appState.staffPresenceEvents
+                      .where((e) => (e['eventType'] ?? e['event_type'] ?? '').toString() == 'out_of_bounds')
+                      .take(3)
+                      .toList();
+                  if (exitEvents.isEmpty && !visibleStaff.any((s) => s.outOfBounds)) {
+                    return const SizedBox.shrink();
+                  }
+                  return Container(
+                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF9E3F35).withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF9E3F35).withValues(alpha: 0.35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.location_off_outlined, color: Color(0xFF9E3F35), size: 16),
+                            const SizedBox(width: 6),
+                            Text(
+                              "Out-of-Bounds Alerts (${visibleStaff.where((s) => s.outOfBounds).length} currently outside)",
+                              style: const TextStyle(color: Color(0xFF9E3F35), fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        if (exitEvents.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          ...exitEvents.map((ev) {
+                            final nm = (ev['staffName'] ?? 'Staff').toString();
+                            final at = (ev['eventTimeLabel'] ?? ev['createdAt'] ?? '').toString();
+                            final dist = ev['distanceMeters'] is num ? "${(ev['distanceMeters'] as num).round()}m" : "";
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                "• $nm went outside salon radius at $at${dist.isNotEmpty ? ' ($dist)' : ''}",
+                                style: const TextStyle(color: Color(0xFF36251D), fontSize: 11.5),
+                              ),
+                            );
+                          }),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
 
               // Staff List
               Expanded(
@@ -212,37 +329,46 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: member.isClockedIn ? const Color(0xFFEFE2D1) : const Color(0xFF222222),
-                    child: Text(
-                      member.name.substring(0, 1),
-                      style: TextStyle(
-                        color: member.isClockedIn ? const Color(0xFF36251D) : Colors.grey,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+              Expanded(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: member.isOnline ? const Color(0xFFEFE2D1) : const Color(0xFFD9C8B3),
+                      child: Text(
+                        member.name.isNotEmpty ? member.name.substring(0, 1) : "S",
+                        style: TextStyle(
+                          color: member.isOnline ? const Color(0xFF526B55) : const Color(0xFF756257),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        member.name,
-                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 14.5, fontWeight: FontWeight.bold),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            member.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 14.5, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            member.role,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 12),
+                          ),
+                          const SizedBox(height: 4),
+                          _buildPresenceBadge(member),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        member.role,
-                        style: TextStyle(color: Color(0xFF36251D).withOpacity(0.5), fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: member.isClockedIn ? Colors.redAccent.withOpacity(0.18) : const Color(0xFF36251D),
@@ -356,21 +482,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFE2D1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          member.isActive ? "Active" : "On Leave",
-                          style: const TextStyle(
-                            color: Color(0xFF36251D),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                      Flexible(child: _buildPresenceBadge(member)),
                     ],
                   ),
                   const SizedBox(height: 2),

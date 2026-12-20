@@ -13,6 +13,7 @@ import 'package:ruvexi_mobile/features/reports/screens/reports_analytics_screen.
 import 'package:ruvexi_mobile/shared/widgets/salon_notification_dialog.dart';
 import 'package:ruvexi_mobile/shared/widgets/salon_onboarding_sheet.dart';
 import 'package:ruvexi_mobile/features/staff_portal/screens/staff_customers_screen.dart';
+import 'package:ruvexi_mobile/features/staff/screens/staff_management_screen.dart';
 import 'package:ruvexi_mobile/features/pos/widgets/edit_invoice_sheet.dart';
 
 class OverviewDashboardScreen extends StatelessWidget {
@@ -85,6 +86,11 @@ class OverviewDashboardScreen extends StatelessWidget {
 
                       // 4. Today's Overview Card (Excluding Profit slide per user request)
                       _buildTodaysOverviewCard(context),
+
+                      if (appState.canSwitchRoles && appState.branchStaff.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _buildLiveTeamPresenceCard(context),
+                      ],
 
                       const SizedBox(height: 26),
 
@@ -380,6 +386,87 @@ class OverviewDashboardScreen extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLiveTeamPresenceCard(BuildContext context) {
+    final team = appState.branchStaff;
+    final online = team.where((s) => s.isOnline).length;
+    final outStaff = team.where((s) => s.outOfBounds).toList();
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => StaffManagementScreen(appState: appState)),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8D8C4),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: outStaff.isNotEmpty
+                ? const Color(0xFF9E3F35).withValues(alpha: 0.45)
+                : const Color(0xFF36251D).withValues(alpha: 0.12),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.location_on_outlined, color: Color(0xFF36251D), size: 17),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    "Live Staff Presence",
+                    style: TextStyle(color: Color(0xFF36251D), fontSize: 13.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF526B55).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    "$online/${team.length} Online",
+                    style: const TextStyle(color: Color(0xFF526B55), fontSize: 10.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...team.take(4).map((m) {
+              final Color dot = m.outOfBounds
+                  ? const Color(0xFF9E3F35)
+                  : (m.signalLost ? const Color(0xFFA97843) : (m.isOnline ? const Color(0xFF526B55) : const Color(0xFF9A8678)));
+              final String subtitle = m.outOfBounds
+                  ? "Offline • Left ${m.leftGeofenceLabel.isNotEmpty ? m.leftGeofenceLabel : 'radius'}"
+                  : (m.signalLost ? "Offline • No GPS" : (m.isOnline ? "Online" : "Offline"));
+              return Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Row(
+                  children: [
+                    Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        m.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(color: dot, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              );
+            }),
           ],
         ),
       ),

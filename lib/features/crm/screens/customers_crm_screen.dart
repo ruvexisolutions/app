@@ -5,6 +5,7 @@ import 'package:ruvexi_mobile/core/network/api_config.dart';
 import 'package:ruvexi_mobile/core/state/ruvexi_state.dart';
 import 'package:ruvexi_mobile/core/theme/ruvexi_theme.dart';
 import 'package:ruvexi_mobile/features/crm/screens/customer_profile_screen.dart';
+import 'package:ruvexi_mobile/features/crm/widgets/edit_customer_sheet.dart';
 import 'package:ruvexi_mobile/shared/widgets/customer_avatar.dart';
 import 'package:ruvexi_mobile/shared/widgets/salon_notification_dialog.dart';
 
@@ -1227,6 +1228,32 @@ class _CustomersCrmScreenState extends State<CustomersCrmScreen> {
               ),
             ),
             const SizedBox(width: 8),
+            if (widget.appState.canSwitchRoles) ...[
+              GestureDetector(
+                onTap: () async {
+                  final updated = await EditCustomerSheet.show(
+                    context: context,
+                    appState: widget.appState,
+                    customer: customer,
+                  );
+                  if (updated != null && mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("${updated.name} updated successfully")),
+                    );
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5ECE0),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFF36251D).withValues(alpha: 0.25)),
+                  ),
+                  child: const Icon(Icons.edit_outlined, color: Color(0xFF36251D), size: 15),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
             GestureDetector(
               onTap: () => _launchCustomerWhatsApp(
                 customer,

@@ -11,6 +11,7 @@ class PaymentScreen extends StatefulWidget {
   final RuvexiAppState appState;
   final double amount;
   final String customerName;
+  final double tipAmount;
   final int loyaltyPointsRedeemed;
   final bool applyMembershipDiscount;
 
@@ -19,6 +20,7 @@ class PaymentScreen extends StatefulWidget {
     required this.appState,
     required this.amount,
     this.customerName = "Walk-in Guest",
+    this.tipAmount = 0.0,
     this.loyaltyPointsRedeemed = 0,
     this.applyMembershipDiscount = true,
   });
@@ -32,6 +34,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _isProcessing = false;
   late final TextEditingController _splitCashCtrl;
   late final TextEditingController _splitUpiCtrl;
+  final TextEditingController _pendingNoteCtrl = TextEditingController();
   bool _updatingSplit = false;
 
   @override
@@ -47,6 +50,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void dispose() {
     _splitCashCtrl.dispose();
     _splitUpiCtrl.dispose();
+    _pendingNoteCtrl.dispose();
     super.dispose();
   }
 
@@ -107,6 +111,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
       "icon": Icons.call_split_rounded,
       "tag": "SPLIT",
     },
+    {
+      "title": "Pending / Pay Later",
+      "subtitle": "Save unpaid bill & collect later",
+      "icon": Icons.schedule_rounded,
+      "tag": "PENDING",
+    },
   ];
 
   Future<void> _collectPayment() async {
@@ -142,10 +152,35 @@ class _PaymentScreenState extends State<PaymentScreen> {
       await _executePaymentBackend("SPLIT", null, {'cash': cashAmt, 'upi': upiAmt});
       return;
     }
+    if (methodTag == "PENDING") {
+      await _executePaymentBackendImpl(
+        "PENDING",
+        null,
+        null,
+        invoiceStatus: 'pending',
+        notes: _pendingNoteCtrl.text.trim().isNotEmpty
+            ? _pendingNoteCtrl.text.trim()
+            : 'Customer payment pending',
+      );
+      return;
+    }
     await _executePaymentBackend(methodTag);
   }
 
-  Future<void> _executePaymentBackend(String methodTag, [String? explicitInvoiceNum, Map<String, double>? splitBreakdown]) async {
+  Future<void> _executePaymentBackend(
+    String methodTag, [
+    String? explicitInvoiceNum,
+    Map<String, double>? splitBreakdown,
+  ]) =>
+      _executePaymentBackendImpl(methodTag, explicitInvoiceNum, splitBreakdown);
+
+  Future<void> _executePaymentBackendImpl(
+    String methodTag,
+    String? explicitInvoiceNum,
+    Map<String, double>? splitBreakdown, {
+    String invoiceStatus = 'paid',
+    String? notes,
+  }) async {
     if (_isProcessing) return;
     setState(() => _isProcessing = true);
 
@@ -172,6 +207,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
         splitBreakdown: splitBreakdown,
         loyaltyPointsRedeemed: widget.loyaltyPointsRedeemed,
         applyMembershipDiscount: widget.applyMembershipDiscount,
+        tipAmount: widget.tipAmount,
+        status: invoiceStatus,
+        notes: notes,
       );
     } on RuvexiApiException catch (e) {
       debugPrint("Payment completion rejected: $e");
@@ -217,6 +255,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
           billedItems: billed,
           invoiceNumber: finalInvNum,
           invoiceId: (savedInv['id'] ?? '').toString(),
+          tipAmount: widget.tipAmount,
+          isPending: invoiceStatus == 'pending',
         ),
       ),
       (route) => route.isFirst,
@@ -413,6 +453,38 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
               ),
 
+            if (_methods[_selectedMethodIndex]["tag"] == "PENDING")
+              Container(
+                margin: const EdgeInsets.only(top: 4, bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFE2D1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFA97843).withValues(alpha: 0.5)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Pending Payment Note (Optional)",
+                      style: TextStyle(color: Color(0xFF36251D), fontSize: 12.5, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _pendingNoteCtrl,
+                      style: const TextStyle(color: Color(0xFF36251D), fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: "e.g. Client will pay tomorrow via UPI",
+                        hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 12),
+                        filled: true,
+                        fillColor: const Color(0xFFF5ECE0),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             const SizedBox(height: 36),
 
             // Collect Payment Button
@@ -434,9 +506,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         child: CircularProgressIndicator(color: Color(0xFFF5ECE0), strokeWidth: 2.5),
                       )
                     : Text(
-                        _selectedMethodIndex <= 2
-                            ? "Show UPI QR Code (₹${widget.amount.toStringAsFixed(0)})"
-                            : "Collect Payment ₹${widget.amount.toStringAsFixed(0)}",
+                        _methods[_selectedMethodIndex]["tag"] == "PENDING"
+                            ? "Save as Pending (₹${widget.amount.toStringAsFixed(0)})"
+                            : (_selectedMethodIndex <= 2
+                                ? "Show UPI QR Code (₹${widget.amount.toStringAsFixed(0)})"
+                                : "Collect Payment ₹${widget.amount.toStringAsFixed(0)}"),
                         style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                       ),
               ),

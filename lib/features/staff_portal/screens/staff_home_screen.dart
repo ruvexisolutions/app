@@ -208,7 +208,12 @@ class StaffHomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
+
+                      if (appState.isSalonStaff) ...[
+                        _buildStaffGeofenceCard(context),
+                        const SizedBox(height: 16),
+                      ],
 
                       // 3. 2x2 Quick Navigation Grid
                       Row(
@@ -246,19 +251,24 @@ class StaffHomeScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: _buildActionGridTile(
-                              icon: appState.canCurrentUserBill
+                              icon: appState.canCurrentUserBillNow
                                   ? Icons.point_of_sale_outlined
                                   : Icons.lock_outline_rounded,
-                              label: appState.canCurrentUserBill
-                                  ? "Billing (POS)"
-                                  : "Billing\n(Front Desk)",
-                              onTap: appState.canCurrentUserBill
+                              label: !appState.canCurrentUserBill
+                                  ? "Billing\n(Front Desk)"
+                                  : (appState.isStaffGeofenceBlocked
+                                      ? (appState.isStaffCheckedIn ? "Billing\n(Out of Bounds)" : "Billing\n(Check In First)")
+                                      : "Billing (POS)"),
+                              onTap: appState.canCurrentUserBillNow
                                   ? () => onNavigateToTab?.call(2)
                                   : () {
+                                      final msg = !appState.canCurrentUserBill
+                                          ? "Front Desk Receptionist handles checkout at this branch."
+                                          : appState.staffGeofenceBlockReason;
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text("Front Desk Receptionist handles checkout at this branch."),
-                                          backgroundColor: Color(0xFF36251D),
+                                        SnackBar(
+                                          content: Text(msg),
+                                          backgroundColor: const Color(0xFF36251D),
                                         ),
                                       );
                                     },
@@ -443,6 +453,144 @@ class StaffHomeScreen extends StatelessWidget {
                   ),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStaffGeofenceCard(BuildContext context) {
+    final checkedIn = appState.isStaffCheckedIn;
+    final linked = appState.linkedStaffProfile;
+    final out = linked?.outOfBounds == true || appState.myGeofenceStatus['outOfBounds'] == true;
+    final active = appState.isGeofenceActive;
+    final distNum = appState.myGeofenceStatus['lastDistanceMeters'] ?? linked?.lastDistanceMeters;
+    final distLabel = distNum is num ? "${distNum.round()}m / ${appState.geofenceRadiusMeters}m" : "${appState.geofenceRadiusMeters}m radius";
+    final leftLabel = (appState.myGeofenceStatus['leftGeofenceLabel'] ?? linked?.leftGeofenceLabel ?? '').toString();
+
+    final Color accent;
+    final String statusTitle;
+    final String statusSubtitle;
+    if (checkedIn && out) {
+      accent = const Color(0xFF9E3F35);
+      statusTitle = "Offline • Outside Salon Radius";
+      statusSubtitle = leftLabel.isNotEmpty
+          ? "Left bounds at $leftLabel ($distLabel). Return inside to resume billing."
+          : "Outside bounds ($distLabel). Return inside to resume billing.";
+    } else if (checkedIn) {
+      accent = const Color(0xFF526B55);
+      statusTitle = "Online • Checked In";
+      statusSubtitle = active
+          ? "Inside salon zone ($distLabel). GPS checks every 45s."
+          : "Shift active. Owner has not pinned a GPS fence yet.";
+    } else {
+      accent = const Color(0xFFA97843);
+      statusTitle = "Offline • Not Checked In";
+      statusSubtitle = active
+          ? "Check in inside $distLabel to go online & unlock billing."
+          : "Tap Check In to start your shift.";
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8D8C4),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  statusTitle,
+                  style: TextStyle(color: accent, fontSize: 13.5, fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (checkedIn)
+                IconButton(
+                  tooltip: "Refresh GPS",
+                  visualDensity: VisualDensity.compact,
+                  onPressed: appState.isGeofenceBusy
+                      ? null
+                      : () async {
+                          try {
+                            await appState.pingCurrentStaffLocation(silent: false);
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFF9E3F35)),
+                            );
+                          }
+                        },
+                  icon: const Icon(Icons.my_location_rounded, size: 18, color: Color(0xFF36251D)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            statusSubtitle,
+            style: const TextStyle(color: Color(0xFF756257), fontSize: 11.5),
+          ),
+          if (appState.lastGeofenceError != null && appState.lastGeofenceError!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              appState.lastGeofenceError!,
+              style: const TextStyle(color: Color(0xFF9E3F35), fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ],
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 40,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: checkedIn ? const Color(0xFF756257) : const Color(0xFF36251D),
+                foregroundColor: const Color(0xFFF5ECE0),
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: appState.isGeofenceBusy
+                  ? null
+                  : () async {
+                      try {
+                        if (checkedIn) {
+                          await appState.checkOutCurrentStaff();
+                        } else {
+                          await appState.checkInCurrentStaff();
+                        }
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(checkedIn ? "Checked out successfully." : "Checked in inside salon radius."),
+                            backgroundColor: const Color(0xFF36251D),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFF9E3F35)),
+                        );
+                      }
+                    },
+              icon: appState.isGeofenceBusy
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5ECE0)))
+                  : Icon(checkedIn ? Icons.logout_rounded : Icons.login_rounded, size: 16),
+              label: Text(
+                appState.isGeofenceBusy
+                    ? "Verifying GPS..."
+                    : (checkedIn ? "Check Out" : "Check In with GPS"),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
         ],

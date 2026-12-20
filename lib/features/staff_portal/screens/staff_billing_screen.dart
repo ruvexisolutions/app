@@ -27,6 +27,22 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
   bool _manualDiscountOverride = false;
   String _selectedStylist = "";
   bool _redeemLoyalty = false;
+  double _tipAmount = 0.0;
+  final TextEditingController _tipCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _tipCtrl.dispose();
+    super.dispose();
+  }
+
+  void _setTip(double value) {
+    final safe = value < 0 ? 0.0 : value.roundToDouble();
+    setState(() {
+      _tipAmount = safe;
+      _tipCtrl.text = safe > 0 ? safe.toInt().toString() : '';
+    });
+  }
 
   @override
   void initState() {
@@ -511,7 +527,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
             final redeemedPts = _redeemLoyalty ? maxPts : 0;
             final ptVal = _pointValueInr();
             final loyaltyOff = (redeemedPts * ptVal).clamp(0.0, (subtotal - appliedDiscount).clamp(0.0, double.infinity));
-            final totalPayable = (subtotal - appliedDiscount - loyaltyOff).clamp(0.0, double.infinity);
+            final totalPayable = (subtotal - appliedDiscount - loyaltyOff + _tipAmount).clamp(0.0, double.infinity);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,6 +591,57 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                           child: Text(
                             "Front Desk Receptionist handles checkout at this branch. Stylist self-billing is disabled.",
                             style: TextStyle(color: Color(0xFF36251D), fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (widget.appState.isStaffGeofenceBlocked)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF9E3F35).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF9E3F35).withValues(alpha: 0.45)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.location_off_outlined, color: Color(0xFF9E3F35), size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            widget.appState.staffGeofenceBlockReason,
+                            style: const TextStyle(color: Color(0xFF36251D), fontSize: 11.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFF36251D),
+                            foregroundColor: const Color(0xFFF5ECE0),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: Size.zero,
+                          ),
+                          onPressed: widget.appState.isGeofenceBusy
+                              ? null
+                              : () async {
+                                  try {
+                                    if (widget.appState.isStaffCheckedIn) {
+                                      await widget.appState.pingCurrentStaffLocation(silent: false);
+                                    } else {
+                                      await widget.appState.checkInCurrentStaff();
+                                    }
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFF9E3F35)),
+                                    );
+                                  }
+                                },
+                          child: Text(
+                            widget.appState.isStaffCheckedIn ? "Verify GPS" : "Check In",
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -945,6 +1012,91 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                   subtitle: Text("-₹${(maxPts * ptVal).toStringAsFixed(0)} off", style: const TextStyle(color: Color(0xFFA97843), fontSize: 11, fontWeight: FontWeight.bold)),
                                 ),
                               ],
+                              const SizedBox(height: 12),
+                              // Tip for Stylists Section
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF5ECE0),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: _tipAmount > 0
+                                        ? const Color(0xFFA97843)
+                                        : const Color(0xFF36251D).withValues(alpha: 0.10),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Row(
+                                          children: [
+                                            Icon(Icons.volunteer_activism_outlined, color: Color(0xFFA97843), size: 16),
+                                            SizedBox(width: 6),
+                                            Text(
+                                              "Tip for Stylists",
+                                              style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          _tipAmount > 0 ? "+₹${_tipAmount.toInt()}" : "₹0",
+                                          style: TextStyle(
+                                            color: _tipAmount > 0 ? const Color(0xFFA97843) : const Color(0xFF756257),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: Row(
+                                        children: [
+                                          _buildPresetChip("₹0", () => _setTip(0), isSelected: _tipAmount == 0),
+                                          const SizedBox(width: 6),
+                                          _buildPresetChip("₹50", () => _setTip(50), isSelected: _tipAmount == 50),
+                                          const SizedBox(width: 6),
+                                          _buildPresetChip("₹100", () => _setTip(100), isSelected: _tipAmount == 100),
+                                          const SizedBox(width: 6),
+                                          _buildPresetChip("₹200", () => _setTip(200), isSelected: _tipAmount == 200),
+                                          const SizedBox(width: 6),
+                                          _buildPresetChip(
+                                            "10%",
+                                            () => _setTip((subtotal * 0.10).roundToDouble()),
+                                            isSelected: subtotal > 0 && (_tipAmount - (subtotal * 0.10).roundToDouble()).abs() < 0.5,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextField(
+                                      controller: _tipCtrl,
+                                      keyboardType: TextInputType.number,
+                                      onChanged: (val) {
+                                        final parsed = double.tryParse(val.trim()) ?? 0.0;
+                                        setState(() => _tipAmount = parsed < 0 ? 0.0 : parsed.roundToDouble());
+                                      },
+                                      style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
+                                      decoration: InputDecoration(
+                                        prefixIcon: const Icon(Icons.currency_rupee, size: 15, color: Color(0xFF756257)),
+                                        hintText: "Custom tip amount (optional)",
+                                        hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 12),
+                                        isDense: true,
+                                        filled: true,
+                                        fillColor: const Color(0xFFE8D8C4),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: BorderSide.none,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                               const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 12),
                                 child: Divider(color: Color(0xFFD9C8B3), height: 1),
@@ -969,11 +1121,12 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: (!widget.appState.canCurrentUserBill || widget.appState.posCart.isEmpty)
+                            onPressed: (!widget.appState.canCurrentUserBillNow || widget.appState.posCart.isEmpty)
                                 ? null
                                 : () {
                                     final applyMem = !_manualDiscountOverride && customer != null;
                                     widget.appState.discountAmount = _manualDiscountOverride ? appliedDiscount : 0.0;
+                                    widget.appState.tipAmount = _tipAmount;
                                     final itemsList = widget.appState.posCart
                                         .map((c) => {
                                               "name": c.name,
@@ -994,6 +1147,7 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                                           customerPhone: customerPhone,
                                           staffName: _selectedStylist,
                                           billedItems: itemsList,
+                                          tipAmount: _tipAmount,
                                           loyaltyPointsRedeemed: redeemedPts,
                                           applyMembershipDiscount: applyMem,
                                         ),
@@ -1010,12 +1164,14 @@ class _StaffBillingScreenState extends State<StaffBillingScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  widget.appState.canCurrentUserBill
-                                      ? "Proceed to Payment"
-                                      : "Front Desk Handles Checkout",
+                                  !widget.appState.canCurrentUserBill
+                                      ? "Front Desk Handles Checkout"
+                                      : (widget.appState.isStaffGeofenceBlocked
+                                          ? (widget.appState.isStaffCheckedIn ? "Outside Salon Radius" : "Check In Inside Radius to Bill")
+                                          : "Proceed to Payment"),
                                   style: const TextStyle(color: Color(0xFFF5ECE0), fontSize: 15, fontWeight: FontWeight.bold),
                                 ),
-                                if (widget.appState.canCurrentUserBill) ...[
+                                if (widget.appState.canCurrentUserBillNow) ...[
                                   const SizedBox(width: 8),
                                   const Icon(Icons.arrow_forward_rounded, color: Color(0xFFF5ECE0), size: 18),
                                 ],

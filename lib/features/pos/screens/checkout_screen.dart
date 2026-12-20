@@ -19,6 +19,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _isPercentDiscount = false;
   bool _manualDiscountOverride = false;
   bool _redeemLoyalty = false;
+  double _tipAmount = 0.0;
+  final TextEditingController _tipCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _tipCtrl.dispose();
+    super.dispose();
+  }
+
+  void _setTip(double value) {
+    final safe = value < 0 ? 0.0 : value.roundToDouble();
+    setState(() {
+      _tipAmount = safe;
+      _tipCtrl.text = safe > 0 ? safe.toInt().toString() : '';
+    });
+  }
 
   @override
   void initState() {
@@ -67,7 +83,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return (_redeemedPointsCount * ptVal).clamp(0.0, (_subtotal - _discount).clamp(0.0, double.infinity));
   }
 
-  double get _totalPayable => (_subtotal - _discount - _loyaltyDiscountInr).clamp(0.0, double.infinity);
+  double get _totalPayable => (_subtotal - _discount - _loyaltyDiscountInr + _tipAmount).clamp(0.0, double.infinity);
 
   void _openDiscountDialog() {
     int mode = _isPercentDiscount ? 1 : 0; // 0: Rupees (₹), 1: Percent (%)
@@ -720,6 +736,91 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  // Tip for Stylists Section
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5ECE0),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _tipAmount > 0
+                            ? const Color(0xFFA97843)
+                            : const Color(0xFF36251D).withValues(alpha: 0.10),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.volunteer_activism_outlined, color: Color(0xFFA97843), size: 16),
+                                SizedBox(width: 6),
+                                Text(
+                                  "Tip for Stylists",
+                                  style: TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              _tipAmount > 0 ? "+₹${_tipAmount.toInt()}" : "₹0",
+                              style: TextStyle(
+                                color: _tipAmount > 0 ? const Color(0xFFA97843) : const Color(0xFF756257),
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildPresetChip("₹0", () => _setTip(0), isSelected: _tipAmount == 0),
+                              const SizedBox(width: 6),
+                              _buildPresetChip("₹50", () => _setTip(50), isSelected: _tipAmount == 50),
+                              const SizedBox(width: 6),
+                              _buildPresetChip("₹100", () => _setTip(100), isSelected: _tipAmount == 100),
+                              const SizedBox(width: 6),
+                              _buildPresetChip("₹200", () => _setTip(200), isSelected: _tipAmount == 200),
+                              const SizedBox(width: 6),
+                              _buildPresetChip(
+                                "10%",
+                                () => _setTip((_subtotal * 0.10).roundToDouble()),
+                                isSelected: _subtotal > 0 && (_tipAmount - (_subtotal * 0.10).roundToDouble()).abs() < 0.5,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _tipCtrl,
+                          keyboardType: TextInputType.number,
+                          onChanged: (val) {
+                            final parsed = double.tryParse(val.trim()) ?? 0.0;
+                            setState(() => _tipAmount = parsed < 0 ? 0.0 : parsed.roundToDouble());
+                          },
+                          style: const TextStyle(color: Color(0xFF36251D), fontSize: 13, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.currency_rupee, size: 15, color: Color(0xFF756257)),
+                            hintText: "Custom tip amount (optional)",
+                            hintStyle: const TextStyle(color: Color(0xFF9A8678), fontSize: 12),
+                            isDense: true,
+                            filled: true,
+                            fillColor: const Color(0xFFE8D8C4),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Divider(color: Color(0xFFD9C8B3), height: 1),
@@ -759,6 +860,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     return;
                   }
                   widget.appState.discountAmount = _manualDiscountOverride ? _discount : 0.0;
+                  widget.appState.tipAmount = _tipAmount;
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -766,6 +868,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         appState: widget.appState,
                         amount: _totalPayable,
                         customerName: customer.name,
+                        tipAmount: _tipAmount,
                         loyaltyPointsRedeemed: _redeemedPointsCount,
                         applyMembershipDiscount: !_manualDiscountOverride && widget.appState.posSelectedCustomer != null,
                       ),
